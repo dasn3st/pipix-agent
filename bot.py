@@ -2323,12 +2323,15 @@ class Bot:
                 return False
             # API-Call
             try:
-                body = json.dumps({
+                anfrage = {
                     'model': modell,
                     'stream': False,
                     'messages': messages,
                     'tools': tools_schema(),
-                }).encode()
+                }
+                if self.stimme:
+                    anfrage['think'] = False      # Sprache: direkt antworten, nicht gruebeln
+                body = json.dumps(anfrage).encode()
                 response = _http_json(body, deadline=150)
             except Exception as e:
                 log_aktivitaet('error', f'API-Fehler: {e}')
@@ -2454,7 +2457,7 @@ class Bot:
                 # Stattdessen: Reflexion + Selbstanalyse fuer echte Verbesserung.
                 self._reflektiere(erfolg=True)
                 # Selbstpruefung: unbelegte Zahlen finden, Vollstaendigkeit nachziehen
-                if antwort and len(str(antwort)) > 400 and stufe.parameter()['selbstpruefung']:
+                if antwort and not self.stimme and len(str(antwort)) > 400 and stufe.parameter()['selbstpruefung']:
                     antwort = self._selbstpruefung(str(antwort))
                 self.sende(antwort or '(keine Antwort)', sprechen_=True)
                 self._bericht_schicken()
@@ -3306,7 +3309,7 @@ class Bot:
                     continue
                 # Kurzes Long-Poll: damit der Inbox-Pfad (Echo-Sprache) schnell reagiert.
                 # Telegram-Nachrichten kommen trotzdem sofort, weil long-poll bei neuer Nachricht abbricht.
-                for u in self.api('getUpdates', {'offset': self.offset, 'timeout': 3}):
+                for u in self.api('getUpdates', {'offset': self.offset, 'timeout': 1}):
                     self.offset = u['update_id'] + 1
                     schreibe('online.json', self._herzschlag('verbunden'))
                     try:
