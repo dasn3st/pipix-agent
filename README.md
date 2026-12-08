@@ -18,6 +18,14 @@ Oben der Kopf im Terminal, hier das 3,5-Zoll-Display am Pi:
 
 <img src="docs/bilder/display.png" alt="PIpix auf dem 3,5-Zoll-Display" width="320">
 
+## Der Halter zum Drucken
+Der Pi sitzt mit Display schräg auf dem Echo Dot 2, ohne Schrauben (Version 3, Prototyp).
+
+<img src="hardware/halter/review/EchoPi_Vorschau.png" alt="3D-Vorschau des Halters auf dem Echo Dot" width="100%">
+
+Druckdatei: [STL](hardware/halter/exports/EchoPi_Schale_5mm_v3_ohne_Noppen.stl) ·
+[Druckanleitung](hardware/halter/DRUCKANLEITUNG.md) (erst den Testring drucken)
+
 ## Warum
 Agenten-Frameworks setzen meist moderne Hardware oder einen Server voraus. PIpix geht den anderen Weg:
 Das Denken passiert beim Modellanbieter, auf dem Gerät läuft nur schlankes Python.
@@ -49,6 +57,7 @@ Voraussetzungen und Einrichtung: [Installation](INSTALLATION.md)
 - [So funktioniert es](docs/ARCHITEKTUR.md)
 - [Stand und Fahrplan](docs/STAND.md)
 - [Die Geschichte](docs/STORY.md)
+- [Halter drucken](hardware/halter/DRUCKANLEITUNG.md)
 
 ## Hinweis
 PIpix kann Befehle auf deinem Gerät ausführen und enthält Werkzeuge zur Sicherheitsprüfung.
