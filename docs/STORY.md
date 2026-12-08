@@ -7,7 +7,13 @@ Zur Wahl standen zwei Namen: **PIpix** oder **pAIpix**, mit dem AI mittendrin. G
 
 Und er ist bewusst kein „Claw“: **Kein Claw. Ein PIpix.**
 
-## Wie es anfing
+## Die Urversion: ESPix
+Angefangen hat alles nicht auf einem Pi, sondern auf einem **ESP32**. Da hieß er noch **ESPix**:
+ein kleiner Chatbot mit Telegram-Anbindung, der zum Beispiel eine Telegram-Gruppe betreuen könnte.
+
+Das hat funktioniert — nur wurde das Projekt schnell langweilig. Es musste mehr gehen.
+
+## Wie es weiterging
 In vielen Schubladen liegt ein alter Raspberry Pi. Er war mal ein Projekt, dann kam ein neueres Modell.
 Daneben ein Echo Dot, den keiner mehr benutzt.
 
