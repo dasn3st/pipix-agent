@@ -1,5 +1,13 @@
 # Die Geschichte
 
+## Der Name
+**PI**, weil er auf dem Raspberry Pi lebt. **pix**, weil er aus Pixeln ist.
+
+Erst stand **pAIpix** zur Debatte, mit dem AI mittendrin. Geblieben ist PIpix.
+
+Und er ist bewusst kein „Claw“: **Kein Claw. Ein PIpix.**
+
+## Wie es anfing
 In vielen Schubladen liegt ein alter Raspberry Pi. Er war mal ein Projekt, dann kam ein neueres Modell.
 Daneben ein Echo Dot, den keiner mehr benutzt.
 

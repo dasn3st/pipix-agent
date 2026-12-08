@@ -2,6 +2,9 @@
 
 <img src="docs/bilder/terminal.png" alt="PIpix Agent im Terminal" width="100%">
 
+### Kein Claw. Ein PIpix.
+Zu alt für Hermes, zu schade für die Tonne.
+
 **Ein persönlicher KI-Agent für Rechner, die eigentlich schon fast in der Mülltonne liegen.**
 
 Ein alter Raspberry Pi, ein billiger Bildschirm, ein ausrangierter Echo Dot — daraus wird ein Agent,
