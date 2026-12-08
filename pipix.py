@@ -2565,13 +2565,17 @@ class PIpix:
         pegel = float(info.get('pegel') or 0)
         letztes = self._letztes_memo(max_alter=600)
         # Zustand merken, damit der Poll nur bei Aenderung neu zeichnet
-        self._memo_zustand = (art, int(sekunden), int(letztes.get('ts', 0)) if letztes else 0)
+        self._memo_zustand = (art, int(sekunden), int(letztes.get('ts', 0)) if letztes else 0,
+                              info.get('mikro', True))
         self.root.after(400, self._memo_poll)
 
         if art == 'memo':
             # ---------- AUFNAHME ----------
             self.text(160, 66, f'● REC  {sekunden:.0f} s', 26, '#c0392b', 'center')
-            self.text(160, 98, 'Pegel — sprich ins Echo-Mikrofon', 10, f['soft'], 'center')
+            if info.get('mikro', True):
+                self.text(160, 98, 'Pegel — sprich ins Echo-Mikrofon', 10, f['soft'], 'center')
+            else:
+                self.text(160, 98, 'Sag „Alexa“, dann sprich', 14, '#dfa032', 'center')
             self._pegelbalken(16, 112, 288, 26, pegel)
             self.c.create_rectangle(16, 150, 304, 210, fill='#1a8a4f', outline='', tags='memo_btn')
             self.text(160, 180, '■ STOPPEN + TRANSKRIBIEREN', 15, '#ffffff', 'center', tags='memo_btn')
@@ -2654,6 +2658,12 @@ class PIpix:
                     self.text(10, yy + 12 + i * 12, zeile, 10, f['ink'])
                 yy += 12 + 12 * min(2, len(wz)) + 6
 
+    def _alexa_hinweis(self):
+        """Nur wenn nach dem Start noch kein Ton kommt (Echo wartet auf sein Weckwort)."""
+        d = self._aufnahme_detail() or {}
+        if d.get('art') == 'memo' and d.get('mikro') is False:
+            self.meldung('Sag „Alexa“, dann sprich')
+
     def _memo_poll(self):
         """Zeichnet die Memo-Seite neu, sobald sich der Zustand aendert
         (Aufnahme laeuft / transkribiert / fertig). Sonst nur weiterpollen."""
@@ -2663,7 +2673,8 @@ class PIpix:
         art = info.get('art') or 'idle'
         sekunden = float(info.get('seconds') or 0)
         letztes = self._letztes_memo(max_alter=600)
-        zustand = (art, int(sekunden), int(letztes.get('ts', 0)) if letztes else 0)
+        zustand = (art, int(sekunden), int(letztes.get('ts', 0)) if letztes else 0,
+                   info.get('mikro', True))
         if zustand != getattr(self, '_memo_zustand', None):
             self._memo_zustand = zustand
             self.zeige('memo')
@@ -2725,6 +2736,8 @@ class PIpix:
             return self.meldung(f'Fehler: {e}')
         self.spiele('surprised' if aktion == 'start' else 'happy')
         self.root.after(600, lambda: self.zeige('memo'))
+        if aktion == 'start':
+            self.root.after(1800, self._alexa_hinweis)
 
     def seite_memo_liste(self):
         """Alle Memos von heute, seitenweise."""
@@ -3319,6 +3332,8 @@ class PIpix:
         self.spiele('surprised' if aktion == 'start' else 'happy')
         # Zustand wird vom Taktrhythmus aus recording.json nachgezogen
         self.root.after(500, self._mikro_icon_update)
+        if aktion == 'start':
+            self.root.after(1800, self._alexa_hinweis)
 
     def _mikro_icon_update(self):
         """Malt das Mikro-Icon je nach Aufnahmezustand (Echo-Stream)."""

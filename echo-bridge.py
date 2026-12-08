@@ -494,6 +494,7 @@ class EchoBridge:
         self.memo_aktiv = False
         self.memo_puffer = bytearray()
         self.memo_start = 0.0
+        self.memo_letzter_ton = 0.0
         self.memo_datei = ''
         # --- Dauer-Stream-Modus (-w remote): eigene Wake-Word-Erkennung ---
         self.stream_modus = False      # True wenn handle_start ohne Wake-Word kam
@@ -550,6 +551,11 @@ class EchoBridge:
 
     async def handle_start(self, conversation_id, flags, audio_settings, wake_word_phrase):
         self.wake_word = wake_word_phrase or ''
+        if self.memo_aktiv and wake_word_phrase:
+            # Weckwort waehrend eines Memos oeffnet nur das Mikro, keine zusaetzliche Frage
+            self._ring('gruen')
+            LOG.info('Memo: Mikrofon offen (%s)', wake_word_phrase)
+            return 0
         if not wake_word_phrase:
             # Kein Wake-Word -> Dauer-Stream-Modus (-w remote). Der Echo schickt
             # von jetzt an permanent sein Mikrofon; wir erkennen "alexa/pix" selbst.
@@ -585,7 +591,7 @@ class EchoBridge:
             LOG.warning('Wake-Word-Erkennung nicht verfuegbar: %s', e)
             self.wake_rec = None
 
-    def _status(self, art: str, sekunden: float = 0.0, pegel: float = 0.0) -> None:
+    def _status(self, art: str, sekunden: float = 0.0, pegel: float = 0.0, mikro: bool = True) -> None:
         """Kurzstatus fuers Display schreiben (art: memo|transkribiere|frage|idle).
         pegel = aktueller Mikrofon-Pegel 0..100 (fuer die Pegelanzeige)."""
         try:
@@ -593,6 +599,7 @@ class EchoBridge:
                 json.dump({'recording': art != 'idle', 'art': art,
                            'seconds': round(sekunden, 1),
                            'pegel': round(max(0.0, min(100.0, pegel)), 0),
+                           'mikro': mikro,
                            'ts': time.time()}, f)
         except Exception:
             pass
@@ -603,6 +610,7 @@ class EchoBridge:
         # ---------- 1) Memo-Aufnahme (Taste auf dem Display) ----------
         if self.memo_aktiv:
             self.memo_puffer.extend(data)
+            self.memo_letzter_ton = jetzt
             if jetzt - self._letzter_status >= 0.35:
                 self._letzter_status = jetzt
                 sek = len(self.memo_puffer) / (MIC_RATE * MIC_WIDTH)
@@ -768,15 +776,32 @@ class EchoBridge:
         self.memo_puffer.clear()
         self.memo_start = time.time()
         self.memo_datei = os.path.join(TRANSKRIPT_DIR, f'memo-{time.strftime("%Y%m%d-%H%M%S")}.wav')
-        self._status('memo', 0.0)
+        self.memo_letzter_ton = 0.0
+        self._status('memo', 0.0, mikro=False)
         self._ring('gruen')
+        asyncio.create_task(self._memo_puls())
         LOG.info('MEMO gestartet (Echo-Mikro, gruener Ring), max %.0f min', MEMO_MAX_MINUTEN)
+
+    async def _memo_puls(self):
+        """Status auch ohne Ton frisch halten: sonst haelt das Display die Aufnahme nach
+        8 s fuer beendet und das naechste Antippen startet statt zu stoppen."""
+        start = self.memo_start
+        while self.memo_aktiv and self.memo_start == start:
+            if time.time() - self.memo_letzter_ton > 1.5:
+                sek = len(self.memo_puffer) / (MIC_RATE * MIC_WIDTH)
+                self._status('memo', sek, 0.0, mikro=False)
+            await asyncio.sleep(1)
 
     async def memo_stoppe(self):
         """Beendet die Memo-Aufnahme, transkribiert und speichert."""
         if not self.memo_aktiv:
             return
         self.memo_aktiv = False
+        try:      # Sitzung beim Echo schliessen, damit sein Mikrofon zugeht
+            if self.cli is not None and not self.stream_modus:      # Dauer-Stream nie abwuergen
+                self.cli.send_voice_assistant_event(VoiceAssistantEventType.VOICE_ASSISTANT_RUN_END, {})
+        except Exception:
+            pass
         pcm = bytes(self.memo_puffer)
         self.memo_puffer.clear()
         dauer = len(pcm) / (MIC_RATE * MIC_WIDTH)
@@ -828,6 +853,9 @@ class EchoBridge:
         LOG.info('Sprach-Ende empfangen (abort=%s, %d Bytes bisher)', abort, len(self.puffer))
         self._stoppe_audio()      # laeuft gerade eine Ansage? dann sofort beenden
         self.stop_evt.set()
+        # Macht der Echo waehrend eines Memos selbst zu, Memo mit dem Gehoerten abschliessen
+        if self.memo_aktiv and len(self.memo_puffer) >= MIC_RATE * MIC_WIDTH:
+            asyncio.create_task(self.memo_stoppe())
 
     async def handle_announcement_finished(self):
         LOG.debug('Announcement fertig')
@@ -1060,6 +1088,7 @@ class EchoBridge:
         asyncio.create_task(self.turn_loop())
         asyncio.create_task(self.wecker_watch())
         asyncio.create_task(self.ansage_watch())
+        self._status('idle')      # alte Aufnahme-Anzeige nach Neustart loeschen
         LOG.info('Memo-Rekorder bereit (recorder.json)')
         # Reconnect-Schleife: ein hassmic-Neustart darf die Bridge nicht toeten.
         while True:
