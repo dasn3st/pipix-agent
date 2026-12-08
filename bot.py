@@ -1713,6 +1713,15 @@ class Bot:
                         self.sende_dokument(wav, f'Memo-Audio {d.get("dauer", 0):.0f}s')
             except Exception as e:
                 self.sende(f'Memo-Versand fehlgeschlagen: {e}')
+        elif befehl == '/memo_auswerten':
+            def lauf():
+                try:
+                    import struktur
+                    st = struktur.tag_auswerten(self._llm_text)
+                    print('Memo-Auswertung: %d Memo(s) %s' % (len(st['eintraege']), st['fehler']), flush=True)
+                except Exception as e:
+                    print('Memo-Auswertung fehlgeschlagen:', type(e).__name__, e, flush=True)
+            threading.Thread(target=lauf, daemon=True).start()
         elif befehl == '/memo_loeschen':
             try:
                 import memos as mm

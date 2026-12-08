@@ -2630,7 +2630,8 @@ class PIpix:
                        lambda: self._memo_aktion('nochmal'), 'R', '#1b7fbd', 11)
             self.knopf(164, 372, 148, 36, 'Loeschen',
                        lambda: self._memo_aktion('loeschen'), 'X', '#c0392b', 11)
-            self.knopf(8, 412, 304, 34, 'Fertig (zurueck)',
+            self.knopf(8, 412, 148, 34, 'Auswerten', self._memo_auswerten, 'A', '#8c5ac8', 11)
+            self.knopf(164, 412, 148, 34, 'Fertig',
                        lambda: self.zeige('start'), '', '#667380', 11)
             return
 
@@ -2758,14 +2759,94 @@ class PIpix:
             return self.text(160, 200, 'noch keine Memos heute', 12, f['soft'], 'center')
         yy = 62
         for m in eintraege:
-            if yy > 420:
+            if yy > 360:
                 break
             self.text(10, yy, f'{m["zeit"]}', 10, '#8c5ac8')
             zeilen = self._terminal_wrap(m['text'], 38)
             for i, zeile in enumerate(zeilen[:3]):
                 self.text(74, yy + i * 12, zeile, 10, f['ink'])
             yy += 12 * min(3, len(zeilen)) + 8
+        self.knopf(8, 408, 304, 42, 'Auswerten: Aufgaben & Notizen', self._memo_auswerten,
+                   'A', '#8c5ac8', 12)
         self.text(160, 466, 'Bericht senden schickt alles per Telegram', 10, f['soft'], 'center')
+
+    # --- Memo-Auswertung ---------------------------------------------------
+    def _auswertung_lesen(self):
+        try:
+            with open(os.path.expanduser('~/.config/pipix/auswertung.json'), encoding='utf-8') as fh:
+                return json.load(fh)
+        except Exception:
+            return {}
+
+    def _memo_auswerten(self):
+        """Auftrag an den Agenten legen und die Ergebnisseite zeigen."""
+        try:
+            ordner = os.path.expanduser('~/.config/pipix')
+            os.makedirs(os.path.join(ordner, 'inbox'), exist_ok=True)
+            with open(os.path.join(ordner, 'auswertung.json'), 'w') as fh:
+                json.dump({'ts': time.time(), 'laeuft': True, 'eintraege': []}, fh)
+            with open(os.path.join(ordner, 'inbox', f'{time.time_ns()}.txt'), 'w') as fh:
+                fh.write('/memo_auswerten')
+        except Exception as e:
+            return self.meldung(f'Fehler: {e}')
+        self._auswertung_seite = 0
+        self.zeige('auswertung')
+
+    def seite_auswertung(self):
+        """Aufgaben, Termine und Notizen aus den heutigen Memos."""
+        self._wand()
+        self.kopf('AUSWERTUNG')
+        f = self.farben()
+        st = self._auswertung_lesen()
+        if getattr(self, '_auswertung_job', None):
+            self.root.after_cancel(self._auswertung_job)
+        self._auswertung_job = self.root.after(1000, lambda: self._auswertung_poll(st.get('ts')))
+
+        zeilen = []
+        for art, titel, farbe in (('aufgaben', 'AUFGABEN', '#c85a0a'), ('termine', 'TERMINE', '#1b7fbd'),
+                                  ('notizen', 'NOTIZEN', '#8c5ac8')):
+            punkte = [p for e in st.get('eintraege') or [] for p in e.get(art) or []]
+            if not punkte:
+                continue
+            zeilen.append((f'{titel} ({len(punkte)})', farbe, 12))
+            for p in punkte:
+                text = p if isinstance(p, str) else p.get('text', '')
+                if not isinstance(p, str) and p.get('wann'):
+                    text += f" ({p['wann']})"
+                for i, z in enumerate(self._terminal_wrap(text, 40, max_zeilen=None)):
+                    zeilen.append((('• ' if i == 0 else '  ') + z, f['ink'], 10))
+
+        warten = st.get('laeuft') and time.time() - float(st.get('ts') or 0) < 150
+        if warten:
+            self.text(160, 66, 'liest und sortiert …', 12, '#8c5ac8', 'center')
+        elif st.get('fehler') or st.get('laeuft'):
+            self.text(160, 66, 'Auswertung hat nicht geklappt', 12, '#c0392b', 'center')
+        elif not zeilen:
+            self.text(160, 200, 'nichts zum Notieren gefunden' if st.get('eintraege')
+                      else 'noch keine Memos heute', 12, f['soft'], 'center')
+
+        je_seite = 22
+        seiten = max(1, (len(zeilen) + je_seite - 1) // je_seite)
+        nr = getattr(self, '_auswertung_seite', 0) % seiten
+        yy = 82
+        for text, farbe, groesse in zeilen[nr * je_seite:(nr + 1) * je_seite]:
+            self.text(8, yy, text, groesse, farbe)
+            yy += 15
+        if seiten > 1:
+            def weiter():
+                self._auswertung_seite = nr + 1
+                self.zeige('auswertung')
+            self.knopf(8, 428, 304, 40, f'Weiter ({nr + 1}/{seiten})', weiter, px=12)
+
+    def _auswertung_poll(self, stand_ts):
+        self._auswertung_job = None
+        if self.seite != 'auswertung':
+            return
+        st = self._auswertung_lesen()
+        if st.get('ts') != stand_ts:
+            return self.zeige('auswertung')
+        if st.get('laeuft'):
+            self._auswertung_job = self.root.after(1000, lambda: self._auswertung_poll(stand_ts))
 
     # --- Befunde-Anzeige ---------------------------------------------------
     SCHWER_FARBE = {'kritisch': '#c0392b', 'hoch': '#c85a0a',
