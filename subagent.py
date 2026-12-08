@@ -1,0 +1,407 @@
+#!/usr/bin/env python3
+"""Subagent: erledigt EINE Teilrecherche in einem eigenen Prozess.
+
+Bewusst kein zweiter vollwertiger Agent — das waere eine zweite Quelle fuer
+Haenger und doppelte Kosten. Stattdessen eine feste, kurze Kette:
+
+    Websuche -> die zwei besten Seiten lesen -> Wikipedia -> GitHub
+              -> ein Modellaufruf, der daraus eine belegte Zusammenfassung macht
+
+Ergebnis geht als JSON auf stdout. Kein Telegram, kein Gedaechtnis, kein Display:
+der Subagent liest nur und gibt Text zurueck. Schreiben tut der Hauptagent.
+
+Schalter: ~/.config/pipix/subagenten.json  {"an": true}
+"""
+import json
+import os
+import re
+import subprocess
+import sys
+import time
+import urllib.parse
+import urllib.request
+
+HIER = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HIER)
+
+ORDNER = os.path.expanduser('~/.config/pipix')
+SCHALTER = os.path.join(ORDNER, 'subagenten.json')
+FRIST = float(os.environ.get('PIPIX_SUBAGENT_FRIST', '300'))
+MAX_SEITEN = 3            # so viele Seiten muessen WIRKLICH Text liefern (Fehlschlaege zaehlen nicht)
+MAX_ZEICHEN_SEITE = 3000  # je Seite: die passendsten Absaetze, nicht der Seitenanfang
+MAX_MATERIAL = 16000
+
+
+# --------------------------------------------------------------------------
+# Schalter
+# --------------------------------------------------------------------------
+def ist_an():
+    try:
+        with open(SCHALTER) as f:
+            return bool(json.load(f).get('an'))
+    except Exception:
+        return False
+
+
+def setze(an):
+    try:
+        os.makedirs(ORDNER, exist_ok=True)
+        tmp = SCHALTER + '.neu'
+        with open(tmp, 'w') as f:
+            json.dump({'an': bool(an), 'ts': time.time()}, f)
+        os.replace(tmp, SCHALTER)
+    except Exception:
+        pass
+    return ist_an()
+
+
+STUFEN = {'niedrig': 2, 'mittel': 3, 'hoch': 6, 'extrem': 10}
+
+
+def frei_mb():
+    """Verfuegbarer Arbeitsspeicher in MB."""
+    try:
+        with open('/proc/meminfo') as f:
+            for zeile in f:
+                if zeile.startswith('MemAvailable'):
+                    return int(zeile.split()[1]) // 1024
+    except Exception:
+        pass
+    return 0
+
+
+def parallel():
+    """Wie viele Subagenten gleichzeitig laufen duerfen.
+
+    Die Stufe sagt, was gewuenscht ist; der Speicher sagt, was geht.
+    Jeder Subagent braucht rund 30 MB, 120 MB bleiben fuer das System.
+    """
+    try:
+        with open(SCHALTER) as f:
+            stufe_ = str(json.load(f).get('parallel') or 'niedrig')
+        gewuenscht = STUFEN.get(stufe_, 2)
+    except Exception:
+        gewuenscht = 2
+    frei = frei_mb()
+    if not frei:
+        return gewuenscht
+    moeglich = max(1, (frei - 120) // 30)
+    return max(1, min(gewuenscht, moeglich))
+
+
+def stufe():
+    """Name der eingestellten Stufe."""
+    try:
+        with open(SCHALTER) as f:
+            stufe_ = str(json.load(f).get('parallel') or 'niedrig')
+        return stufe_ if stufe_ in STUFEN else 'niedrig'
+    except Exception:
+        return 'niedrig'
+
+
+def stufe_setzen(name):
+    """niedrig / mittel / hoch — wie viele Subagenten gleichzeitig."""
+    name = str(name).lower()
+    if name not in STUFEN:
+        return stufe()
+    daten = {}
+    try:
+        with open(SCHALTER) as f:
+            daten = json.load(f)
+    except Exception:
+        daten = {'an': True}
+    daten['parallel'] = name
+    daten['ts'] = time.time()
+    os.makedirs(ORDNER, exist_ok=True)
+    tmp = SCHALTER + '.neu'
+    with open(tmp, 'w') as f:
+        json.dump(daten, f)
+    os.replace(tmp, SCHALTER)
+    return name
+
+
+def umschalten():
+    return setze(not ist_an())
+
+
+# --------------------------------------------------------------------------
+# Modell
+# --------------------------------------------------------------------------
+def _key():
+    try:
+        with open(os.path.join(ORDNER, 'geheim.json')) as f:
+            return json.load(f).get('ollama_key', '')
+    except Exception:
+        return ''
+
+
+def _modell():
+    try:
+        with open(os.path.join(ORDNER, 'model.json')) as f:
+            return json.load(f).get('name') or 'deepseek-v4.1-flash'
+    except Exception:
+        return 'deepseek-v4.1-flash'
+
+
+def frage_modell(prompt, frist=120):
+    """Ein Modellaufruf ueber die Anbieter-Kette (mit Ersatz bei Ausfall)."""
+    import anbieter
+    body = {'model': _modell(), 'stream': False, 'messages': [{'role': 'user', 'content': prompt}]}
+    antwort = anbieter.anfrage(body, frist=frist, standard_key=_key())
+    return ((antwort.get('message') or {}).get('content') or '').strip()
+
+
+# --------------------------------------------------------------------------
+# Die Kette
+# --------------------------------------------------------------------------
+LAUF_DIR = os.path.join(ORDNER, 'lauf')
+SCHRITTE_GESAMT = 6
+
+
+def _fortschritt(thema, nr, text):
+    """Fortschritt fuer das Display ablegen (eine Datei je Arbeiter)."""
+    try:
+        os.makedirs(LAUF_DIR, exist_ok=True)
+        daten = {'pid': os.getpid(), 'thema': thema[:60], 'nr': nr,
+                 'gesamt': SCHRITTE_GESAMT, 'text': (text or '')[:70], 'ts': time.time()}
+        pfad = os.path.join(LAUF_DIR, '%d.json' % os.getpid())
+        tmp = pfad + '.neu'
+        with open(tmp, 'w') as f:
+            json.dump(daten, f, ensure_ascii=False)
+        os.replace(tmp, pfad)
+    except Exception:
+        pass
+
+
+def _fortschritt_weg():
+    try:
+        os.unlink(os.path.join(LAUF_DIR, '%d.json' % os.getpid()))
+    except Exception:
+        pass
+
+
+CODE_HOSTS = {'github.com', 'api.github.com', 'gitlab.com', 'huggingface.co', 'pypi.org',
+              'npmjs.com', 'codeberg.org'}
+
+# Saetze mit solchen Woertern sind Arbeitsanweisungen an den Zusammenfasser,
+# keine Suchbegriffe ("Antworte STRENG in hoechstens 500 Zeichen." -> Bing liefert Gebete).
+_ANWEISUNG = re.compile(
+    r'\b(antworte\w*|zeichen|w(oe|ö)rter\w*|s(ae|ä)tze?n?|streng|stichpunkt\w*|tabelle|'
+    r'format\w*|aufz(ae|ä)hlung\w*|zusammenfassung)\b', re.I)
+
+
+def saeubern(thema):
+    """Thema des Orchestrators -> (Suchbegriff, Adressen zum Direktlesen).
+
+    Adressen werden direkt gelesen; ihre Pfadteile (z. B. NousResearch/hermes-agent)
+    sind oft der beste Suchbegriff. Anweisungssaetze fliegen aus der Suche raus —
+    sie gehen weiter vollstaendig an den Zusammenfasser."""
+    import web
+    urls = [u.rstrip('.,;)') for u in re.findall(r'https?://[^\s"\'<>]+', thema or '')]
+    rest = re.sub(r'https?://[^\s"\'<>]+', ' ', thema or '')
+    saetze = [s for s in re.split(r'(?<=[.!?;:])\s+|\n+', rest) if s.strip()]
+    behalten = [s for s in saetze if not _ANWEISUNG.search(s)] or saetze
+    terme = web.begriffe(' '.join(behalten))
+    for u in urls[:1]:   # Code-Hosts: Pfadteile (Besitzer/Projekt) als Eigennamen voranstellen
+        teile_url = urllib.parse.urlsplit(u)
+        if (teile_url.hostname or '').replace('www.', '') not in CODE_HOSTS:
+            continue
+        teile = [p for p in teile_url.path.split('/')
+                 if p and len(p) > 2 and p.lower() not in ('repos', 'tree', 'blob', 'main', 'master')]
+        terme = [p for p in teile[:2] if p.lower() not in [t.lower() for t in terme]] + terme
+    return ' '.join(terme[:8]), urls[:2]
+
+
+def recherchiere(thema, frist=FRIST):
+    """Eine Teilrecherche. Rueckgabe: dict mit thema, text, quellen, dauer, schritte.
+
+    quellen = nur Seiten, die wirklich gelesen und ins Material genommen wurden."""
+    import web
+    start = time.time()
+    schritte, quellen, stuecke = [], [], []
+    such, direkt = saeubern(thema)
+    terme = web.begriffe(such)
+    schritte.append('suchbegriff: %s' % such[:80])
+
+    def zeit_ok():
+        return time.time() - start < frist - 60       # Rest fuer den Modellaufruf
+
+    def lies(url, zusatz=''):
+        roh = web.seite_lesen(url, 20000)
+        kompakt = web.json_kompakt(roh) if roh.lstrip()[:1] in ('{', '[') else None
+        text = kompakt or web.fokus(roh, terme, MAX_ZEICHEN_SEITE)
+        if len(text) < 200 or 'liefert kaum Text' in text:
+            return False
+        quellen.append(url)
+        stuecke.append('[%d] %s%s\n%s' % (len(quellen), url, zusatz, text))
+        return True
+
+    # 0) Adressen aus dem Auftrag zuerst
+    for u in direkt:
+        if not zeit_ok():
+            break
+        _fortschritt(thema, 1, 'Liest vorgegebene Seite')
+        try:
+            schritte.append(('direkt gelesen: %s' if lies(u, ' (vom Auftrag vorgegeben)')
+                             else 'direkt zu wenig Text: %s') % u[:60])
+        except Exception as e:
+            schritte.append('direkt fehlgeschlagen: %s' % str(e)[:40])
+
+    # 1) Suche: Web + News, nur Treffer, die die Begriffe wirklich enthalten
+    treffer = []
+    if such and zeit_ok():
+        _fortschritt(thema, 1, 'Sucht im Netz')
+        try:
+            treffer = web.suche_relevant(such, 8)
+            schritte.append('suche: %d passende Treffer' % len(treffer))
+        except Exception as e:
+            schritte.append('suche fehlgeschlagen: %s' % str(e)[:50])
+
+    # 2) Lesen, bis MAX_SEITEN Seiten wirklich Text geliefert haben
+    gelesen = 0
+    for t in treffer:
+        if gelesen >= MAX_SEITEN or not zeit_ok():
+            break
+        if t['url'] in quellen:
+            continue
+        _fortschritt(thema, 2 + gelesen, 'Liest Seite %d' % (gelesen + 1))
+        try:
+            zusatz = (' (Stand %s)' % t['datum']) if t.get('datum') else ''
+            if t.get('schwach'):
+                zusatz += ' (Treffer passt nur teilweise zum Thema)'
+            if lies(t['url'], zusatz):
+                gelesen += 1
+                schritte.append('gelesen: %s' % t['url'][:60])
+            else:
+                schritte.append('zu wenig Text: %s' % t['url'][:50])
+        except Exception as e:
+            schritte.append('Seite fehlgeschlagen: %s' % str(e)[:40])
+    # Auszuege der uebrigen passenden Treffer — billig, oft mit Zahl und Datum
+    auszuege = ['- %s%s: %s (%s)' % (t['titel'][:90], (' [%s]' % t['datum']) if t.get('datum') else '',
+                                     t.get('auszug', '')[:260], t['url'])
+                for t in treffer if t['url'] not in quellen and t.get('auszug')]
+    if auszuege:
+        stuecke.append('[Suchtreffer-Auszuege, Seiten nicht gelesen]\n' + '\n'.join(auszuege[:6]))
+
+    # 3) Wikipedia nur, wenn der Artikel wirklich zum Thema passt
+    if terme and zeit_ok():
+        _fortschritt(thema, 5, 'Prueft Wikipedia')
+        try:
+            w = web.wikipedia(such)
+            r = web.relevanz(w, terme)
+            if r >= 0.4 and w.get('auszug'):
+                quellen.append(w.get('url') or 'Wikipedia')
+                stuecke.append('[%d] Wikipedia: %s\n%s' % (len(quellen), w.get('url', ''), w['auszug']))
+                schritte.append('wikipedia: %s' % (w.get('titel') or '')[:40])
+            else:
+                schritte.append('wikipedia unpassend: %s (%d%%)' % ((w.get('titel') or '')[:30], r * 100))
+        except Exception as e:
+            schritte.append('wikipedia ohne Treffer: %s' % str(e)[:40])
+
+    # 4) GitHub nur mit passenden Repos
+    if terme and zeit_ok():
+        _fortschritt(thema, 5, 'Prueft GitHub')
+        try:
+            repos = [r for r in web.github('repos', ' '.join(terme[:3]), 5)
+                     if web.relevanz(r, terme[:3]) >= 0.5][:3]
+            if repos:
+                quellen.extend(r['url'] for r in repos if r.get('url'))
+                stuecke.append('[GitHub]\n' + '\n'.join(
+                    '%s - %s (%s)' % (r['titel'], r['auszug'][:140], r['url']) for r in repos))
+                schritte.append('github: %d passende Repos' % len(repos))
+        except Exception as e:
+            schritte.append('github ohne Treffer: %s' % str(e)[:40])
+
+    if not stuecke:
+        _fortschritt_weg()
+        return {'thema': thema, 'quellen': [], 'dauer': round(time.time() - start, 1),
+                'fehler': 'keine passenden Quellen fuer "%s" — Thema mit Eigennamen zuerst, '
+                          'englisch oder mit bekannter Adresse neu stellen' % such,
+                'schritte': schritte}
+
+    # 5) Ein Modellaufruf: belegte Zusammenfassung mit Quellennummern und Luecken
+    _fortschritt(thema, 6, 'Fasst zusammen')
+    prompt = (
+        'Heute ist der %s. Du fasst Recherche-Material zu EINEM Auftrag zusammen. '
+        'Antworte auf Deutsch.\n\n'
+        'AUFTRAG: %s\n\nMATERIAL (nummerierte Quellen):\n%s\n\n'
+        'Regeln:\n'
+        '- Beantworte den Auftrag. Laengen- oder Formatvorgaben aus dem Auftrag gelten; '
+        'sonst 6 bis 12 Saetze, sachlich, keine Fuellsaetze.\n'
+        '- Jede Tatsache bekommt ihre Quellennummer, z. B. "... 1.200 Sterne [2]".\n'
+        '- Zahlen, Preise, Versionen und Daten nur, wenn sie im Material stehen — mit Stand-Datum, '
+        'wenn eines dabei ist.\n'
+        '- Material zu einer anderen Sache mit aehnlichem Namen ignorierst du.\n'
+        '- Widersprueche zwischen Quellen ausdruecklich benennen.\n'
+        '- Schliesse GENAU mit diesen zwei Zeilen:\n'
+        'Offen: <was der Auftrag wissen wollte, im Material aber fehlt — oder "nichts">\n'
+        'Quellen: [1] <adresse>, [2] <adresse> ... (nur die benutzten)\n'
+        % (time.strftime('%d.%m.%Y'), thema, '\n\n'.join(stuecke)[:MAX_MATERIAL]))
+    try:
+        text = frage_modell(prompt, frist=max(60, int(frist - (time.time() - start) - 10)))
+        schritte.append('modell: %d Zeichen' % len(text))
+    except Exception as e:
+        text = 'Zusammenfassung fehlgeschlagen (%s). Rohmaterial:\n%s' % (
+            str(e)[:60], '\n\n'.join(stuecke)[:1500])
+        schritte.append('modell fehlgeschlagen')
+
+    _fortschritt_weg()
+    return {'thema': thema, 'text': text, 'quellen': quellen[:8], 'suchbegriff': such,
+            'dauer': round(time.time() - start, 1), 'schritte': schritte}
+
+
+# --------------------------------------------------------------------------
+# Mehrere parallel starten (vom Hauptagenten benutzt)
+# --------------------------------------------------------------------------
+def starte(themen, max_parallel=None, frist=FRIST):
+    """Startet bis zu `max_parallel` Subagenten gleichzeitig und sammelt die Ergebnisse.
+
+    Rueckgabe: Liste von dicts (thema, text, quellen, dauer) oder fehler."""
+    if max_parallel is None:
+        max_parallel = parallel()
+    themen = [str(t).strip() for t in (themen or []) if str(t).strip()][:max_parallel]
+    if not themen:
+        return []
+    if len(themen) == 1:
+        return [recherchiere(themen[0], frist)]
+
+    procs = []
+    for thema in themen:
+        try:
+            p = subprocess.Popen([sys.executable, os.path.abspath(__file__), '--einmal', thema],
+                                 stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
+                                 stdin=subprocess.DEVNULL, start_new_session=True)
+            procs.append((thema, p))
+        except Exception as e:
+            procs.append((thema, None))
+    ergebnisse = []
+    for thema, p in procs:
+        if p is None:
+            ergebnisse.append({'thema': thema, 'fehler': 'Start fehlgeschlagen'})
+            continue
+        try:
+            roh, _ = p.communicate(timeout=frist)
+            ergebnisse.append(json.loads((roh or b'{}').decode('utf-8', 'replace') or '{}'))
+        except subprocess.TimeoutExpired:
+            try:
+                os.killpg(os.getpgid(p.pid), 9)
+            except Exception:
+                pass
+            p.communicate()
+            ergebnisse.append({'thema': thema, 'fehler': 'Zeitlimit ueberschritten'})
+        except Exception as e:
+            ergebnisse.append({'thema': thema, 'fehler': str(e)[:60]})
+    return ergebnisse
+
+
+if __name__ == '__main__':
+    if len(sys.argv) > 2 and sys.argv[1] == '--einmal':
+        print(json.dumps(recherchiere(sys.argv[2]), ensure_ascii=False))
+    elif len(sys.argv) > 1 and sys.argv[1] == '--an':
+        print('Subagenten:', 'AN' if setze(True) else 'AUS')
+    elif len(sys.argv) > 1 and sys.argv[1] == '--aus':
+        print('Subagenten:', 'AN' if setze(False) else 'AUS')
+    elif len(sys.argv) > 1 and sys.argv[1] == '--status':
+        print('Subagenten:', 'AN' if ist_an() else 'AUS')
+    else:
+        print(__doc__)

@@ -1,0 +1,7 @@
+[Unit]
+Description=PIpix VPN-Waechter (schaltet vergessene Tunnel ab)
+
+[Service]
+Type=oneshot
+Environment=HOME=@HOME@
+ExecStart=/usr/bin/python3 @PFAD@/vpn.py waechter

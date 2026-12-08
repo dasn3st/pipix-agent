@@ -1,0 +1,13 @@
+[Unit]
+Description=PIpix Touch-Erkennung
+After=local-fs.target
+
+[Service]
+User=@USER@
+SupplementaryGroups=input
+ExecStart=/usr/bin/python3 -u @PFAD@/antouch.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

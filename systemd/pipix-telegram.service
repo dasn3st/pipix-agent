@@ -1,0 +1,14 @@
+[Unit]
+Description=PIpix Agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@PFAD@
+ExecStart=/usr/bin/python3 -u @PFAD@/bot.py
+Restart=always
+RestartSec=10
+
+[Install]
+WantedBy=multi-user.target

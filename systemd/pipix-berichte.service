@@ -1,0 +1,13 @@
+[Unit]
+Description=PIpix Berichte (HTML-Seiten im Heimnetz)
+After=network.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@PFAD@
+ExecStart=/usr/bin/python3 -u @PFAD@/bericht.py --serve
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

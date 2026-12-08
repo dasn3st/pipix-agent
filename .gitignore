@@ -1,0 +1,16 @@
+# nie einchecken: Schluessel, Zustand, Logs, Backups
+geheim.json
+*.key
+*.pem
+*.env
+anbieter.json
+mcp.json
+*.log
+*.db
+*.jsonl
+*.bak*
+*.tar.gz
+__pycache__/
+.DS_Store
+._*
+modelle/

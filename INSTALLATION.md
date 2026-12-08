@@ -1,0 +1,32 @@
+# Installation
+
+Ein Agent fuer alte Raspberry Pis: Telegram, Terminal, Display, Sprache. Er lernt aus seinen Aufgaben.
+
+## Was du brauchst
+- Raspberry Pi (getestet: 3B+ mit Kali). Raspberry Pi OS und Armbian sollten gehen, sind aber noch ungetestet.
+- Internet, ein Benutzer mit `sudo`
+- Telegram-Bot-Token von @BotFather
+- Schluessel fuer ein Sprachmodell (Ollama Cloud; weitere Anbieter in `~/.config/pipix/anbieter.json`)
+- Optional: Deepgram-Schluessel (bessere Spracherkennung und Stimme), Echo Dot mit ESPHome, Touchdisplay
+
+## Installieren
+Paket auf den Pi kopieren (oder Repo klonen), dann:
+
+```sh
+tar -xzf pipix-*.tar.gz
+cd pipix-*/
+sh install.sh
+```
+
+Am Ende erscheint eine Adresse. Oeffne sie im Handy oder Rechner im selben Netz und trage die Schluessel ein.
+Mit Desktop-Autostart fuer ein Display: `sh install.sh --desktop`.
+
+Ein Touchdisplay muss vorher selbst laufen (Treiber und Kalibrierung sind je nach Modell verschieden).
+
+## Benutzen
+- **Telegram:** deinem Bot schreiben. `/hilfe` zeigt die Befehle, `/auto an` fragt seltener nach.
+- **Terminal:** per SSH anmelden und `pipix` eingeben. Die Adresse steht auf dem Display unter Maschinenraum → SSH.
+- **Echo:** Adresse bei der Einrichtung eintragen.
+
+## Entfernen
+`sh install.sh --entfernen` — Dienste weg, deine Daten bleiben.
