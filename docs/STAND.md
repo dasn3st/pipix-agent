@@ -9,6 +9,16 @@ Stand: 8. Dezember 2026
 - MCP-Client: mit eigenem Testserver geprüft, noch kein fremder Server im Einsatz
 - Puls, Terminal-Oberfläche, SSH-Seite
 
+## Belastung auf dem Pi 3B+
+Beobachtet im Betrieb (8. Dezember 2026):
+- 10 bis 11 Subagenten gleichzeitig liefen flüssig, samt Werkzeugaufrufen
+- Mit Kühlkörper, Lüfter aus: rund 52 °C unter dieser Last
+- Bei 10 Subagenten noch knapp 430 MB Speicher frei
+- **Und das mit zu schwacher Stromversorgung:** Seit dem letzten Start meldete der Pi Unterspannung
+  und Drosselung (`vcgencmd get_throttled` = `0x50000`; im Moment der Messung nicht aktiv, 49 °C)
+
+Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Karte beschädigen.
+
 ## Gebaut, aber noch nicht ausreichend getestet
 - Installation auf einem frischen Gerät (bisher nur Probelauf ohne Paket-Downloads und Einrichtungsseite)
 - Automodus in Telegram mit echten Befehlen
