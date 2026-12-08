@@ -2079,7 +2079,7 @@ class PIpix:
         # Buehne fuer den Avatar
         self.c.create_oval(160 - 94, 212 - 92, 160 + 94, 212 + 92,
                            outline=t['border'], width=1, tags='buehne')
-        self.avatar = self.c.create_image(160, 212, tags='avatar')
+        self.avatar = self.c.create_image(160, 202, tags='avatar')
         # Sprechblase ueber dem Kopf (von werte() gesteuert)
         self.bubble_bg = self._karte(24, 140, 272, 36, fill=t['panel'], outline=t['border'],
                                      tags='bubble')
