@@ -26,3 +26,8 @@ Stand: 8. Dezember 2026
 2. Fehler aus dem Test beheben
 3. Landingpage mit Geschichte und Screenshots
 4. Lizenz festlegen, dann öffentlich
+
+## Ideen für danach (noch nichts davon gebaut)
+- **Docker-Container:** PIpix ohne Pi ausprobieren, auf Mac, PC oder Server
+- **Android-App (APK):** PIpix auf einem alten Handy betreiben
+- **Kleines Programm für den Computer:** mit Gesicht, Chat und Editor für Skills und Einstellungen
