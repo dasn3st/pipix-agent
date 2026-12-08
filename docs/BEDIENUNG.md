@@ -22,7 +22,7 @@ bei System- und PIpix-Dateien, nach dem Lesen fremder Webseiten oder Videos und 
 Eingaben aus Terminal oder Echo werden lautlos in den Chat gespiegelt.
 
 ## Terminal
-Per SSH anmelden, dann `pipix`. Die Adresse steht auf dem Display unter **Maschinenraum → SSH**.
+Per SSH anmelden, dann `pipix`. Ein `/` öffnet das Befehlsmenü, `/stufe ` zeigt die Auswahl, `Tab` ergänzt. Die Adresse steht auf dem Display unter **Maschinenraum → SSH**.
 `Shift+Tab` wechselt zwischen normal, Automodus und Planmodus. `pipix "frage"` stellt eine Einzelfrage.
 
 | Befehl | Wirkung |

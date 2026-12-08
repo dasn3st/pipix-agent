@@ -899,6 +899,9 @@ class Dock:
         self._neu_beim_prompt = False
         self._letztes = ''
         self.gesehen_ts = time.time()
+        self.menue_hoehe = 0
+        self._menue_stand = []
+        self._voll_zuletzt = 0.0
 
     def oben(self):
         return self.zeilen - self.UNTEN          # letzte Zeile des Scrollbereichs
@@ -1001,15 +1004,57 @@ class Dock:
         """Alle 2 s: Infozeile auffrischen (Subagenten, Bot-Status), nur wenn sich etwas geaendert hat."""
         if self.an and not self._im_resize:
             try:
+                self._menue()
+            except Exception:
+                pass
+            if time.time() - self._voll_zuletzt < 2.0:
+                return
+            self._voll_zuletzt = time.time()
+            try:
                 self._fremde_zeigen()
             except Exception:
                 pass
             self.zeichnen(nur_wenn_neu=True)
 
+    def _takt(self, sek):
+        """Schnell takten, waehrend getippt wird (Menue), sonst gemaechlich."""
+        try:
+            import signal
+            signal.setitimer(signal.ITIMER_REAL, sek, sek)
+        except Exception:
+            pass
+
+    def _menue(self, weg=False):
+        """Befehlsmenue direkt ueber dem Dock; der Verlauf rueckt dafuer nach oben."""
+        if not self.an or not (self.in_eingabe or weg):
+            return
+        zeilen = []
+        if not weg:
+            import readline
+            zeilen = menue_zeilen(readline.get_line_buffer(), self.spalten, min(11, self.oben() - 2))
+        if zeilen == self._menue_stand:
+            return
+        unten = self.oben() + 1
+        out = '\0337'
+        for r in range(unten - self.menue_hoehe + 1, unten + 1):
+            out += '\033[%d;1H\033[2K' % r
+        if zeilen:
+            r, c = self.aus_pos
+            anfang = unten - len(zeilen) + 1
+            schub = r + (1 if c > 1 else 0) - anfang
+            if schub > 0:
+                out += '\033[%d;1H' % self.oben() + '\n' * schub
+                self.aus_pos = (max(1, r - schub), c)
+            for i, z in enumerate(zeilen):
+                out += '\033[%d;1H\033[2K%s' % (anfang + i, z)
+        self.menue_hoehe, self._menue_stand = len(zeilen), zeilen
+        sys.stdout.write(out + '\0338')
+        sys.stdout.flush()
+
     def _fremde_zeigen(self):
         """Nachrichten aus Telegram/Sprache/Display live ueber der Eingabe einblenden.
         Nur waehrend am Prompt gewartet wird; der Eingabe-Cursor bleibt, wo er ist."""
-        if not self.in_eingabe:
+        if not self.in_eingabe or self.menue_hoehe:
             return
         import gespraech
         neu = gespraech.seit(self.gesehen_ts)
@@ -1070,10 +1115,13 @@ class Dock:
         self.zeichnen()
         sys.stdout.write('\033[%d;1H\033[2K' % (self.zeilen - 2))
         sys.stdout.flush()
+        self._takt(0.15)
 
     def nach_eingabe(self):
         if not self.an or not self.in_eingabe:
             return
+        self._takt(2.0)
+        self._menue(weg=True)
         self.in_eingabe = False
         self.zeichnen()
         r, c = self.aus_pos
@@ -1108,6 +1156,10 @@ class Dock:
             self._im_resize = False
 
     def _groesse_neu(self):
+        try:
+            self._menue(weg=True)          # alte Menuezeilen loeschen, der Takt malt neu
+        except Exception:
+            pass
         g = shutil.get_terminal_size((100, 24))
         h_alt, b_alt = self.zeilen, self.spalten
         self.zeilen, self.spalten = g.lines, g.columns
@@ -1171,6 +1223,76 @@ LEISTE = Dock()
 # --------------------------------------------------------------------------
 # Eingabe
 # --------------------------------------------------------------------------
+UNTER = {
+    '/modell': lambda: modelle(), '/model': lambda: modelle(),
+    '/stufe': lambda: ['niedrig', 'mittel', 'hoch', 'extrahoch', 'max'],
+    '/effort': lambda: ['low', 'medium', 'high', 'xhigh', 'max'],
+    '/modus': lambda: MODI, '/befunde': lambda: ['kritisch', 'hoch', 'mittel', 'info'],
+    '/sub': lambda: ['an', 'aus', 'niedrig', 'mittel', 'hoch', 'extrem'],
+    '/anbieter': lambda: ['test', 'an', 'aus', 'lernmodell'],
+    '/skill': lambda: ['zeigen', 'installieren', 'weg', 'grossputz'],
+    '/puls': lambda: ['jetzt', 'werte', 'liste', 'an', 'aus', 'alle', 'ruhe'],
+    '/mcp': lambda: ['test', 'hinzufuegen', 'weg', 'an', 'aus', 'vertrauen', 'misstrauen'],
+    '/telegram': lambda: ['an', 'aus'], '/kontext': lambda: ['neu'], '/auto': lambda: ['an', 'aus'],
+}
+
+
+def _aktueller_wert(befehl):
+    try:
+        if befehl == '/stufe':
+            import stufe
+            return stufe.aktuell()
+        if befehl == '/modell':
+            return modell_aktiv()
+        if befehl == '/modus':
+            return MODUS['name']
+    except Exception:
+        pass
+    return None
+
+
+def menue_zeilen(puffer, breite, maximal):
+    """Befehlsmenue zum Getippten: '/' zeigt Befehle, '/stufe ' die Auswahl."""
+    if not puffer.startswith('/') or maximal < 2:
+        return []
+    kopf, leer, rest = puffer.partition(' ')
+    kopf = kopf.lower()
+    if not leer:
+        namen = list(EIGENE) + [k for k in BOT_BEFEHLE if k not in EIGENE]
+        treffer = [k for k in namen if k.startswith(kopf)]
+        if not treffer:
+            treffer = [a for a in ALIASE if a.startswith(kopf)]
+        eintraege = []
+        for k in treffer:
+            ziel = ALIASE.get(k, k)
+            hilfe = EIGENE[ziel][1] if ziel in EIGENE else BOT_BEFEHLE.get(ziel, '')
+            eintraege.append((k, hilfe, False))
+        fuss = 'Tab ergaenzt · Enter fuehrt aus'
+    else:
+        befehl = ALIASE.get(kopf, kopf)
+        liste = UNTER.get(kopf) or UNTER.get(befehl)
+        if not liste or ' ' in rest:
+            return []
+        jetzt = _aktueller_wert(befehl)
+        eintraege = [(w, 'aktiv' if w == jetzt else '', w == jetzt)
+                     for w in liste() if w.lower().startswith(rest.lower())]
+        fuss = kopf + ' <wert> · Tab ergaenzt'
+    if not eintraege:
+        return []
+    platz = maximal - 1
+    if len(eintraege) > platz:
+        fuss = '+%d weitere, einfach weitertippen · %s' % (len(eintraege) - platz, fuss)
+        eintraege = eintraege[:platz]
+    zeilen = []
+    for name, hilfe, aktiv in eintraege:
+        spalte = max(16, len(name) + 2)
+        text = hilfe[:max(0, breite - spalte - 4)]
+        zeilen.append('  \033[38;5;%dm%s%-*s\033[0m%s' % (
+            114 if aktiv else 141, '● ' if aktiv else '', spalte - (2 if aktiv else 0), name, _grau(text)))
+    zeilen.append(_grau(('  ' + fuss)[:breite - 1]))
+    return zeilen
+
+
 def readline_einrichten():
     try:
         import readline
@@ -1185,22 +1307,11 @@ def readline_einrichten():
     atexit.register(lambda: _history_sichern(readline))
 
     alle = sorted(set(list(EIGENE) + list(BOT_BEFEHLE) + list(ALIASE) + ['/quit']))
-    unter = {'/modell': lambda: modelle(), '/model': lambda: modelle(),
-             '/stufe': lambda: ['niedrig', 'mittel', 'hoch', 'extrahoch', 'max'],
-             '/effort': lambda: ['low', 'medium', 'high', 'xhigh', 'max'],
-             '/modus': lambda: MODI, '/befunde': lambda: ['kritisch', 'hoch', 'mittel', 'info'],
-             '/sub': lambda: ['an', 'aus', 'niedrig', 'mittel', 'hoch', 'extrem'],
-             '/anbieter': lambda: ['test', 'an', 'aus', 'lernmodell'],
-             '/skill': lambda: ['zeigen', 'installieren', 'weg', 'grossputz'],
-             '/puls': lambda: ['jetzt', 'werte', 'liste', 'an', 'aus', 'alle', 'ruhe'],
-             '/mcp': lambda: ['test', 'hinzufuegen', 'weg', 'an', 'aus', 'vertrauen', 'misstrauen'],
-             '/telegram': lambda: ['an', 'aus'], '/kontext': lambda: ['neu'], '/auto': lambda: ['an', 'aus']}
-
     def ergaenze(text, zustand):
         puffer = readline.get_line_buffer()
         if ' ' in puffer:
             kopf = puffer.split()[0]
-            kandidaten = [k for k in unter.get(kopf, lambda: [])() if k.startswith(text)]
+            kandidaten = [k for k in UNTER.get(kopf, lambda: [])() if k.startswith(text)]
         else:
             kandidaten = [k for k in alle if k.startswith(text)]
         return kandidaten[zustand] if zustand < len(kandidaten) else None
