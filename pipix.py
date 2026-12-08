@@ -1710,6 +1710,10 @@ class PIpix:
         """Ein Handler fuer alles: Kopfzeile, Arsenal-Icons, sonst Avatar streicheln.
 
         Bewusst ohne Tk-Item-Bindings: die feuern auf diesem Touchscreen unzuverlaessig."""
+        # Nur auf dem Startbild: die Bindung haengt am Canvas und bliebe sonst auch unter
+        # den Knoepfen im Maschinenraum aktiv (Tipp in die Mitte startete die Aufnahme).
+        if self.seite != 'start':
+            return
         # Kopfzeile (Telegram, Modelle, Mikrofon, Hell/Dunkel)
         for name, (bx, bw) in getattr(self, 'kopf_knoepfe', {}).items():
             if bx <= event.x <= bx + bw and 3 <= event.y <= 51:
@@ -3006,10 +3010,21 @@ class PIpix:
     def programm(self, name, tastatur=False):
         if not shutil.which(name):
             return self.meldung(f'{name} ist nicht installiert.')
-        subprocess.Popen([name], start_new_session=True)
+        prozess = subprocess.Popen([name], start_new_session=True)
         if tastatur:
             self.tastatur()
         self.root.iconify()
+        self._zurueck_wenn_zu(prozess, time.time())
+
+    def _zurueck_wenn_zu(self, prozess, start):
+        """Programm wieder geschlossen -> PIpix von selbst nach vorn holen. Manche Programme
+        geben sofort an eine laufende Instanz ab; dann hilft das PIpix-Symbol auf dem Desktop."""
+        if prozess.poll() is None:
+            self.root.after(1000, lambda: self._zurueck_wenn_zu(prozess, start))
+        elif time.time() - start > 3:
+            self.root.deiconify()
+            self.root.attributes('-fullscreen', True)
+            self.root.lift()
 
     def tastatur(self):
         if sh('pgrep', '-x', 'onboard')[0] == 0:
