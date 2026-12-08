@@ -38,7 +38,7 @@ def thema(nacht):
 
 ICON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icons')
 TK_ICON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icons_tk')
-AVATAR_ZOOM = 3   # 60x54 px * 3 = 180x162 — so passen zwei Regale ins Bild.
+AVATAR_ZOOM = 4   # 60x54 px * 4 = 240x216, Raender sind durchsichtig
 AVATAR_VERLAUF = ('#af87ff', '#d787ff', '#ff87ff', '#ff87d7')  # Violett -> Pink (wie CLI 141/177/213/212)
 AVATAR_GESICHT = '#121212'
                   # 4 = groesser, 5 = alte Groesse (fuellt die ganze Flaeche).
@@ -2077,7 +2077,7 @@ class PIpix:
         self._band(stand)
         self._arsenal_reihe(stand)
         # Buehne fuer den Avatar
-        self.c.create_oval(160 - 70, 212 - 68, 160 + 70, 212 + 68,
+        self.c.create_oval(160 - 94, 212 - 92, 160 + 94, 212 + 92,
                            outline=t['border'], width=1, tags='buehne')
         self.avatar = self.c.create_image(160, 212, tags='avatar')
         # Sprechblase ueber dem Kopf (von werte() gesteuert)
