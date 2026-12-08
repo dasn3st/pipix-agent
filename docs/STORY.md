@@ -1,0 +1,16 @@
+# Die Geschichte
+
+In vielen Schubladen liegt ein alter Raspberry Pi. Er war mal ein Projekt, dann kam ein neueres Modell.
+Daneben ein Echo Dot, den keiner mehr benutzt.
+
+Die Idee hinter PIpix: Diese Geräte sind nicht zu alt für künstliche Intelligenz. Das rechenintensive
+Denken muss nicht auf ihnen stattfinden. Sie müssen nur zuhören, sich erinnern, Dinge ausführen und
+erreichbar sein — und dafür reichen sie locker.
+
+Aus „kann der das noch?“ wurde ein Agent mit Gesicht: ein kleiner Kopf in Violett und Rosa auf einem
+3,5-Zoll-Display, auf einem 3D-gedruckten Halter oben auf dem Echo. Ein bisschen Tamagotchi,
+ein bisschen Werkzeug. Er sammelt Erfahrungspunkte, lernt neue Skills und stellt sie ins Regal.
+
+Vorbilder sind moderne Agenten wie Hermes Agent, OpenClaw und Claude Code: Gateway aufs Handy,
+Lernschleife, offene Standards. PIpix will davon so viel wie möglich auf Hardware bringen,
+die sonst niemand mehr anfassen würde.

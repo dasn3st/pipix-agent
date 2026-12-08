@@ -1,0 +1,49 @@
+# Bedienung
+
+## Telegram
+Einfach schreiben oder eine Sprachnachricht schicken. Befehle:
+
+| Befehl | Wirkung |
+|---|---|
+| `/hilfe` | Übersicht |
+| `/status` | Zustand des Geräts |
+| `/puls` | letzter Kontrollgang |
+| `/skills` | gelernte Skills |
+| `/memos` | gespeicherte Memos |
+| `/dienste`, `/wlan` | Dienste und WLAN |
+| `/foto` | Bildschirmfoto des Displays |
+| `/kompakt` | Gespräch zusammenfassen |
+| `/auto an\|aus` | seltener nachfragen (Standard: aus) |
+| `/stopp` | Aufgabe abbrechen |
+
+**Automodus:** PIpix führt Befehle dann selbst aus. Er fragt trotzdem beim Löschen, Neustarten,
+bei System- und PIpix-Dateien, nach dem Lesen fremder Webseiten oder Videos und ab dem neunten Befehl.
+
+Eingaben aus Terminal oder Echo werden lautlos in den Chat gespiegelt.
+
+## Terminal
+Per SSH anmelden, dann `pipix`. Die Adresse steht auf dem Display unter **Maschinenraum → SSH**.
+`Shift+Tab` wechselt zwischen normal, Automodus und Planmodus. `pipix "frage"` stellt eine Einzelfrage.
+
+| Befehl | Wirkung |
+|---|---|
+| `/modus`, `/auto`, `/plan` | Arbeitsweise |
+| `/modell`, `/stufe`, `/sub` | Modell, Denkstufe (niedrig bis max), Subagenten |
+| `/kontext`, `/kompakt`, `/neu` | Gespräch verwalten |
+| `/verlauf [n]` | gemeinsames Gespräch aus allen Quellen |
+| `/skill`, `/gelernt` | Skills ansehen, installieren, Gelerntes |
+| `/mcp` | MCP-Server verwalten |
+| `/anbieter` | Modellanbieter |
+| `/puls` | Kontrollgang: jetzt, Takt, Ruhezeit, Checkliste |
+| `/status`, `/log`, `/token` | Zustand und Verbrauch |
+| `/berichte`, `/befunde`, `/ziele` | Ergebnisse und bekannte Geräte |
+| `/plaene` | zeitgesteuerte Aufträge |
+| `/telegram an\|aus` | Antworten auch ans Handy |
+
+## Display
+Der Avatar zeigt die letzte Antwort. Der untere Block öffnet den **Maschinenraum** mit Sprache, Memos,
+Wecker, WLAN, Diensten, Schaltern und der SSH-Seite.
+
+## Echo Dot
+Ansprechen wie gewohnt. Benötigt einen Echo Dot mit ESPHome-Firmware; das Umflashen ist nicht Teil
+dieses Projekts.
