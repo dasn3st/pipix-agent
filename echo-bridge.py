@@ -11,7 +11,7 @@ Dieses Skript verbindet sich als "Home Assistant" und uebernimmt den Voice-Flow.
 
 Start:  python3 echo-bridge.py [-v]
 """
-import argparse, array, asyncio, io, json, logging, math, os, re, shutil, struct, subprocess, sys, tempfile, time, uuid, wave
+import argparse, array, asyncio, io, json, logging, math, os, re, shutil, socket, struct, subprocess, sys, tempfile, time, uuid, wave
 
 from aioesphomeapi import APIClient, VoiceAssistantEventType
 from aiohttp import web
@@ -514,6 +514,21 @@ class EchoBridge:
         except Exception:
             pass
         return '127.0.0.1'
+
+    def _ip_auffrischen(self) -> None:
+        """Nach jedem Verbinden die Adresse nehmen, ueber die der Echo erreicht wird.
+        Beim Booten ist das WLAN oft noch nicht da (sonst bliebe 127.0.0.1 stehen)."""
+        if PI_IP:
+            return
+        try:
+            with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as s:
+                s.connect((ECHO_HOST, 9))
+                ip = s.getsockname()[0]
+        except OSError:
+            ip = self._eigene_ip()
+        if ip != self.pi_ip:
+            self.pi_ip = ip
+            LOG.info('eigene IP fuer Media-URL jetzt: %s:%d', ip, MEDIA_PORT)
 
     # --- ESPHome-Callbacks -------------------------------------------------
     @staticmethod
@@ -1068,6 +1083,7 @@ class EchoBridge:
         await self.cli.connect(login=True)
         info = await self.cli.device_info()
         LOG.info('verbunden: %s (%s, ESPHome %s)', info.name, info.model, info.esphome_version)
+        self._ip_auffrischen()
         self.stop_evt.clear()
         self.cli.add_connection_closed_callback(self._verbindung_zu)
         self.cli.subscribe_voice_assistant(
