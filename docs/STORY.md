@@ -13,6 +13,10 @@ ein kleiner Chatbot mit Telegram-Anbindung, der zum Beispiel eine Telegram-Grupp
 
 Das hat funktioniert — nur wurde das Projekt schnell langweilig. Es musste mehr gehen.
 
+**Der Junior und der Große:** Den ESPix gibt es noch. Strom dran, und er funktioniert, mit Telegram.
+
+<img src="bilder/familie.jpg" alt="ESPix auf dem ESP32 neben PIpix auf dem Raspberry Pi mit Echo Dot" width="420">
+
 ## Wie es weiterging
 In vielen Schubladen liegt ein alter Raspberry Pi. Er war mal ein Projekt, dann kam ein neueres Modell.
 Daneben ein Echo Dot, den keiner mehr benutzt.
