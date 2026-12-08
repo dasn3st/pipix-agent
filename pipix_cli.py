@@ -1284,7 +1284,9 @@ def _avatar_klein(raster_liste, schritt):
 
 
 def _avatar_ansi(raster):
-    """Zwei Pixelzeilen pro Terminalzeile: ▀ mit Vorder-/Hintergrundfarbe."""
+    """Zwei Pixelzeilen pro Terminalzeile. Die obere Haelfte kommt immer aus dem
+    Zellenhintergrund, die untere aus ▄: manche Terminals (macOS) zeichnen Blockzeichen
+    nicht bis an den oberen Zeilenrand, Hintergrundfarbe fuellt dagegen die ganze Zelle."""
     hoehe = len(raster)
 
     def farbe(v, y):
@@ -1301,14 +1303,14 @@ def _avatar_ansi(raster):
             fo, fu = farbe(o, y), farbe(u, y + 1)
             if fo is None and fu is None:
                 s += ' '
-            elif fu is None:
-                s += '\033[38;5;%dm▀\033[0m' % fo
+            elif fu is None:      # nur oben: invertiert, untere Haelfte = Terminalhintergrund
+                s += '\033[7;38;5;%dm▄\033[0m' % fo
             elif fo is None:
                 s += '\033[38;5;%dm▄\033[0m' % fu
             elif fo == fu:
-                s += '\033[38;5;%dm█\033[0m' % fo
+                s += '\033[48;5;%dm \033[0m' % fo
             else:
-                s += '\033[38;5;%d;48;5;%dm▀\033[0m' % (fo, fu)
+                s += '\033[38;5;%d;48;5;%dm▄\033[0m' % (fu, fo)
         zeilen.append(s)
     return zeilen
 
