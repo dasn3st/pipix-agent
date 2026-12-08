@@ -1,0 +1,8 @@
+[Unit]
+Description=PIpix WLAN-Waechter
+After=NetworkManager.service
+Wants=NetworkManager.service
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh @PFAD@/wlan-waechter.sh

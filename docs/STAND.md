@@ -8,6 +8,8 @@ Stand: 8. Dezember 2026
 - Lernschleife mit Skills: einmal im Betrieb beobachtet, wie ein Skill geladen und danach verbessert wurde
 - MCP-Client: mit eigenem Testserver geprüft, noch kein fremder Server im Einsatz
 - Puls, Terminal-Oberfläche, SSH-Seite
+- WLAN-Wächter: stößt die Verbindung an, wenn kein Netz da ist (läuft, Ausfall noch nicht erprobt)
+- Internes WLAN des Pi 3B+ unter Kali: fehlte nur das Paket `firmware-brcm80211`
 
 ## Belastung auf dem Pi 3B+
 Beobachtet im Betrieb (8. Dezember 2026):

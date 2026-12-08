@@ -1,0 +1,9 @@
+[Unit]
+Description=PIpix WLAN-Waechter: beim Start und dann jede Minute
+
+[Timer]
+OnBootSec=30
+OnUnitActiveSec=60
+
+[Install]
+WantedBy=timers.target

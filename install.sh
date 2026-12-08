@@ -30,7 +30,7 @@ vorlage() {   # $1 = Dateiname in systemd/  — Platzhalter fuellen
 
 kopiere() {
     mkdir -p "$ZIEL"
-    for f in "$HIER"/*.py "$HIER"/*.json "$HIER"/install.sh; do
+    for f in "$HIER"/*.py "$HIER"/*.json "$HIER"/install.sh "$HIER"/wlan-waechter.sh; do
         [ -e "$f" ] || continue
         [ "$f" -ef "$ZIEL/$(basename "$f")" ] || cp -f "$f" "$ZIEL/"
     done
@@ -61,6 +61,9 @@ if [ "$1" = "--entfernen" ]; then
     sudo_ systemctl disable --now pipix-vpn-waechter.timer 2>/dev/null || true
     sudo_ rm -f /etc/systemd/system/pipix-vpn-waechter.service \
                 /etc/systemd/system/pipix-vpn-waechter.timer
+    sudo_ systemctl disable --now pipix-wlan-waechter.timer 2>/dev/null || true
+    sudo_ rm -f /etc/systemd/system/pipix-wlan-waechter.service \
+                /etc/systemd/system/pipix-wlan-waechter.timer
     sudo_ rm -f /etc/chromium.d/pipix /usr/local/bin/pipix
     rm -f "$HOME/.config/autostart/pipix.desktop"
     sudo_ systemctl daemon-reload
@@ -134,6 +137,8 @@ for d in $AKTIV; do
         echo "  $d konnte nicht starten (siehe: journalctl -u $d)"
 done
 command -v wg >/dev/null 2>&1 && sudo_ systemctl enable --now pipix-vpn-waechter.timer 2>/dev/null || true
+# WLAN-Waechter nur, wenn NetworkManager das Netz verwaltet
+systemctl is-active --quiet NetworkManager && sudo_ systemctl enable --now pipix-wlan-waechter.timer 2>/dev/null || true
 chmod +x "$ZIEL/pipix_cli.py"
 sudo_ ln -sf "$ZIEL/pipix_cli.py" /usr/local/bin/pipix
 echo "  Terminal-Befehl: pipix"
