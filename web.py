@@ -692,10 +692,13 @@ def browser_lauf(url, ziel=None, breite=900, hoehe=1400, art='dom',
                 '--password-store=basic', '--no-first-run', '--no-default-browser-check',
                 '--disable-extensions', '--disable-background-networking', '--disable-sync',
                 '--disable-translate', '--hide-scrollbars',
-                '--blink-settings=imagesEnabled=false',
                 '--virtual-time-budget=6000',
                 '--window-size=%d,%d' % (breite, hoehe),
                 '--user-data-dir=' + profil]
+        if art == 'shot':        # Chromium 150: --single-process haengt bei Screenshots
+            args = [x for x in args if x not in ('--single-process', '--no-zygote')]
+        else:                    # Bilder aus gilt nur beim Textholen
+            args.insert(-1, '--blink-settings=imagesEnabled=false')
         args.append('--screenshot=' + doko if art == 'shot' else '--dump-dom')
         args.append(url)
 

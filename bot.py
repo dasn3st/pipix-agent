@@ -2411,6 +2411,12 @@ class Bot:
         if text.strip().lower() != 'weiter':
             self.auftrag = text
             self.fertig = []
+            # Zaehler und Merker gelten je Auftrag: sonst haengt eine alte Recherche allen
+            # spaeteren Auftraegen nach (Eigenrecherche abgelehnt, Berichte gedeckelt ...)
+            self._sub_aktiv, self._serien_nach_sub, self._sub_abweisungen = False, 0, 0
+            self._proof_ablehnungen, self._video_repariert, self._themen_abweisungen = 0, False, 0
+            self._bericht_versuche, self._video_verworfen, self._verdichtet = 0, 0, False
+            self._tok_prompt, self._tok_completion, self._runden = 0, 0, 0
         self.merke('user', text)
         # Retain: der Auftrag landet im Langzeitgedaechtnis und ist spaeter auffindbar
         try:
