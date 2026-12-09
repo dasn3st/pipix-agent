@@ -15,6 +15,10 @@ der immer erreichbar ist, dazulernt und dir selbst gehört.
 > **Status: in Arbeit.** Läuft täglich auf einem Raspberry Pi 3B+ mit Kali.
 > Die Einrichtung von einer leeren SD-Karte ist vorbereitet, aber noch **nicht** durchgespielt. Siehe [Stand](docs/STAND.md).
 
+**Läuft:** Telegram, Terminal, Display und Echo Dot mit gemeinsamem Gespräch, Anbieter-Kette, Lernschleife, Puls und der eigene MCP-Client.
+**Noch nicht ausreichend getestet:** Installation auf einer frischen SD-Karte, Automodus in Telegram mit echten Befehlen, Sprachnachrichten nach der letzten Fehlerbehebung.
+**Bekannte Grenzen:** Sprache nur Deutsch, das Display zeigt nur die letzte Antwort, die Touch-Kalibrierung machst du am Gerät, gelegentlich bleibt der Bildschirm weiß (Verdacht: schwaches Netzteil).
+
 ## So sieht er aus
 Auf dem 3,5-Zoll-Display am Pi:
 
@@ -23,6 +27,8 @@ Auf dem 3,5-Zoll-Display am Pi:
 Kurze Clips: [Terminal](docs/video/terminal.mp4) · [Display mit bewegtem Kopf](docs/video/display.mp4)
 (nachgestellt aus echten Antworten und Animationsdaten, keine Bildschirmaufnahme)
 
+**Was das Display zeigt:** Uhrzeit, Werkzeuge, Level, Erfahrung, Temperatur, Speicher- und Plattenauslastung, dazu das aktuelle Modell und die verbundenen Kanäle. Der Avatar zeigt die letzte Antwort, der untere Block öffnet den **Maschinenraum** mit Sprache, Memos, Wecker, WLAN, Diensten und Schaltern. Einen Verlauf zeigt das Display nicht, nur die letzte Antwort.
+
 ## Der Halter zum Drucken
 Der Pi sitzt mit Display schräg auf dem Echo Dot 2, ohne Schrauben (Version 3, Prototyp).
 
@@ -30,6 +36,13 @@ Der Pi sitzt mit Display schräg auf dem Echo Dot 2, ohne Schrauben (Version 3, 
 
 Druckdatei: [STL](hardware/halter/exports/EchoPi_Schale_5mm_v3_ohne_Noppen.stl) ·
 [Druckanleitung](hardware/halter/DRUCKANLEITUNG.md) (erst den Testring drucken)
+
+**Die drei Teile:**
+- **Echo Dot (2016):** Ohr und Stimme. Nötig ist ein Echo Dot mit ESPHome-Firmware, das Umflashen ist nicht Teil dieses Projekts. Die Sprache ist auf Deutsch ausgelegt.
+- **Raspberry Pi 3B+ (2018):** das Gehirn, mit kleinem Touch-Display. Im Test liefen 10 bis 11 Subagenten gleichzeitig flüssig, bei rund 52 °C mit Kühlkörper und ohne Lüfter.
+- **Gedruckte Schale:** sitzt als Ring auf dem Echo Dot und neigt Pi und Display leicht nach hinten. Mit Druckanleitung sowie 3MF-, STL- und SCAD-Datei.
+
+Alles gebraucht zusammen: oft für etwa 30–40 €.
 
 ## Warum
 Agenten-Frameworks setzen meist moderne Hardware oder einen Server voraus. PIpix geht den anderen Weg:
@@ -49,6 +62,25 @@ Gebrauchte Teile gibt es für wenig Geld. Mehr in der [Geschichte](docs/STORY.md
 | **Vorsicht** | Verändernde Befehle fragen nach, Gefährliches auch im Automodus |
 
 <img src="docs/bilder/seite-faehigkeiten.jpg" alt="Fähigkeiten von PIpix" width="100%">
+
+### Genauer
+- **Webseiten & YouTube:** liest Seiten und Transkripte, recherchiert mit Subagenten und fasst zusammen.
+- **Gedächtnis:** Langzeitgedächtnis in lesbaren Markdown-Dateien. Ein neuer Chat (`/neu`) beginnt nicht bei null, das alte Gespräch wird vorher zu einer Übergabe verdichtet.
+- **Lernschleife:** Nach einer Aufgabe prüft er, ob sich Lernen lohnt (überwundener Fehler, Korrektur, „merk dir, wie das geht“), legt einen Skill an oder verbessert einen und zählt, ob er hilft.
+- **Puls:** geht lokal eine Checkliste in normaler Sprache durch. Hat sich nichts geändert, wird kein Modell gefragt.
+- **Wecker und Pläne:** Erinnerungen und zeitgesteuerte Aufträge, auch in Telegram.
+- **MCP:** bisher mit einem eigenen Testserver geprüft, ein fremder Server ist noch nicht im Einsatz.
+- **Post-Ordner und Chrome-Erweiterung:** schickt Seite, Screenshot, Link oder YouTube-Transkript in den Postkasten des Pi. Jede Post wird genau einmal abgearbeitet.
+- **Nachfragen, wenn es zählt:** Löschen, Neustarten, System- und PIpix-Dateien und fremde Webinhalte bestätigst du. Im Automodus fragt er seltener, aber nie bei diesen Dingen.
+- **Modellanbieter-Kette:** Fällt einer aus, springt der nächste ein. Auch Hermes Agent lässt sich als Modell anbinden.
+- **Dateien und Fotos:** Text, PDF und Bilder in den Chat schicken, er liest sie. „Über mich“ macht den Text zu deinem Profil. „Schick mir die Datei“ geht auch zurück, Zugangsdaten nie.
+
+## So bedienst du ihn
+- **Telegram:** einfach schreiben oder eine Sprachnachricht schicken. `/status`, `/puls`, `/skills` und `/foto` (Bildschirmfoto des Displays) geben Auskunft, `/stopp` bricht ab.
+- **Terminal:** per SSH anmelden und `pipix` tippen. Ein `/` öffnet das Menü mit Befehlen und Skills, `Shift+Tab` wechselt zwischen normal, Automodus und Planmodus.
+- **Display und Echo:** am Display auf Avatar und Maschinenraum tippen, am Echo Dot einfach ansprechen. Alles landet im selben Chat.
+
+Alle Befehle: [Bedienung](docs/BEDIENUNG.md)
 
 ## SD-Karte flashen
 1. **Betriebssystem holen:** getestet ist Kali Linux für den Raspberry Pi (kali.org/get-kali, Bereich „ARM“). Raspberry Pi OS und Armbian sollten gehen, sind aber ungetestet.
