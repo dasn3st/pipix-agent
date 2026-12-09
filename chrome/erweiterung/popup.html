@@ -2,7 +2,7 @@
 <html lang="de">
 <meta charset="utf-8">
 <style>
-  body{width:260px;margin:0;padding:14px;font:13px/1.4 -apple-system,system-ui,sans-serif;background:#17131f;color:#f1ecfa}
+  body{width:300px;margin:0;padding:14px;font:13px/1.4 -apple-system,system-ui,sans-serif;background:#17131f;color:#f1ecfa}
   h1{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:15px}
   h1 img{width:24px;height:24px}
   #seite{margin:0 0 10px;color:#a79bbd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -10,7 +10,7 @@
   button{display:block;width:100%;margin:6px 0 0;padding:9px;border:0;border-radius:8px;background:linear-gradient(90deg,#af87ff,#ff87d7);color:#17131f;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer}
   button:disabled{opacity:.5;cursor:wait}
   .reiter{display:flex;gap:4px;margin:8px 0 10px}
-  .reiter button{margin:0;background:#2a2238;color:#cfc4e6;font-weight:500}
+  .reiter button{margin:0;padding:8px 4px;background:#2a2238;color:#cfc4e6;font-weight:500}
   .reiter button.an{background:linear-gradient(90deg,#af87ff,#ff87d7);color:#17131f;font-weight:600}
   .zweit{background:#2a2238;color:#f1ecfa}
   label{display:block;margin:6px 0 2px;color:#cfc4e6}
@@ -19,7 +19,7 @@
 </style>
 <h1><img src="icon48.png" alt="">PIpix Post</h1>
 <p id="seite"></p>
-<div class="reiter"><button id="r-seite" class="an">Seite</button><button id="r-yt">YouTube</button></div>
+<div class="reiter"><button id="r-seite" class="an">Seite</button><button id="r-yt">YouTube</button><button id="r-gh">GitHub</button><button id="r-ch">Chrome</button></div>
 <section id="seite-reiter">
 <textarea id="notiz" placeholder="Was soll er damit tun? (freiwillig)"></textarea>
 <button data-art="bild">📸 Screenshot</button>
@@ -33,7 +33,20 @@
   <button id="yt-schicken">🎬 Transkript an PIpix</button>
   <button id="yt-kopieren" class="zweit">📋 Transkript kopieren</button>
 </section>
+<section id="gh-reiter" hidden>
+  <p style="margin:0 0 6px;color:#a79bbd">Liest Beschreibung, Sterne, Lizenz, Aktivität und README. PIpix bekommt die Prüf-Aufgabe gleich mit.</p>
+  <textarea id="gh-notiz" placeholder="Eigene Notiz dazu (freiwillig)"></textarea>
+  <button id="gh-schicken">🐙 Repo an PIpix</button>
+  <button id="gh-kopieren" class="zweit">📋 Repo-Steckbrief kopieren</button>
+</section>
+<section id="ch-reiter" hidden>
+  <p style="margin:0 0 6px;color:#a79bbd">Chrome-KI-Gespräch oder anderen Text einfügen, PIpix wertet es aus.</p>
+  <textarea id="ch-text" style="height:150px" placeholder="Hier einfügen (Strg/Cmd + V)"></textarea>
+  <textarea id="ch-notiz" placeholder="Was soll er damit tun? (freiwillig)"></textarea>
+  <button id="ch-schicken">💬 An PIpix schicken</button>
+</section>
 <p id="stand"></p>
 <script src="auslesen.js"></script>
+<script src="github.js"></script>
 <script src="popup.js"></script>
 </html>

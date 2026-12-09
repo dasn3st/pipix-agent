@@ -1,7 +1,7 @@
 // PIpix Post: schickt die aktuelle Seite an den Mac-Helfer, der sie in den Postkasten legt.
 // Es wird nur auf Knopfdruck etwas gelesen (activeTab).
 const stand = document.getElementById('stand');
-const knoepfe = [...document.querySelectorAll('button:not(.reiter button)')];
+const knoepfe = [...document.querySelectorAll('#seite-reiter button')];
 
 const aktiverTab = async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
 aktiverTab().then(t => { document.getElementById('seite').textContent = t.title || t.url; });
@@ -40,16 +40,20 @@ knoepfe.forEach(k => k.addEventListener('click', async () => {
 }));
 
 // --- Reiter -----------------------------------------------------------------
-function reiter(yt) {
-  document.getElementById('seite-reiter').hidden = yt;
-  document.getElementById('yt-reiter').hidden = !yt;
-  document.getElementById('r-seite').classList.toggle('an', !yt);
-  document.getElementById('r-yt').classList.toggle('an', yt);
+const REITER = ['seite', 'yt', 'gh', 'ch'];
+function reiter(name) {
+  REITER.forEach(n => {
+    document.getElementById(n === 'seite' ? 'seite-reiter' : n + '-reiter').hidden = n !== name;
+    document.getElementById('r-' + n).classList.toggle('an', n === name);
+  });
   stand.textContent = '';
 }
-document.getElementById('r-seite').addEventListener('click', () => reiter(false));
-document.getElementById('r-yt').addEventListener('click', () => reiter(true));
-aktiverTab().then(t => { if (/^https:\/\/(www\.|m\.)?youtube\.com\/(watch|shorts)/.test(t.url || '')) reiter(true); });
+REITER.forEach(n => document.getElementById('r-' + n).addEventListener('click', () => reiter(n)));
+aktiverTab().then(t => {
+  const u = t.url || '';
+  if (/^https:\/\/(www\.|m\.)?youtube\.com\/(watch|shorts)/.test(u)) reiter('yt');
+  else if (/^https:\/\/github\.com\/[^/]+\/[^/?#]+/.test(u)) reiter('gh');
+});
 
 async function transkriptHolen() {
   const tab = await aktiverTab();
@@ -86,3 +90,59 @@ async function ytAktion(aktion) {
 }
 document.getElementById('yt-schicken').addEventListener('click', () => ytAktion('schicken'));
 document.getElementById('yt-kopieren').addEventListener('click', () => ytAktion('kopieren'));
+
+// --- GitHub -------------------------------------------------------------------
+async function repoHolen() {
+  const tab = await aktiverTab();
+  const [r] = await chrome.scripting.executeScript({ target: { tabId: tab.id }, func: githubAuslesen });
+  if (!r || !r.result) throw new Error('Keine Antwort von der Seite.');
+  if (r.result.fehler) throw new Error(r.result.fehler);
+  return r.result;
+}
+function steckbrief(g) {
+  const z = [['Projekt', g.besitzer + '/' + g.projekt], ['Link', g.url], ['Beschreibung', g.beschreibung], ['Sterne', g.sterne],
+    ['Forks', g.forks], ['Commits', g.commits], ['Sprachen', g.sprachen], ['Themen', g.themen], ['Lizenz', g.lizenz],
+    ['Letzter Release', g.release], ['Letzte Änderung', g.letzteAenderung]];
+  return z.filter(([, v]) => v).map(([k, v]) => '- **' + k + ':** ' + v).join('\n');
+}
+async function ghAktion(aktion) {
+  const knoepfe2 = [document.getElementById('gh-schicken'), document.getElementById('gh-kopieren')];
+  knoepfe2.forEach(b => (b.disabled = true));
+  stand.textContent = 'Lese das Repo …';
+  try {
+    const g = await repoHolen();
+    if (aktion === 'kopieren') {
+      await navigator.clipboard.writeText('# ' + g.besitzer + '/' + g.projekt + '\n\n' + steckbrief(g) + '\n\n## README\n' + g.readme);
+      stand.textContent = '✓ Steckbrief und README kopiert.';
+    } else {
+      const a = await chrome.runtime.sendNativeMessage('de.pipix.post', {
+        art: 'github', titel: g.besitzer + '/' + g.projekt, url: g.url, steckbrief: steckbrief(g), text: g.readme,
+        notiz: document.getElementById('gh-notiz').value.trim(),
+      });
+      stand.textContent = a.meldung || 'Keine Antwort.';
+    }
+  } catch (e) {
+    stand.textContent = /native messaging host/i.test(e.message) ? 'Mac-Helfer fehlt: einrichten-mac.sh ausführen.' : e.message;
+  }
+  knoepfe2.forEach(b => (b.disabled = false));
+}
+document.getElementById('gh-schicken').addEventListener('click', () => ghAktion('schicken'));
+document.getElementById('gh-kopieren').addEventListener('click', () => ghAktion('kopieren'));
+
+// --- Chrome (eingefuegte Gespraeche) -------------------------------------------
+document.getElementById('ch-schicken').addEventListener('click', async () => {
+  const text = document.getElementById('ch-text').value.trim();
+  if (!text) { stand.textContent = 'Erst etwas einfügen.'; return; }
+  const k = document.getElementById('ch-schicken');
+  k.disabled = true; stand.textContent = 'Schicke …';
+  try {
+    const a = await chrome.runtime.sendNativeMessage('de.pipix.post', {
+      art: 'gespraech', titel: text.split('\n')[0].slice(0, 70), url: '', text, notiz: document.getElementById('ch-notiz').value.trim(),
+    });
+    stand.textContent = a.meldung || 'Keine Antwort.';
+    if (a.ok) document.getElementById('ch-text').value = '';
+  } catch (e) {
+    stand.textContent = /native messaging host/i.test(e.message) ? 'Mac-Helfer fehlt: einrichten-mac.sh ausführen.' : e.message;
+  }
+  k.disabled = false;
+});
