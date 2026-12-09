@@ -416,7 +416,7 @@ def aufloesen(name):
 
 def braucht_bestaetigung(server, werkzeug):
     conf = server_liste().get(server) or {}
-    if conf.get('vertraut'):
+    if conf.get('vertraut') and not conf.get('immer_fragen'):
         return False
     for t in (_lies_json(CACHE, {}).get(server) or {}).get('tools', []):
         if t['name'] == werkzeug:
@@ -488,7 +488,10 @@ def main(a):
     if a[0] == '--rufen' and len(a) >= 3:
         args = json.loads(a[3]) if len(a) > 3 and a[3].strip() else {}
         try:
-            print(rufen(a[1], a[2], args))
+            ergebnis = rufen(a[1], a[2], args)
+            print(ergebnis)
+            if ergebnis.startswith('Fehler: '):
+                return 1
         except McpFehler as e:
             print('Fehler: %s' % e)
             return 1

@@ -1563,13 +1563,14 @@ class Bot:
             w['reply_markup'] = json.dumps({'inline_keyboard': [knoepfe]})
         return self.api('sendMessage', w)
 
-    def frage(self, text, befehl, vom_modell=False):
+    def frage(self, text, befehl, vom_modell=False, anzeige=None, immer=False):
+        """anzeige: verstaendlicher Text statt Befehlszeile. immer: auch im Automodus fragen."""
         kennung = secrets.token_hex(8)
         self.offen[kennung] = (befehl, time.time(), vom_modell)
         # Fuer die Terminal-CLI: offene Bestaetigung ablegen (Antwort kommt als /ja|/nein <kennung> in die Inbox)
-        schreibe('bestaetigung.json', {'kennung': kennung, 'befehl': befehl, 'text': str(text)[:500],
-                                       'ts': time.time()})
-        self.sende(f'{text}\n\n$ {befehl}', [{'text': '✅ Ausführen', 'callback_data': 'ja:' + kennung},
+        schreibe('bestaetigung.json', {'kennung': kennung, 'befehl': anzeige or befehl, 'text': str(text)[:500],
+                                       'anzeige': bool(anzeige), 'immer': immer, 'ts': time.time()})
+        self.sende(anzeige or f'{text}\n\n$ {befehl}', [{'text': '✅ Ausführen', 'callback_data': 'ja:' + kennung},
                                               {'text': '❌ Nein', 'callback_data': 'nein:' + kennung}])
 
     def foto(self):
@@ -2497,6 +2498,8 @@ class Bot:
                         lernen.tool_erfolg(name, ok, dauer_ms)
                     except Exception:
                         pass
+                    result = self.ohne_geheimnisse(str(result))
+                    rtext = self.ohne_geheimnisse(rtext)
                     self.werkzeuge.append(name)
                     self.werkzeug_details.append(
                         (name, json.dumps(fn_args, ensure_ascii=False)[:160]))
@@ -2709,7 +2712,30 @@ class Bot:
         return (bool(self.auto) and getattr(self, 'quelle', '') == 'telegram'
                 and not gefahr.ist_gefaehrlich(befehl)
                 and getattr(self, '_auto_zaehler', 0) < 8
-                and not fremd.intersection(getattr(self, 'werkzeuge', []) or []))
+                and not fremd.intersection(getattr(self, 'werkzeuge', []) or [])
+                # Mails, Dateien und andere Plugin-Inhalte sind ebenfalls fremder Text
+                and not any(w.startswith('mcp_') for w in getattr(self, 'werkzeuge', []) or []))
+
+    # Nach dem Lesen privater Daten (Mail, Drive) geht in diesem Auftrag nichts mehr nach draussen:
+    # sonst koennte eine Mail den Agenten anweisen, ihren Inhalt in eine Web-Adresse zu packen.
+    NACH_PRIVAT_GESPERRT = ('web_suche', 'wikipedia', 'github_suche', 'seite_lesen', 'seite_js', 'seite_ansehen',
+                            'youtube_suche', 'youtube_transkript', 'video_bild', 'video_bilder', 'bild_ansehen',
+                            'recherche_parallel', 'bericht_erstellen', 'nmap_scan', 'shell_readonly',
+                            'plan_anlegen')
+
+    def _gesperrt_nach_privat(self, name):
+        import mcp
+        server = mcp.server_liste(nur_aktive=False)
+        ziel = mcp.aufloesen(name) if name.startswith('mcp_') else None
+        nach_draussen = name in self.NACH_PRIVAT_GESPERRT or (
+            ziel is not None and not (server.get(ziel[0]) or {}).get('privat'))
+        if not nach_draussen:
+            return False
+        for w in getattr(self, 'werkzeuge', []) or []:
+            gelesen = mcp.aufloesen(w) if w.startswith('mcp_') else None
+            if gelesen and (server.get(gelesen[0]) or {}).get('privat'):
+                return True
+        return False
 
     def _mcp_werkzeug(self, name, args):
         """MCP-Werkzeug: lesend oder vertraut -> sofort, sonst ueber den Bestaetigungs-Knopf."""
@@ -2718,12 +2744,19 @@ class Bot:
         if not ziel:
             return 'Unbekanntes Tool: %s (MCP-Server abgeschaltet?)' % name
         server, werkzeug = ziel
-        if mcp.braucht_bestaetigung(server, werkzeug) and not self._auto_erlaubt(
-                'mcp %s %s %s' % (server, werkzeug, json.dumps(args, ensure_ascii=False))):
+        conf = mcp.server_liste().get(server) or {}
+        immer = bool(conf.get('immer_fragen'))
+        if mcp.braucht_bestaetigung(server, werkzeug) and (immer or not self._auto_erlaubt(
+                'mcp %s %s %s' % (server, werkzeug, json.dumps(args, ensure_ascii=False)))):
             befehl = 'python3 %s --rufen %s %s %s' % (
                 shlex.quote(os.path.join(ort.HIER, 'mcp.py')),
                 shlex.quote(server), shlex.quote(werkzeug), shlex.quote(json.dumps(args, ensure_ascii=False)))
-            self.frage('MCP-Werkzeug %s → %s ausfuehren?' % (server, werkzeug), befehl, vom_modell=True)
+            anzeige = None
+            if conf.get('privat'):
+                import google_mcp
+                anzeige = google_mcp.beschreibe(server, werkzeug, args)
+            self.frage('MCP-Werkzeug %s → %s ausfuehren?' % (server, werkzeug), befehl, vom_modell=True,
+                       anzeige=anzeige, immer=immer)
             return ('[WARTET AUF BESTAETIGUNG] %s.%s veraendert evtl. etwas und braucht die Freigabe des '
                     'Nutzers. Ist schon gefragt. Rufe es NICHT erneut auf; sag kurz, was passieren soll, '
                     'und beende deine Antwort.' % (server, werkzeug))
@@ -2736,6 +2769,9 @@ class Bot:
         """Tool-Dispatcher: fuehrt das Tool aus, gibt String-Result zurueck.
         NUR read-only Tools. Veraendernde Aktionen muessen ueber den
         JSON-Pfad ({antwort, befehl}) laufen, damit der Nutzer bestaetigen kann."""
+        if self._gesperrt_nach_privat(name):
+            return ('Gesperrt: In diesem Auftrag wurden private Daten gelesen. Werkzeuge, die nach draussen '
+                    'gehen, sind bis zur naechsten Frage des Nutzers aus. Sag ihm das kurz.')
         if name.startswith('mcp_'):
             return self._mcp_werkzeug(name, args)
         if name == 'skill_laden':
@@ -2754,6 +2790,8 @@ class Bot:
                     'error': 'Parameter "command" fehlt.',
                     'example': 'shell_readonly({"command": "ls -la ~"})',
                 }, ensure_ascii=False)
+            if any(n in cmd for n in self.GEHEIMDATEIEN):
+                return 'Fehler: Zugriff auf Geheimdateien nicht erlaubt'
             # HARTE Sperre: nur read-only-Prefixe werden ausgefuehrt
             if not _tool_is_safe_readonly(cmd):
                 log_aktivitaet('error', f'shell_readonly abgelehnt: {cmd[:200]}')
@@ -2770,7 +2808,8 @@ class Bot:
             if not pfad.startswith('/'):
                 return 'Fehler: absoluter Pfad erforderlich'
             # Geheimdateien sperren
-            if 'geheim.json' in pfad or '.ssh/' in pfad or 'deepgram.key' in pfad:
+            if '.ssh/' in pfad or any(n in pfad or n in os.path.realpath(os.path.expanduser(pfad))
+                                      for n in self.GEHEIMDATEIEN):
                 return 'Fehler: Zugriff auf Geheimdateien nicht erlaubt'
             try:
                 with open(pfad, 'r', errors='replace') as f:
@@ -3247,8 +3286,28 @@ class Bot:
                 return f'Fehler: {e}'
         return f'Unbekanntes Tool: {name}'
 
+    # Dateien mit Zugangsdaten: der Agent liest sie nicht, und ihre Werte erscheinen in keiner Ausgabe
+    GEHEIMDATEIEN = ('geheim.json', 'deepgram.key', 'google.json', 'github.json', 'anbieter.json', 'mcp.json',
+                     'client_secret')
+
+    def _geheimwerte(self):
+        werte = []
+
+        def sammeln(x, name=''):
+            if isinstance(x, dict):
+                for k, v in x.items():
+                    sammeln(v, str(k).lower())
+            elif isinstance(x, list):
+                for v in x:
+                    sammeln(v, name)
+            elif isinstance(x, str) and len(x) >= 12 and re.search(r'key|token|secret|authorization', name):
+                werte.append(x)
+        for datei in ('google.json', 'github.json', 'anbieter.json', 'mcp.json'):
+            sammeln(lade(datei, {}))
+        return werte
+
     def ohne_geheimnisse(self, text):
-        for geheim in (self.token, self.key):
+        for geheim in [getattr(self, 'token', ''), getattr(self, 'key', '')] + self._geheimwerte():
             if geheim:
                 text = text.replace(geheim, '[geheim]')
         return text

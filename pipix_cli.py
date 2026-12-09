@@ -274,9 +274,12 @@ def bestaetigung_pruefen(seit, modus='normal'):
     if float(b.get('ts', 0)) <= seit or not b.get('kennung'):
         return None
     befehl = str(b.get('befehl'))
+    dollar = '' if b.get('anzeige') else '$ '
+    if b.get('immer') and modus == 'auto':      # Mail senden & Co.: nie automatisch
+        modus = 'normal'
     schreib_json(BESTAETIGUNG, dict(b, ts=0, erledigt=time.time()))   # nicht doppelt fragen
     if modus == 'plan':
-        print(cyan('◇ Planmodus — nicht ausgefuehrt: ') + '$ ' + befehl)
+        print(cyan('◇ Planmodus — nicht ausgefuehrt: ') + dollar + befehl)
         return '/nein %s' % b['kennung']
     if modus == 'auto' and not ist_gefaehrlich(befehl):
         print(gelb('⚡ auto-bestaetigt: ') + fett('$ ' + befehl))
@@ -285,7 +288,7 @@ def bestaetigung_pruefen(seit, modus='normal'):
         print(rot('⚠ Automodus fragt trotzdem — der Befehl kann Schaden anrichten:'))
     else:
         print(gelb('PIpix moechte ausfuehren:'))
-    print('  ' + fett('$ ' + befehl))
+    print('  ' + fett(dollar + befehl))
     try:
         ja = input(gelb('Ausfuehren? [j/N] ')).strip().lower() in ('j', 'ja', 'y', 'yes')
     except (EOFError, KeyboardInterrupt):
@@ -747,6 +750,41 @@ def b_mcp(arg):
                  'weg|an|aus|vertrauen|misstrauen <name>]'))
 
 
+EIGENE_PLUGINS = {'github': 'github_mcp.py', 'gmail': 'google_mcp.py', 'drive': 'google_mcp.py',
+                  'tabellen': 'google_mcp.py'}
+
+
+def plugin_stand():
+    """[(name, an, eingerichtet)] — alle aus mcp.json, die eigenen auch wenn noch nicht angemeldet."""
+    import mcp
+    alle = (lies_json(mcp.DATEI, {}) or {}).get('mcpServers') or {}
+    namen = list(EIGENE_PLUGINS) + [n for n in alle if n not in EIGENE_PLUGINS]
+    return [(n, bool(n in alle and alle[n].get('aktiv', True)), n in alle) for n in namen]
+
+
+def b_plugins(arg):
+    """Plugins zeigen und per Name ein-/ausschalten."""
+    import mcp
+    teile = arg.split()
+    stand = {n: (an, da) for n, an, da in plugin_stand()}
+    if teile and teile[0] in stand:
+        name, (an, da) = teile[0], stand[teile[0]]
+        if not da:
+            return print(gelb('%s ist noch nicht angemeldet. Auf dem Pi:  python3 ~/pipix/%s anmelden'
+                              % (name, EIGENE_PLUGINS.get(name, 'mcp.py'))))
+        neu = {'an': True, 'aus': False}.get(teile[1] if len(teile) > 1 else '', not an)
+        d = mcp.lade()
+        d['mcpServers'][name]['aktiv'] = neu
+        mcp.speichere(d)
+        return print('%s %s ist jetzt %s' % (gelb('●') if neu else dunkel('○'), name, 'an' if neu else 'aus'))
+    print(fett('Plugins') + dunkel('  /plugins <name> schaltet um'))
+    for n, (an, da) in stand.items():
+        print('  %s %-12s %s' % (gelb('●') if an else dunkel('○'), n,
+                                 'an' if an else 'aus' if da else dunkel('nicht angemeldet')))
+    for skript in sorted({s for n, s in EIGENE_PLUGINS.items() if not stand[n][1]}):
+        print(dunkel('Anmelden:  python3 ~/pipix/%s anmelden' % skript))
+
+
 def b_puls(arg):
     """Der stille Kontrollgang: Status, an/aus, Takt, Ruhezeit, jetzt pruefen."""
     import puls
@@ -935,6 +973,7 @@ EIGENE = {
     '/verlauf': (b_verlauf, '[n]  gemeinsames Gespraech (Telegram, Sprache, CLI, Display)'),
     '/puls': (b_puls, '[jetzt|werte|liste|an|aus|alle|ruhe]  stiller Kontrollgang'),
     '/mcp': (b_mcp, '[test|hinzufuegen|weg|an|aus|vertrauen]  MCP-Server anbinden'),
+    '/plugins': (b_plugins, '[name]  GitHub, Gmail, Drive, Tabellen an/aus'),
     '/kurier': (b_kurier, 'deine Zeitung: Link zur aktuellen Ausgabe'),
     '/berichte': (b_berichte, '[n]  letzte Berichte mit Link'),
     '/befunde': (b_befunde, '[kritisch|hoch|mittel|info]  Pentest-Befunde'),
@@ -1365,10 +1404,11 @@ UNTER = {
     '/skill': lambda: ['zeigen', 'installieren', 'weg', 'grossputz'],
     '/puls': lambda: ['jetzt', 'werte', 'liste', 'an', 'aus', 'alle', 'ruhe'],
     '/mcp': lambda: ['test', 'hinzufuegen', 'weg', 'an', 'aus', 'vertrauen', 'misstrauen'],
+    '/plugins': lambda: [n for n, _an, _da in plugin_stand()],
     '/telegram': lambda: ['an', 'aus'], '/kontext': lambda: ['neu'], '/auto': lambda: ['an', 'aus'],
 }
 # Bei diesen Befehlen steht zuerst "(anzeigen)" = Befehl ohne Zusatz
-MIT_ANZEIGE = ('/uebergabe', '/neu', '/clear', '/anbieter', '/skill', '/puls', '/mcp', '/telegram', '/kontext', '/auto', '/sub', '/befunde')
+MIT_ANZEIGE = ('/uebergabe', '/neu', '/clear', '/anbieter', '/skill', '/puls', '/mcp', '/plugins', '/telegram', '/kontext', '/auto', '/sub', '/befunde')
 # Beim Waehlen aus dem Menue erst uebernehmen, zweites Enter fuehrt aus
 NACHFRAGEN = ('/aus', '/neustart', '/vergiss', '/memo_loeschen', '/clear', '/neu', '/bot-neustart')
 # Brauchen noch freien Text
@@ -1477,6 +1517,8 @@ def menue_eintraege(puffer):
         if not liste:
             return [], ''
         jetzt = _aktueller_wert(befehl)
+        schalter = ({n: '● an' if an else '○ aus' if da else '○ nicht angemeldet' for n, an, da in plugin_stand()}
+                    if befehl == '/plugins' else {})
         aus = []
         if befehl in MIT_ANZEIGE and not rest:
             aus.append(_eintrag(kopf, '(anzeigen)', kopf + ' ohne Zusatz'))
@@ -1484,7 +1526,8 @@ def menue_eintraege(puffer):
             if w.lower().startswith(rest) or (befehl == '/modell' and rest in w.lower()):
                 mehr = _braucht_mehr(befehl, w)
                 aus.append(_eintrag('%s %s%s' % (kopf, w, ' ' if mehr else ''), w,
-                                    'aktiv' if w == jetzt else HILFE_WERT.get((befehl, w), ''), w == jetzt, mehr))
+                                    'aktiv' if w == jetzt else schalter.get(w) or HILFE_WERT.get((befehl, w), ''),
+                                    w == jetzt, mehr))
         return aus, '↑↓ waehlen · Enter nehmen · Esc zu'
     if len(teile) == 3:
         liste = _zweite_stufe(befehl, teile[1].lower())
