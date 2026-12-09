@@ -57,16 +57,15 @@ die Matrix aus und schreibt sie selbst in `99-pipix-touch.conf`.
 
 ## Was dich sonst Stunden kostet
 1. **Welcher Framebuffer?** Hat das System den HDMI-Grafiktreiber (vc4) geladen, belegt der HDMI-Puffer `fb0`, und
-   das SPI-Display ist **`fb1`**. Ohne ihn ist es `fb0`. Trägst du das Falsche ein, bleibt der Bildschirm weiß oder zeigt
-   den falschen Inhalt. Erkennen: `cat /sys/class/graphics/fb*/name`, das SPI-Display heißt `fb_ili9486` (`fb_…`).
+   das SPI-Display ist **`fb1`**. Ohne ihn ist es `fb0`. Trägst du das Falsche ein, zeichnet X auf den falschen Puffer. Erkennen: `cat /sys/class/graphics/fb*/name`, das SPI-Display heißt `fb_ili9486` (`fb_…`).
    Das Skript macht das selbst; vor dem ersten Neustart gibt es den Treiber noch nicht, deshalb der zweite Lauf danach.
-2. **Welches Overlay?** `ls /boot/firmware/overlays | grep -E "tft35a|piscreen"`. Ein Overlay, das es nicht gibt, bricht den Start nicht
-   ab, es passiert nur nichts. Das Display bleibt weiß und `dmesg` schweigt.
-3. **SPI-Takt:** Beim Pi 2 läuft `speed=16000000` (16 MHz) stabil. Höher kann Bildfehler geben.
+2. **Welches Overlay?** `ls /boot/firmware/overlays | grep -E "tft35a|piscreen"`. Gibt es das Overlay nicht, kommt kein Display-Treiber:
+   `dmesg | grep -i ili9486` bleibt leer und es gibt kein `fb_ili9486`.
+3. **SPI-Takt:** Beim Pi 2 läuft `speed=16000000` (16 MHz) im Dauerbetrieb ohne sichtbare Fehler. Andere Werte sind nicht getestet.
 4. **`vc4` und `fbdev` gleichzeitig:** Auf dem Pi 2 liegt `99-vc4.conf` (`PrimaryGPU`). Mit dem ausdrücklich eingetragenen `fbdev`-Gerät
-   klappt es trotzdem, solange kein HDMI-Monitor steckt.
+   klappt es trotzdem (auf dem Pi 2 ohne HDMI-Monitor getestet).
 5. **Touch ist `libinput`:** nur die `CalibrationMatrix` zählt, alte `Calibration`-Optionen werden ignoriert (siehe oben).
-6. **Netzteil:** Ein zu schwaches Netzteil (Unterspannung) lässt das Bild flackern und den Pi drosseln. Prüfen: `vcgencmd get_throttled`.
+6. **Netzteil:** Ein zu schwaches Netzteil (Unterspannung) lässt den Pi drosseln und kann die SD-Karte beschädigen. Prüfen: `vcgencmd get_throttled` (`0x0` ist gut). Der Pi 2 im Test meldete `0x50005`.
 7. **Browser:** Chromium und Firefox zeichnen auf diesem `fbdev`-Bildschirm nicht brauchbar (grünes Fenster, Absturz). Für PIpix egal:
    die Agenten recherchieren selbst; das Display zeigt Avatar, Maschinenraum und Chat.
 
