@@ -122,13 +122,13 @@ function groesse() {
 /* Slot: x,y in Bildschirmanteilen, d = Durchmesser als Anteil von min(W,H) bzw. Pixel */
 function slot(i) {
   if (schmal) {
-    const hero = Math.min(W * 0.78, H * 0.4);
+    const hero = Math.min(W * 0.66, H * 0.27);
     return [
-      { x: .5, y: .27, d: hero },
-      { x: 1.0, y: .42, d: W * .5 },
-      { x: 1.0, y: .3, d: W * .42 },
-      { x: 1.0, y: .55, d: W * .5 },
-      { x: .5, y: .3, d: Math.min(W * .6, H * .34) },
+      { x: .5, y: .22, d: hero },
+      { x: 1.0, y: .1, d: 2 },
+      { x: 1.0, y: .1, d: 2 },
+      { x: 1.0, y: .1, d: 2 },
+      { x: .5, y: .3, d: Math.min(W * .58, H * .3) },
     ][i];
   }
   const g = Math.min(W * .42, H * .76);
@@ -234,7 +234,7 @@ function bild(jetzt) {
   }
 
   glow.position.y = schweb * .5;
-  glow.material.opacity = 0.26 + (ruhig ? 0 : Math.sin(t * 1.1) * 0.06);
+  glow.material.opacity = Math.min(1, ist.s / (Math.min(W, H) * 0.3)) * 0.26 + (ruhig ? 0 : Math.sin(t * 1.1) * 0.06);
   glow.scale.setScalar(Math.max(3.2, sc * breite * 2.7));
 
   // Partikel
