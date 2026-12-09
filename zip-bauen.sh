@@ -6,13 +6,14 @@ cd "$(dirname "$0")"
 ZIEL=${1:-$HOME}
 NAME=pipix-paket
 TMP=$(mktemp -d); P="$TMP/$NAME"; mkdir -p "$P"
-cp install.sh wlan-waechter.sh avatar.json ANLEITUNG-FUER-AGENTEN.md INSTALLATION.md "$P/"
-[ -f hermes-anbinden.sh ] && cp hermes-anbinden.sh "$P/"
-for f in *.py; do
-    case "$f" in test_*|stress*|benchmark.py|dreimal.py|zwei_laeufe.py|rauchtest.py|pruefung.py|sprachtest.py) continue;; esac
-    cp "$f" "$P/"
+cp install.sh ANLEITUNG-FUER-AGENTEN.md INSTALLATION.md "$P/"
+mkdir -p "$P/programm"
+for f in programm/*.py programm/*.json programm/*.sh; do
+    case "$(basename "$f")" in test_*|stress*|benchmark.py|dreimal.py|zwei_laeufe.py|rauchtest.py|pruefung.py|sprachtest.py) continue;; esac
+    cp "$f" "$P/programm/"
 done
-for d in icons icons_tk systemd display; do cp -R "$d" "$P/"; done
+for d in icons icons_tk systemd; do cp -R "programm/$d" "$P/programm/"; done
+cp -R display "$P/"
 mkdir -p "$P/docs"; cp docs/BEDIENUNG.md docs/ARCHITEKTUR.md "$P/docs/" 2>/dev/null || true
 chmod +x "$P/install.sh" "$P/display/display-einrichten.sh"
 rm -f "${ZIEL:?}/${NAME:?}.zip"

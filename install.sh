@@ -11,6 +11,7 @@
 set -e
 
 HIER=$(cd "$(dirname "$0")" && pwd)
+SRC=$HIER/programm; [ -d "$SRC" ] || SRC=$HIER   # im Repo liegt alles in programm/, auf dem Pi flach
 BENUTZER=${PIPIX_BENUTZER:-$(id -un)}
 ZIEL=${PIPIX_ZIEL:-$HOME/pipix}
 CONF=$HOME/.config/pipix
@@ -25,29 +26,29 @@ sudo_() { if sudo -n true 2>/dev/null; then sudo -n "$@"; else sudo "$@"; fi; }
 DIENSTE="pipix-telegram pipix-berichte pipix-display pipix-antouch pipix-echo"
 
 vorlage() {   # $1 = Dateiname in systemd/  — Platzhalter fuellen
-    sed -e "s|@USER@|$BENUTZER|g" -e "s|@PFAD@|$ZIEL|g" -e "s|@HOME@|$HOME|g" "$HIER/systemd/$1"
+    sed -e "s|@USER@|$BENUTZER|g" -e "s|@PFAD@|$ZIEL|g" -e "s|@HOME@|$HOME|g" "$SRC/systemd/$1"
 }
 
 kopiere() {
     mkdir -p "$ZIEL"
-    for f in "$HIER"/*.py "$HIER"/*.json "$HIER"/install.sh "$HIER"/wlan-waechter.sh "$HIER"/hermes-anbinden.sh; do
+    for f in "$SRC"/*.py "$SRC"/*.json "$HIER"/install.sh "$SRC"/wlan-waechter.sh "$SRC"/hermes-anbinden.sh; do
         [ -e "$f" ] || continue
         [ "$f" -ef "$ZIEL/$(basename "$f")" ] || cp -f "$f" "$ZIEL/"
     done
     for d in icons icons_tk systemd; do
-        [ -d "$HIER/$d" ] || continue
+        [ -d "$SRC/$d" ] || continue
         mkdir -p "$ZIEL/$d"
-        [ "$HIER/$d" -ef "$ZIEL/$d" ] || cp -Rf "$HIER/$d/." "$ZIEL/$d/"
+        [ "$SRC/$d" -ef "$ZIEL/$d" ] || cp -Rf "$SRC/$d/." "$ZIEL/$d/"
     done
 }
 
-[ -d "$HIER/systemd" ] || { echo "Paket unvollstaendig: Ordner systemd/ fehlt." >&2; exit 1; }
+[ -d "$SRC/systemd" ] || { echo "Paket unvollstaendig: Ordner systemd/ fehlt." >&2; exit 1; }
 
 if [ "$1" = "--probe" ]; then
     ZIEL="$2/pipix"
     mkdir -p "$2/units"
     kopiere
-    for f in "$HIER"/systemd/*; do vorlage "$(basename "$f")" > "$2/units/$(basename "$f")"; done
+    for f in "$SRC"/systemd/*; do vorlage "$(basename "$f")" > "$2/units/$(basename "$f")"; done
     echo "Probe: Dateien in $ZIEL, Dienste in $2/units"
     exit 0
 fi
@@ -127,7 +128,7 @@ else
     echo "  Kein Desktop gefunden — PIpix laeuft ohne Display (Telegram + Terminal)."
 fi
 [ -f "$CONF/echo.json" ] && AKTIV="$AKTIV pipix-echo"
-for f in "$HIER"/systemd/*; do
+for f in "$SRC"/systemd/*; do
     n=$(basename "$f")
     vorlage "$n" | sudo_ tee "/etc/systemd/system/$n" >/dev/null
 done
