@@ -334,3 +334,6 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 /* Augen: ganz vorne in der Szene, von nichts verdeckt; weiter links */
 .augen{z-index:4!important;left:40%!important}
 @media (max-width:800px){.augen{left:50%!important}}
+/* Augen: halb so gross, weiter hinten */
+.augen{width:min(12vw,170px)!important;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px rgba(160,205,255,.85)) drop-shadow(0 0 34px rgba(130,170,255,.55))!important}
+@media (max-width:800px){.augen{width:31vw!important}}
