@@ -1955,6 +1955,19 @@ def _hardware():
     return teile
 
 
+def passend(teile, platz):
+    """So viele Angaben mit ' · ' wie in die Breite passen; nie umbrechen."""
+    aus = ''
+    for t in teile:
+        neu = aus + ' · ' + t if aus else t
+        if len(neu) > platz:
+            break
+        aus = neu
+    if not aus and teile:
+        aus = teile[0][:max(1, platz - 1)] + '…'
+    return aus
+
+
 def kopfzeile(zwinkern=True):
     """Kompakter Kopf wie bei Claude Code: Mini-PIpix links, drei Zeilen rechts.
     Gibt die Anzahl der geschriebenen Zeilen zurueck."""
@@ -1972,11 +1985,17 @@ def kopfzeile(zwinkern=True):
     else:
         gateway = {'verbunden': gruen('● Telegram verbunden'), 'getrennt': rot('✗ Telegram getrennt')}.get(
             herz.get('telegram'), _grau('○ Telegram aus'))
+    spalten = shutil.get_terminal_size((100, 24)).columns
+    daneben = spalten >= 52                      # sonst steht der Text unter dem Logo
+    platz = spalten - (17 if daneben else 2)     # 17 = Rand + Logo + Abstand
+    erste = fett('PIpix Agent') + _grau(' · ') + gateway
+    if len(_ANSI.sub('', erste)) > platz:
+        erste = fett('PIpix Agent')
     texte = [
-        fett('PIpix Agent') + _grau(' · ') + gateway,
-        _grau('%s · Denkstufe %s · Subagenten %s' % (modell_aktiv(), stufe.aktuell(), sub)),
-        _grau(' · '.join(_faehigkeiten(herz))),
-        _grau(' · '.join(_hardware() + ['%s@%s' % (os.environ.get('USER', 'kali'), host)])),
+        erste,
+        _grau(passend([modell_aktiv(), 'Denkstufe ' + stufe.aktuell(), 'Subagenten ' + sub], platz)),
+        _grau(passend(_faehigkeiten(herz), platz)),
+        _grau(passend(_hardware() + ['%s@%s' % (os.environ.get('USER', 'kali'), host)], platz)),
     ]
     if not FARBE:
         for t in texte:
@@ -1990,11 +2009,18 @@ def kopfzeile(zwinkern=True):
     lb = len(bilder[0][0]) if bilder else 0
     hoehe = len(logo[0]) if logo else 0
     versatz = 1 if hoehe > len(texte) else 0      # Text auf Hoehe des Gesichts, nicht der Haare
-    zeilen = max(hoehe, len(texte) + versatz)
-    for i in range(zeilen):
-        l = logo[0][i] if i < hoehe else ' ' * lb
-        t = texte[i - versatz] if 0 <= i - versatz < len(texte) else ''
-        print(' ' + l + '   ' + t)
+    if daneben:
+        zeilen = max(hoehe, len(texte) + versatz)
+        for i in range(zeilen):
+            l = logo[0][i] if i < hoehe else ' ' * lb
+            t = texte[i - versatz] if 0 <= i - versatz < len(texte) else ''
+            print(' ' + l + '   ' + t)
+    else:
+        for l in (logo[0] if logo else []):
+            print(' ' + l)
+        for t in texte:
+            print(' ' + t)
+        zeilen = hoehe + len(texte)
     if zwinkern and len(logo) > 1 and sys.stdout.isatty():
         try:
             def male(bild):
