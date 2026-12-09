@@ -8,6 +8,7 @@ timedtext-Abruf kommt leer zurueck, die Bibliothek loest das.
 Titel, Kanal und Dauer stehen nicht im Transkript; die werden aus der Videoseite gelesen.
 Faellt das aus, ist das Transkript trotzdem da.
 """
+import fcntl
 import json
 import os
 import re
@@ -76,7 +77,86 @@ def _kopfdaten(vid):
     return daten
 
 
+# --- Schonend mit YouTube: Zwischenspeicher, Abstand, Sperrpause -------------
+# Alle Prozesse (Hauptagent und Subagenten) teilen sich das ueber Dateien.
+ORDNER = os.path.expanduser('~/.config/pipix')
+SPEICHER = os.path.join(ORDNER, 'transkript_cache')
+TAKT = os.path.join(ORDNER, 'youtube_takt')
+SPERRE = os.path.join(ORDNER, 'youtube_sperre.json')
+ABSTAND = 20          # Sekunden zwischen zwei Abrufen
+MAX_WARTEN = 100
+PAUSE = 12 * 3600     # so lange Ruhe, wenn YouTube die Adresse sperrt
+
+
+def gesperrt_bis():
+    try:
+        with open(SPERRE) as f:
+            bis = float(json.load(f)['bis'])
+    except (OSError, ValueError, KeyError):
+        return 0
+    return bis if bis > time.time() else 0
+
+
+def _sperr_meldung(bis):
+    return ('YouTube sperrt gerade die Adresse dieses Netzes (zu viele Abrufe). Pause bis %s. Keine weiteren '
+            'Versuche und keine Umwege. Ausweg fuer den Nutzer: auf der Videoseite in Chrome das Transkript '
+            'oeffnen, markieren und mit "PIpix Post" als Text schicken.' % time.strftime('%d.%m. %H:%M', time.localtime(bis)))
+
+
+def _ist_sperre(e):
+    return type(e).__name__ in ('IpBlocked', 'RequestBlocked')
+
+
+def _sperren():
+    bis = time.time() + PAUSE
+    with open(SPERRE, 'w') as f:
+        json.dump({'bis': bis}, f)
+    raise YoutubeFehler(_sperr_meldung(bis))
+
+
+def _warte_auf_takt():
+    """Einen Platz in der Schlange nehmen: Abrufe mit mindestens ABSTAND Sekunden dazwischen."""
+    os.makedirs(ORDNER, exist_ok=True)
+    with open(TAKT, 'a+') as f:
+        fcntl.flock(f, fcntl.LOCK_EX)
+        f.seek(0)
+        try:
+            frei = float(f.read() or 0)
+        except ValueError:
+            frei = 0
+        start = max(time.time(), frei)
+        if start - time.time() > MAX_WARTEN:
+            raise YoutubeFehler('Zu viele Videos auf einmal. Hoechstens 5 je Durchlauf; den Rest spaeter.')
+        f.seek(0)
+        f.truncate()
+        f.write(str(start + ABSTAND))
+    time.sleep(max(0, start - time.time()))
+
+
 def transkript(url_oder_id, sprachen=None):
+    """Transkript mit Zwischenspeicher; schont YouTube und stoppt bei Sperre."""
+    vid = video_id(url_oder_id)
+    datei = os.path.join(SPEICHER, vid + '.json')
+    try:
+        with open(datei, encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        pass
+    bis = gesperrt_bis()
+    if bis:
+        raise YoutubeFehler(_sperr_meldung(bis))
+    _warte_auf_takt()
+    bis = gesperrt_bis()                      # ein anderer kann inzwischen gesperrt worden sein
+    if bis:
+        raise YoutubeFehler(_sperr_meldung(bis))
+    d = _abrufen(vid, sprachen)
+    os.makedirs(SPEICHER, exist_ok=True)
+    with open(datei, 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False)
+    return d
+
+
+def _abrufen(url_oder_id, sprachen=None):
     """Vollstaendiges Transkript. Rueckgabe: dict mit id, titel, kanal, dauer, sprache, text."""
     vid = video_id(url_oder_id)
     try:
@@ -85,17 +165,22 @@ def transkript(url_oder_id, sprachen=None):
         raise YoutubeFehler('youtube-transcript-api fehlt (pip3 install --user youtube-transcript-api)')
     sprachen = sprachen or ['de', 'de-DE', 'en', 'en-US']
     try:
+        t = None
         api = YouTubeTranscriptApi()
         t = api.fetch(vid, languages=sprachen)
         stuecke = list(t)
     except Exception as e:
+        if _ist_sperre(e):
+            _sperren()
         # Zweiter Versuch: jede vorhandene Spur nehmen
         try:
             api = YouTubeTranscriptApi()
             liste = api.list(vid)
             erste = next(iter(liste))
             stuecke = list(erste.fetch())
-        except Exception:
+        except Exception as zweiter:
+            if _ist_sperre(zweiter):
+                _sperren()
             raise YoutubeFehler('Kein Transkript fuer %s (%s)' % (vid, str(e)[:100]))
     if not stuecke:
         raise YoutubeFehler('Transkript war leer.')

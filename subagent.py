@@ -260,6 +260,7 @@ def recherchiere(thema, frist=FRIST):
 
     videos = [u for u in re.findall(r'https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/[^\s"\'<>)\]]+', thema or '')]
     videos = list(dict.fromkeys(u.rstrip('.,;') for u in videos))[:2]
+    grund = ''
     for u in videos:
         if not zeit_ok():
             break
@@ -268,15 +269,15 @@ def recherchiere(thema, frist=FRIST):
             video(u)
             schritte.append('transkript: %s' % u[:60])
         except Exception as e:
-            schritte.append('transkript fehlgeschlagen: %s' % str(e)[:80])
+            grund = str(e)
+            schritte.append('transkript fehlgeschlagen: %s' % grund[:80])
     if videos:
+        if not quellen:                      # nichts zu lesen: ehrlich melden statt drumherum zu raten
+            _fortschritt_weg()
+            return {'thema': thema, 'quellen': [], 'dauer': round(time.time() - start, 1),
+                    'fehler': grund or 'kein Transkript erhalten', 'schritte': schritte}
         direkt = [u for u in direkt if not re.search(r'youtube\.com|youtu\.be', u)]
-        if quellen:
-            such, terme = '', []          # das Video IST die Quelle, nicht noch drumherum suchen
-        else:
-            stuecke.append('[Kein Transkript erhaeltlich fuer %s — nur das berichten, nichts erraten]' % ', '.join(videos))
-            quellen.append(videos[0])
-            such, terme = '', []
+        such, terme = '', []                 # das Video IST die Quelle
 
     # 0) Adressen aus dem Auftrag zuerst
     for u in direkt:
