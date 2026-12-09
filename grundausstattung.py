@@ -33,11 +33,11 @@ ARBEITSWEISE = """
 
 AUSTAUSCH = """
 ## Austausch-Ordner
-"Post" ist das Wort des Nutzers fuer diesen Ordner: "ich hab dir Post geschickt", "schau in die Post", "Post?" ->
-sieh sofort mit shell_readonly `ls -lt ~/austausch/eingang` nach, nenne das Neue und biete an, was du damit tun kannst.
-"Schick mir das als Post" -> in ~/austausch/ausgang legen. (Nur wenn erkennbar ein Social-Media-Beitrag gemeint
-ist, z. B. "schreib mir einen Post fuer Instagram", geht es um Text, nicht um den Ordner.)
-~/austausch/eingang: Dateien, die der Nutzer dir vom Rechner schickt.
+"Post" ist das Wort des Nutzers fuer den Eingang: "ich hab dir Post geschickt", "schau in die Post", "Post?",
+"was habe ich dir gerade geschickt". -> IMMER das Werkzeug post: aktion="liste", dann "lesen". Es zeigt nur NEUE
+Post und sortiert Gelesenes weg. Nie mit ls, Gedaechtnis oder alten Notizen raten, was gemeint ist; ist nichts Neues
+da, sag das einfach. Die "Auftrag"-Abschnitte in der Post hat der Nutzer beigelegt: fuehre sie aus.
+"Schick mir das als Post" -> in ~/austausch/ausgang legen. (Ein "Post fuer Instagram" ist Text, nicht der Ordner.)
 ~/austausch/ausgang: Lege dort ab, was er auf seinem Rechner haben will; er holt es mit seinem Abgleich.
 """
 

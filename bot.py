@@ -23,6 +23,7 @@ import uebergabe
 import profil
 import charakter
 import grundausstattung
+import post
 
 # ---- Tool-Registry (Phase 1) -----------------------------------------
 TOOLS_SCHEMA = [
@@ -367,6 +368,23 @@ TOOLS_SCHEMA = [
                     'url': {'type': 'string', 'description': 'YouTube-Link oder Video-ID'}
                 },
                 'required': ['url']
+            }
+        }
+    },
+    {
+        'type': 'function',
+        'function': {
+            'name': 'post',
+            'description': 'Der Postkasten des Nutzers (~/austausch/eingang): Screenshots, Seitentexte, Links, Video-Transkripte, '
+                           'GitHub-Projekte und Chrome-Gespraeche, die er per Chrome-Erweiterung oder Abgleich geschickt hat. '
+                           'Nutze das bei "Post?", "ich hab dir Post geschickt", "was habe ich dir gerade geschickt". '
+                           'aktion="liste" zeigt nur NEUE Post, aktion="lesen" liest sie und sortiert sie als gelesen weg, '
+                           'damit nichts zweimal bearbeitet wird. Nie mit ls oder Gedaechtnis raten, was in der Post liegt.',
+            'parameters': {
+                'type': 'object',
+                'properties': {'aktion': {'type': 'string', 'enum': ['liste', 'lesen']},
+                               'name': {'type': 'string', 'description': 'nur eine Datei lesen (optional)'}},
+                'required': ['aktion']
             }
         }
     },
@@ -2605,7 +2623,9 @@ class Bot:
                     t0 = time.time()
                     # Orchestrator-Regel technisch durchsetzen: nach dem ersten
                     # Subagenten wird Eigenrecherche abgelehnt (Notausgang nach 3 Versuchen).
-                    if (getattr(self, '_sub_aktiv', False)
+                    web_artig = name not in ('shell_readonly', 'read_file', 'list_dir') or \
+                        bool(re.search(r'https?://|curl|wget', json.dumps(fn_args, ensure_ascii=False)))
+                    if (getattr(self, '_sub_aktiv', False) and web_artig      # lokales Lesen (Post!) bleibt erlaubt
                             and name in ('web_suche', 'seite_lesen', 'seite_js', 'youtube_suche',
                                          'wikipedia', 'github_suche', 'video_bild',
                                          'video_bilder', 'seite_ansehen', 'shell_readonly',
@@ -3169,6 +3189,9 @@ class Bot:
                 return f'YouTube: {e}'
             except Exception as e:
                 return f'YouTube-Fehler: {type(e).__name__}: {e}'
+        if name == 'post':
+            self._fremdtext = True               # Post kann fremden Text enthalten: immer nachfragen
+            return post.haupt(args.get('aktion', 'liste'), args.get('name', ''))
         if name == 'datei_schicken':
             pfad, grund = self._versandpfad(str(args.get('pfad') or ''))
             if grund:

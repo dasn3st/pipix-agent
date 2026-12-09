@@ -94,3 +94,7 @@ Schickt Screenshot, Text oder Link der offenen Seite nach `~/austausch/eingang`.
 
 Der Reiter „YouTube" der Erweiterung liest das Transkript unter einem Video (öffnet es selbst) und schickt es in den Postkasten oder kopiert es in die Zwischenablage.
 Die Reiter „GitHub" (Steckbrief + README, mit fertiger Prüf-Aufgabe für PIpix) und „Chrome" (eingefügte KI-Gespräche zum Auswerten) ergänzen die Erweiterung.
+
+## Postkasten
+
+Das Werkzeug `post` zeigt nur neue Post aus `~/austausch/eingang` und sortiert Gelesenes nach `~/austausch/gelesen`.
