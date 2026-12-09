@@ -47,7 +47,7 @@ const EN = [
   ['.fuss span:nth-child(2)', 'Private project · built on a Raspberry Pi 3B+'],
 ];
 const ATTR = [
-  ['.foto img', 'alt', 'The finished build from the side: Raspberry Pi with touch display tilted on the Echo Dot, held by the printed tray'],
+  ['.foto img', 'alt', 'The finished build: Raspberry Pi with touch display tilted on the Echo Dot, held by the printed tray'],
   ['#dvideo', 'aria-label', 'The PIpix display in motion: time, tools, level, temperature and load'],
   ['#tvideo', 'aria-label', 'PIpix in the terminal: introduces itself and answers'],
   ['#fenster', 'aria-label', 'PIpix in the terminal'],
