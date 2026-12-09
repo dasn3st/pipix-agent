@@ -338,7 +338,3 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .cmd code{background:none;padding:0;color:inherit;white-space:pre}
 .start-hilfe li code{font-family:ui-monospace,Menlo,monospace;font-size:.86em;color:#fff;background:rgba(255,255,255,.08);padding:.05em .35em;border-radius:4px;word-break:break-word}
 .start-hilfe p code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;color:#fff;background:rgba(255,255,255,.08);padding:.05em .35em;border-radius:4px}
-
-.startbild{margin:3rem auto 2.5rem;width:min(92%,760px);text-align:center;position:relative;z-index:2}
-.startbild img{width:100%;height:auto;border-radius:12px;border:1px solid rgba(255,255,255,.14);box-shadow:0 20px 60px rgba(0,0,0,.6),0 0 40px rgba(160,120,255,.15)}
-.startbild figcaption{margin-top:.8rem;color:#a99fb8;font-size:.9rem}
