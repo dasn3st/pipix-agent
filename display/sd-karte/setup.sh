@@ -49,7 +49,17 @@ for f in /sys/class/graphics/fb*; do
 done
 echo "SPI-Display ist /dev/$FB"
 sed "s|/dev/fb[0-9]*|/dev/$FB|" "$HIER/99-pipix-fbdev.conf" > "$XCONF/99-pipix-fbdev.conf"
-[ -f "$XCONF/99-pipix-touch.conf" ] || cp -f "$HIER/99-pipix-touch.conf" "$XCONF/"
+# Touch-Grundstellung direkt schreiben (keine Datei von der FAT-Partition noetig)
+[ -f "$XCONF/99-pipix-touch.conf" ] || cat > "$XCONF/99-pipix-touch.conf" <<'TEOF'
+# PIpix: Touch (ADS7846). Die Matrix ist die Grundstellung "keine Korrektur".
+# Echte Werte schreibt kalibrieren.py (vier Kreuze antippen) in diese Datei.
+Section "InputClass"
+ Identifier "pipix touch"
+ MatchProduct "ADS7846 Touchscreen"
+ MatchDevicePath "/dev/input/event*"
+ Option "CalibrationMatrix" "1 0 0 0 1 0 0 0 1"
+EndSection
+TEOF
 for g in input video spi i2c gpio nopasswdlogin; do getent group "$g" >/dev/null && usermod -aG "$g" "$BENUTZER"; done
 SESSION=$(pick_session)
 printf '[Seat:*]\nautologin-user=%s\nautologin-user-timeout=0\n' "$BENUTZER" > "$LDM/50-pipix.conf"
