@@ -210,3 +210,12 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .zeit .gross i{width:12px;height:12px;left:-1.6rem}
 .zeit .gross em{color:var(--violett)}
 @media (max-width:800px){.zeit li{padding-bottom:2.6rem}.zeit .ico{width:38px;height:38px}}
+
+.drei{margin-top:3rem;padding-top:2rem;border-top:1px solid rgba(255,255,255,.12)}
+.drei h3{font-size:clamp(1.4rem,2.4vw,2rem);letter-spacing:-.02em;color:#fff;margin-bottom:1.1rem}
+.fensterchen{display:flex;flex-wrap:wrap;gap:.7rem;margin-bottom:1.1rem}
+.fensterchen span{position:relative;padding:.9rem 1.1rem .7rem;min-width:7.4rem;border:1px solid rgba(176,140,255,.45);border-radius:10px;background:rgba(176,140,255,.07);font-size:.85rem;font-weight:600;color:#fff}
+.fensterchen span::before{content:"";position:absolute;left:.6rem;top:.38rem;width:6px;height:6px;border-radius:50%;background:#ff6b6b;box-shadow:10px 0 0 #ffd166,20px 0 0 #6bd68a}
+.fensterchen span{padding-top:1.45rem}
+.drei p{color:#d6cfe2;max-width:32em;margin-bottom:.7rem}
+.drei .stimme{color:var(--violett)}
