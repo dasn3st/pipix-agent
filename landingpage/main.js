@@ -130,7 +130,7 @@ function slot(i) {
   if (schmal) {
     const hero = Math.min(W * 0.66, H * 0.27);
     return [
-      { x: .5, y: .22, d: hero },
+      { x: .5, y: .19, d: Math.min(W * .44, H * .17) },
       { x: 1.0, y: .1, d: 2 },
       { x: 1.0, y: .1, d: 2 },
       { x: 1.0, y: .1, d: 2 },
@@ -316,13 +316,18 @@ if (fenster) {
   addEventListener('resize', () => { if (innerWidth > 800) zu(); });
 }
 
-// Sprechblase: poppt kurz nach dem Start-Scroll auf, solange man noch im oberen Bereich ist
+// Sprechblase: Desktop poppt nach dem ersten Scroll auf, Handy sofort oben (verschwindet beim Scrollen)
 {
-  const bl = document.getElementById('blase'); let weg = false;
+  const bl = document.getElementById('blase'); let weg = false, gezeigt = false;
   const pruefe = () => {
-    const an = !weg && scrollY > 50 && scrollY < innerHeight * 1.1;
+    const mobil = innerWidth <= 800;
+    let an;
+    if (mobil) { an = !weg && scrollY < 40 && gezeigt; }
+    else an = !weg && scrollY > 50 && scrollY < innerHeight * 1.1;
     bl.classList.toggle('da', an);
   };
   bl.querySelector('.blase-x').addEventListener('click', () => { weg = true; pruefe(); });
-  addEventListener('scroll', pruefe, { passive: true }); pruefe();
+  addEventListener('scroll', pruefe, { passive: true });
+  setTimeout(() => { gezeigt = true; pruefe(); setTimeout(() => { if (innerWidth <= 800) { weg = true; pruefe(); } }, 9000); }, 900);
+  pruefe();
 }
