@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<meta charset="utf-8">
+<style>
+  body{width:260px;margin:0;padding:14px;font:13px/1.4 -apple-system,system-ui,sans-serif;background:#17131f;color:#f1ecfa}
+  h1{display:flex;align-items:center;gap:8px;margin:0 0 4px;font-size:15px}
+  h1 img{width:24px;height:24px}
+  #seite{margin:0 0 10px;color:#a79bbd;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  textarea{box-sizing:border-box;width:100%;height:46px;resize:vertical;margin-bottom:8px;padding:6px 8px;border:1px solid #3a3150;border-radius:8px;background:#211b2e;color:inherit;font:inherit}
+  button{display:block;width:100%;margin:6px 0 0;padding:9px;border:0;border-radius:8px;background:linear-gradient(90deg,#af87ff,#ff87d7);color:#17131f;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer}
+  button:disabled{opacity:.5;cursor:wait}
+  #stand{min-height:18px;margin:10px 0 0}
+</style>
+<h1><img src="icon48.png" alt="">PIpix Post</h1>
+<p id="seite"></p>
+<textarea id="notiz" placeholder="Was soll er damit tun? (freiwillig)"></textarea>
+<button data-art="bild">📸 Screenshot</button>
+<button data-art="text">📄 Text (oder Markiertes)</button>
+<button data-art="link">🔗 Nur den Link</button>
+<p id="stand"></p>
+<script src="popup.js"></script>
+</html>

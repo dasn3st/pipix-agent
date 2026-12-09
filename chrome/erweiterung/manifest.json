@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "PIpix Post",
+  "version": "1.0",
+  "description": "Screenshot, Text oder Link der Seite in den PIpix-Postkasten schicken.",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAuOiYGPL/qv1NA4E4Us7qxbbcpqU1JvQxXeAtv96sBmQ01xVA8dJTXcPaCWbpD3rIpJnbYIDMsxVIza47gMnbQoakGoFmRuvC/WCN0aNWKCLiCKvr67jLknu+plEmRycKhDy4o5zGSqE0clvvkvgaCwZJPkilephgRe0v4MYl8QSDahsQVi0zMT73bOm9YyTsOnK0w44TixinuBSvNMUyvgy6p6Tmivshif/RttT950yM59PeQBrW+q9q4hd07GwddfX2zQqVBl546n689NFmfC1NRT6vqEbzMHp9FMR0uPsbKHkhMwoBgrJ/fF1RyIzxEHwfibZlfsLByLjmHXfwVwIDAQAB",
+  "permissions": ["activeTab", "scripting", "nativeMessaging"],
+  "action": {"default_popup": "popup.html", "default_title": "An PIpix schicken", "default_icon": {"16": "icon16.png", "48": "icon48.png", "128": "icon128.png"}},
+  "icons": {"16": "icon16.png", "48": "icon48.png", "128": "icon128.png"},
+  "commands": {"_execute_action": {"suggested_key": {"default": "Alt+Shift+P"}}}
+}

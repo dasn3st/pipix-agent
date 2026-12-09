@@ -87,3 +87,7 @@ PIpix bringt vom ersten Start eine feste Arbeitsweise und fünf Start-Skills mit
 ## Anzeige und Skills
 
 Beim Arbeiten zeigt die Statuszeile ein Gesicht passend zur Tätigkeit. Die Denkstufe ist farbig gestaffelt, der Kontext wird ab 70 % orange und ab 80 % rot. Skills sind kurz; gelernt wird nur, was wiederkommt (Korrektur, überwundener Fehler, längerer Weg oder "merk dir, wie das geht"). In Herdr: in einer Pane `ssh -t <benutzer>@<pi-adresse> pipix`.
+
+## Chrome-Erweiterung „PIpix Post"
+
+Schickt Screenshot, Text oder Link der offenen Seite nach `~/austausch/eingang`. Auf dem Mac: `chrome/einrichten-mac.sh benutzer@pi-adresse`, dann in Chrome unter `chrome://extensions` den Entwicklermodus einschalten und den Ordner `~/PIpix-Chrome` als entpackte Erweiterung laden. Übertragen wird per SSH über die bestehende Verbindung (ControlPath `~/.ssh/cm-kali`); ohne Verbindung bleibt die Datei im Ordner `zum-Pi`.

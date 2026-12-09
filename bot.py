@@ -2657,6 +2657,9 @@ class Bot:
                         pass
                     result = self.ohne_geheimnisse(str(result))
                     rtext = self.ohne_geheimnisse(rtext)
+                    # Post vom Rechner kann Webseitentext enthalten: ab jetzt immer nachfragen
+                    if 'austausch' in json.dumps(fn_args, ensure_ascii=False):
+                        self._fremdtext = True
                     self.werkzeuge.append(name)
                     self.werkzeug_details.append(
                         (name, json.dumps(fn_args, ensure_ascii=False)[:160]))
