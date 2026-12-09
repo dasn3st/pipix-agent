@@ -493,11 +493,26 @@ def b_kompakt(arg):
     auftrag('/kompakt ' + arg if arg else '/kompakt', modus='normal')
 
 
-def b_neu(_arg):
+def b_neu(arg):
     import kontext
-    kontext.fordere_reset()
-    print(gruen('Neues Gespraech: Kontext wird geleert — Langzeitgedaechtnis bleibt, '
-                'die letzten Nachrichten werden vorher gesichert.'))
+    leer = arg.strip().lower() == 'leer'
+    kontext.fordere_reset(leer)
+    if leer:
+        return print(gruen('Neues Gespraech ganz ohne Uebergabe. Das Langzeitgedaechtnis bleibt.'))
+    print(gruen('Neues Gespraech: PIpix schreibt erst die Uebergabe (ein paar Sekunden) und nimmt sie mit.'))
+    print(dunkel('Ansehen mit /uebergabe · ganz leer anfangen: /neu leer'))
+
+
+def b_uebergabe(arg):
+    """Die Markdown-Uebergabe zeigen, die der aktuelle Chat mitbekommen hat."""
+    import uebergabe
+    if arg.strip().lower() == 'woche':
+        return print(uebergabe.letztes_buendel() or dunkel('Noch kein Wochenbuendel. Es entsteht nach Wochenende.'))
+    text = uebergabe.aktuell()
+    if not text:
+        return print(dunkel('Noch keine Uebergabe. Sie entsteht bei /neu oder /clear.'))
+    print(text)
+    print(dunkel('Datei: %s' % uebergabe.AKTUELL))
 
 
 def b_plaene(_arg):
@@ -824,10 +839,10 @@ def b_cls(_arg):
         startbild()
 
 
-def b_clear(_arg):
+def b_clear(arg):
     """Wie /clear bei Claude Code: neues Gespraech und leerer Bildschirm."""
     b_cls('')
-    b_neu('')
+    b_neu(arg)
 
 
 def b_berichte(arg):
@@ -893,8 +908,9 @@ EIGENE = {
     '/sub': (b_sub, '[an|aus|niedrig|mittel|hoch|extrem]  Subagenten'),
     '/kontext': (b_kontext, 'Fuellstand des Gespraechs'),
     '/kompakt': (b_kompakt, '[schwerpunkt]  Gespraech zusammenfassen, Kontext frei machen'),
-    '/neu': (b_neu, 'neues Gespraech (Langzeitgedaechtnis bleibt)'),
-    '/clear': (b_clear, 'neues Gespraech + Bildschirm leeren'),
+    '/neu': (b_neu, '[leer]  neues Gespraech, nimmt eine Uebergabe mit'),
+    '/clear': (b_clear, '[leer]  wie /neu + Bildschirm leeren'),
+    '/uebergabe': (b_uebergabe, '[woche]  mitgenommene Zusammenfassung / Wochenbuendel'),
     '/cls': (b_cls, 'Bildschirm leeren, Kopfzeile neu'),
     '/status': (b_status, 'Modell, Stufe, Kontext, System, Dienste'),
     '/log': (b_log, '[n]  letzte Aktivitaeten'),
@@ -1326,7 +1342,9 @@ UNTER = {
     '/modell': lambda: modelle(), '/model': lambda: modelle(),
     '/stufe': lambda: ['niedrig', 'mittel', 'hoch', 'extrahoch', 'max'],
     '/effort': lambda: ['low', 'medium', 'high', 'xhigh', 'max'],
-    '/modus': lambda: MODI, '/befunde': lambda: ['kritisch', 'hoch', 'mittel', 'info'],
+    '/modus': lambda: MODI, '/neu': lambda: ['leer'], '/clear': lambda: ['leer'],
+    '/uebergabe': lambda: ['woche'],
+    '/befunde': lambda: ['kritisch', 'hoch', 'mittel', 'info'],
     '/sub': lambda: ['an', 'aus', 'niedrig', 'mittel', 'hoch', 'extrem'],
     '/anbieter': lambda: ['neu', 'test', 'an', 'aus', 'weg', 'lernmodell'],
     '/skill': lambda: ['zeigen', 'installieren', 'weg', 'grossputz'],
@@ -1335,7 +1353,7 @@ UNTER = {
     '/telegram': lambda: ['an', 'aus'], '/kontext': lambda: ['neu'], '/auto': lambda: ['an', 'aus'],
 }
 # Bei diesen Befehlen steht zuerst "(anzeigen)" = Befehl ohne Zusatz
-MIT_ANZEIGE = ('/anbieter', '/skill', '/puls', '/mcp', '/telegram', '/kontext', '/auto', '/sub', '/befunde')
+MIT_ANZEIGE = ('/uebergabe', '/neu', '/clear', '/anbieter', '/skill', '/puls', '/mcp', '/telegram', '/kontext', '/auto', '/sub', '/befunde')
 # Beim Waehlen aus dem Menue erst uebernehmen, zweites Enter fuehrt aus
 NACHFRAGEN = ('/aus', '/neustart', '/vergiss', '/memo_loeschen', '/clear', '/neu', '/bot-neustart')
 # Brauchen noch freien Text

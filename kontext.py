@@ -71,15 +71,23 @@ def lies():
                 'empfehlung': False, 'ts': 0}
 
 
-def fordere_reset():
-    """Vom Display aufgerufen: der Bot setzt beim naechsten Durchlauf zurueck."""
+def fordere_reset(leer=False):
+    """Display/CLI: der Bot setzt beim naechsten Durchlauf zurueck (leer = ohne Uebergabe)."""
     try:
         os.makedirs(ORDNER, exist_ok=True)
         tmp = ANFORDERUNG + '.neu'
         with open(tmp, 'w') as f:
-            json.dump({'ts': time.time()}, f)
+            json.dump({'ts': time.time(), 'leer': bool(leer)}, f)
         os.replace(tmp, ANFORDERUNG)
         return True
+    except Exception:
+        return False
+
+
+def reset_leer():
+    try:
+        with open(ANFORDERUNG) as f:
+            return bool(json.load(f).get('leer'))
     except Exception:
         return False
 

@@ -19,6 +19,7 @@ import puls
 import gespraech
 import gefahr
 import ort
+import uebergabe
 
 # ---- Tool-Registry (Phase 1) -----------------------------------------
 TOOLS_SCHEMA = [
@@ -1621,7 +1622,7 @@ class Bot:
         if befehl in ('/start', '/hilfe', '/help'):
             self.sende('PIpix hört zu.\n/status  /foto  /wlan  /dienste\n'
                        '/memos  /memo [tag]\n'
-                       '/neustart  /aus  /auto an|aus  /stopp  /kompakt\n'
+                       '/neustart  /aus  /auto an|aus  /stopp  /kompakt  /neu [leer]\n'
                        '/merke  /suche  /skills  /puls\n'
                        'PENTEST im Maschinenraum: Netz-Scan, Port-Scan, Web-Audit, SMB, Exploits.')
         elif befehl == '/stimme':
@@ -1676,6 +1677,9 @@ class Bot:
             self.sende('Auto-Modus AN: Ich fuehre selbst aus. Gefaehrliches (Loeschen, Neustart, System- und '
                        'PIpix-Dateien) und alles nach einer Websuche frage ich trotzdem. Aus: /auto aus'
                        if self.auto else 'Auto-Modus AUS: Ich frage vor jeder Veraenderung. An: /auto an')
+        elif befehl in ('/neu', '/clear', '/reset'):
+            meldung = self.kontext_zuruecksetzen(text.partition(' ')[2].strip().lower() == 'leer')
+            self.sende(meldung + ('\n\n' + uebergabe.aktuell()[:3000] if uebergabe.aktuell() else ''))
         elif befehl in ('/kompakt', '/compact'):
             self.sende(self.kontext_kompakt(text.partition(' ')[2].strip()))
         elif befehl == '/stopp':
@@ -1977,7 +1981,7 @@ class Bot:
             lern = ''
         return (ort.anpassen(SYSTEM) + ('\n\n' + block if block else '')
                 + ('\n' + lern if lern else '')
-                + self._skill_katalog()
+                + self._skill_katalog() + uebergabe.system_zusatz()
                 + (SPRACH_ZUSATZ if self.stimme else '')
                 + ('' if self.stimme else stufe.prompt_zusatz()))
 
@@ -2078,24 +2082,52 @@ class Bot:
         return ('Kontext verdichtet: %d Nachrichten → Zusammenfassung (%d %% → %d %%).\n\n%s'
                 % (vorher, prozent_vorher, prozent_nachher, zusammenfassung))
 
-    def kontext_zuruecksetzen(self):
-        """Kontext leeren — vorher das Wichtige ins Gedaechtnis schreiben.
+    def kontext_zuruecksetzen(self, leer=False):
+        """Neuer Chat. Vorher wird das Gespraech zu einer Markdown-Uebergabe verdichtet,
+        die der neue Chat mitbekommt (leer=True: wirklich bei null anfangen).
 
-        Rueckgabe: Anzahl der verworfenen Nachrichten."""
+        Rueckgabe: kurze Meldung, was passiert ist."""
         anzahl = len(self.verlauf)
+        text, anmerkung = '', ''
         try:
-            if self.verlauf:
-                auszug = '\n'.join('%s: %s' % (m.get('role'), str(m.get('content') or '')[:300])
-                                   for m in self.verlauf[-6:])
-                erinnerung.merke('[Kontext zurueckgesetzt nach %d Nachrichten] %s'
-                                 % (anzahl, auszug), quelle='system', art='notiz', wichtig=1)
+            if leer:
+                uebergabe.verwerfen()
+            else:
+                schreibe_state('confused', 'schreibe die Uebergabe ...', busy=True)
+                text, anmerkung = uebergabe.erstellen(
+                    lambda p: self._llm_text(p, timeout=90), self.verlauf, ort.name(), self.ohne_geheimnisse)
+                if text:
+                    erinnerung.merke('[Uebergabe] ' + text[:1500], quelle='system', art='notiz', wichtig=1)
         except Exception as e:
-            print('Kontext-Sicherung fehlgeschlagen:', type(e).__name__, flush=True)
-        self.verlauf = []
+            print('Uebergabe fehlgeschlagen:', type(e).__name__, flush=True)
+            return 'Uebergabe fehlgeschlagen (%s), Gespraech bleibt wie es ist.' % type(e).__name__
+        self.verlauf = []          # die Uebergabe haengt am Systemtext
         self._kontext_aktualisieren()
-        log_aktivitaet('think', 'Kontext zurueckgesetzt (%d Nachrichten, vorher gesichert)' % anzahl)
-        print('Kontext zurueckgesetzt: %d Nachrichten, vorher gesichert' % anzahl, flush=True)
-        return anzahl
+        meldung = ('Neuer Chat, ganz leer.' if leer else
+                   'Neuer Chat, Uebergabe mitgenommen.' if uebergabe.aktuell() else
+                   'Neuer Chat, es gab nichts zu uebergeben.')
+        if anmerkung:
+            meldung += ' (%s)' % anmerkung
+        schreibe_state('happy', meldung, busy=False)
+        log_aktivitaet('think', meldung)
+        print('Kontext zurueckgesetzt: %d Nachrichten. %s' % (anzahl, meldung), flush=True)
+        return meldung
+
+    def wochen_buendeln(self):
+        """Nach Wochenende: die Uebergaben der Woche zu einem Buendel stauchen."""
+        if getattr(self, '_buendelt', False) or not uebergabe.faellige_wochen():
+            return
+        self._buendelt = True
+        try:
+            for woche, text in uebergabe.buendeln(lambda p: self._llm_text(p, timeout=150), self.ohne_geheimnisse):
+                erinnerung.merke('[Wochenbuendel %s] %s' % (woche, text[:3000]),
+                                 quelle='system', art='notiz', wichtig=1)
+                log_aktivitaet('think', 'Wochenbuendel %s geschrieben' % woche)
+                print('Wochenbuendel %s geschrieben' % woche, flush=True)
+        except Exception as e:
+            print('Wochenbuendel fehlgeschlagen:', type(e).__name__, flush=True)
+        finally:
+            self._buendelt = False
 
     def _gedaechtnis_sichern(self, antwort):
         """Nach jeder erledigten Aufgabe: Ergebnis als Erinnerung ablegen und die
@@ -2301,7 +2333,7 @@ class Bot:
                      + (erfahrung + '\n\n' if erfahrung else '') + ort.anpassen(SYSTEM)
                      + ('\n\n' + gedaechtnis_block if gedaechtnis_block else '')
                      + gedaechtnis.kontext(self.auftrag)
-                     + self._skill_katalog()
+                     + self._skill_katalog() + uebergabe.system_zusatz()
                      + ('\n' + lernen.kontext_block() if lernen.kontext_block() else '')
                      + (SPRACH_ZUSATZ if self.stimme else '')
                      # Sprachauftraege bekommen KEINE Denkstufen-Anweisung:
@@ -3268,8 +3300,9 @@ class Bot:
                     gemeldet = True
                 if kontext.reset_gefordert(getattr(self, '_reset_gesehen', 0.0)):
                     self._reset_gesehen = time.time()
+                    leer = kontext.reset_leer()
                     kontext.reset_erledigt()
-                    self.kontext_zuruecksetzen()
+                    self.kontext_zuruecksetzen(leer)
                 # Faellige Plaene abarbeiten (nur wenn nichts anderes laeuft)
                 try:
                     for eintrag in plan.faellige():
@@ -3299,6 +3332,10 @@ class Bot:
                 if time.time() - letzte_verdichtung > 600:
                     letzte_verdichtung = time.time()
                     threading.Thread(target=self.verdichte_gedaechtnis, daemon=True).start()
+                # Wochenbuendel: stuendlich nachsehen, laeuft nur, wenn eine Woche fertig ist
+                if time.time() - getattr(self, '_buendel_geprueft', 0) > 3600:
+                    self._buendel_geprueft = time.time()
+                    threading.Thread(target=self.wochen_buendeln, daemon=True).start()
                 # Struktur-Stufe: neue Diktate in Aufgaben zerlegen
                 if time.time() - letzte_struktur > 60:
                     letzte_struktur = time.time()

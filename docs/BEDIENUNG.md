@@ -47,3 +47,7 @@ Wecker, WLAN, Diensten, Schaltern und der SSH-Seite.
 ## Echo Dot
 Ansprechen wie gewohnt. Benötigt einen Echo Dot mit ESPHome-Firmware; das Umflashen ist nicht Teil
 dieses Projekts.
+
+## Neuer Chat ohne Wissensverlust
+
+`/neu` oder `/clear` (CLI und Telegram) verdichtet das Gespräch erst zu einer Markdown-Übergabe. Der neue Chat kann darin nachschlagen. Eine Kopie liegt im Vault (Display, Reiter MARKDOWN). Nach Wochenende werden die Übergaben einer Woche automatisch zu einem Wochenbündel gestaucht; die Originale bleiben im Archiv. `/uebergabe` zeigt die letzte, `/uebergabe woche` das letzte Bündel, `/neu leer` fängt ohne Übergabe an.

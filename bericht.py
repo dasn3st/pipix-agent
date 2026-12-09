@@ -1084,13 +1084,13 @@ def bauen(titel, inhalt, untertitel='', videos=None, quellen=None, bilder=None,
 def _titel_aus_md(pfad):
     """Echten Titel aus der Markdown-Fassung lesen, sonst aus dem Dateinamen."""
     try:
-        with open(pfad[:-5] + '.md') as f:
+        with open(os.path.splitext(pfad)[0] + '.md') as f:
             erste = f.readline().strip()
         if erste.startswith('#'):
             return erste.lstrip('# ').strip()
     except Exception:
         pass
-    return pfad.rsplit('/', 1)[-1][:-5].split('-', 2)[-1].replace('-', ' ')
+    return os.path.splitext(os.path.basename(pfad))[0].split('-', 2)[-1].replace('-', ' ')
 
 
 QUALITAET = os.path.join(CONF, 'qualitaet.json')
