@@ -44,7 +44,7 @@
     <div class="spalte">
       <p class="klein">Persönlicher KI-Agent · wie ein Tamagotchi</p>
       <h1>PIpix<span> Agent</span></h1>
-      <p class="lead">Ein persönlicher KI-Agent, der auf einem alten <strong>Raspberry&nbsp;Pi&nbsp;3B+</strong> läuft. Du erreichst ihn per Telegram, im Terminal, auf dem Display und mit Echo-Sprachsteuerung.</p>
+      <p class="lead">Ein persönlicher KI-Agent, der auf einem alten <strong>Raspberry&nbsp;Pi&nbsp;3B+</strong> läuft. Es gibt einen Chat, ein Gedächtnis und einen Satz Skills, erreichbar per Telegram, im Terminal, auf dem Display und mit Echo-Sprachsteuerung. Alles Persönliche liegt auf dem Pi; nur an den Modellanbieter, den du einrichtest, gehen deine Anfragen.</p>
       <ul class="kanaele" aria-label="Zugänge">
         <li>Telegram</li><li>Terminal</li><li>Display</li><li>Echo-Sprache</li>
       </ul>
@@ -64,13 +64,16 @@
       <p class="klein">Fähigkeiten</p>
       <h2>Kann mehr, als man einem alten Pi zutraut.</h2>
       <ol class="liste">
-        <li><b>Webseiten &amp; YouTube</b><span>Liest Seiten und Videos und fasst sie für dich zusammen.</span></li>
-        <li><b>Gedächtnis</b><span>Merkt sich, was dir wichtig ist, und weiß es beim nächsten Mal noch.</span></li>
-        <li><b>Lernt Skills</b><span>Bringt sich neue Fähigkeiten bei und behält sie.</span></li>
-        <li><b>Heartbeat-Loops</b><span>Schlägt regelmäßig von selbst an, schaut nach Neuem und arbeitet auch ohne Anstoß weiter.</span></li>
-        <li><b>Wecker &amp; Pläne</b><span>Erinnert dich rechtzeitig und hält Vorhaben im Blick.</span></li>
-        <li><b>MCP-Verbindung</b><span>Spricht per MCP mit anderen Tools und Diensten und nutzt sie wie eigene Werkzeuge.</span></li>
-        <li><b>Post-Ordner &amp; Chrome-Erweiterung</b><span>Schick ihm eine Seite, einen Screenshot oder einen Link, er arbeitet jede Post genau einmal ab.</span></li>
+        <li><b>Webseiten &amp; YouTube</b><span>Liest Webseiten und das Transkript von YouTube-Videos, recherchiert mit Unter-Agenten und fasst alles für dich zusammen.</span></li>
+        <li><b>Gedächtnis</b><span>Merkt sich, was dir wichtig ist, als Langzeitgedächtnis in lesbaren Markdown-Dateien. Ein neuer Chat startet nicht bei null: Das alte Gespräch wird vorher zu einer Übergabe verdichtet.</span></li>
+        <li><b>Lernt Skills</b><span>Nach einer Aufgabe prüft er, ob sich Lernen lohnt: ein überwundener Fehler, eine Korrektur oder „merk dir, wie das geht“. Dann legt er einen Skill an oder verbessert einen vorhandenen, und zählt, ob er hilft.</span></li>
+        <li><b>Heartbeat-Loops</b><span>Der Puls geht in Ruhe lokal durch eine Checkliste in normaler Sprache. Hat sich nichts Wesentliches geändert, wird kein Modell gefragt. Das spart Geld und Strom.</span></li>
+        <li><b>Wecker &amp; Pläne</b><span>Wecker, Erinnerungen und zeitgesteuerte Aufträge: Er meldet sich zur richtigen Zeit, auch in Telegram.</span></li>
+        <li><b>MCP-Verbindung</b><span>Bindet MCP-Server an und nutzt ihre Werkzeuge wie eigene. Bisher mit einem eigenen Testserver geprüft, ein fremder Server ist noch nicht im Einsatz.</span></li>
+        <li><b>Post-Ordner &amp; Chrome-Erweiterung</b><span>Die Chrome-Erweiterung schickt Seite, Screenshot, Link oder YouTube-Transkript in den Postkasten des Pi. Er arbeitet jede Post genau einmal ab und sortiert sie danach weg.</span></li>
+        <li><b>Fragt nach, wenn es zählt</b><span>Löschen, Neustarten, System- und PIpix-Dateien und fremde Webinhalte bestätigst du. Im Automodus fragt er seltener, aber nie bei diesen Dingen.</span></li>
+        <li><b>Ersatz für den Modellanbieter</b><span>Eine Kette aus mehreren Anbietern: Fällt einer aus, springt der nächste ein. Auch Hermes Agent lässt sich als Modell anbinden.</span></li>
+        <li><b>Dateien &amp; Fotos</b><span>Schick Text, PDF oder Bilder in den Chat, er liest sie. Sagst du „über mich“, wird der Text dein Profil. „Schick mir die Datei“ geht auch zurück, Zugangsdaten nie.</span></li>
       </ol>
       <div class="drei">
         <h3>Ein Chat, drei Fenster.</h3>
@@ -85,7 +88,7 @@
     <div class="spalte geraet">
       <p class="klein">Das Display</p>
       <h2>Der Pi zeigt, was er gerade tut.</h2>
-      <p class="lead">Dein Tamagotchi für den Schreibtisch: Auf dem kleinen Bildschirm siehst du Uhrzeit, Werkzeuge, Level, Temperatur und Auslastung. Er lebt, lernt dazu und sagt dir, wie es ihm geht.</p>
+      <p class="lead">Dein Tamagotchi für den Schreibtisch: Der kleine Touchscreen zeigt Uhrzeit, Werkzeuge, Level, Erfahrung, Temperatur, Speicher- und Plattenauslastung, dazu das aktuelle Modell und die verbundenen Kanäle. Der Avatar zeigt die letzte Antwort, und der untere Block öffnet den Maschinenraum mit Sprache, Memos, Wecker, WLAN, Diensten und Schaltern. Er lebt, lernt dazu und sagt dir, wie es ihm geht. Einen Verlauf zeigt er nicht, nur die letzte Antwort.</p>
       <figure class="rahmen schirm"><video id="dvideo" muted loop playsinline preload="none" poster="assets/display-poster.jpg" width="576" height="864" aria-label="Das Display von PIpix in Bewegung: Uhrzeit, Werkzeuge, Level, Temperatur und Auslastung"><source src="assets/display.mp4" type="video/mp4"></video></figure>
     </div>
   </section>
@@ -102,10 +105,10 @@
       <div class="bau-text">
         <p class="klein">Der Aufbau</p>
         <ol class="schritte">
-          <li class="an"><h2>Ein Echo Dot als Ohr und Stimme.</h2><p>Er steht auf dem Tisch, hört zu und spricht.</p></li>
-          <li><h2>Der Raspberry Pi ist das Gehirn.</h2><p>Ein alter Pi 3B+ mit kleinem Display denkt, lernt und antwortet.</p></li>
-          <li><h2>Eine gedruckte Schale hält alles.</h2><p>Sie sitzt als Ring auf dem Echo Dot und neigt Pi und Display leicht nach hinten.</p></li>
-          <li><h2>Zusammen: ein Agent zum Hinstellen.</h2><p>Hören, denken, anzeigen. In einem Gerät, das auf den Tisch passt.</p>
+          <li class="an"><h2>Ein Echo Dot als Ohr und Stimme.</h2><p>Er steht auf dem Tisch, hört zu und spricht. Nötig ist ein Echo Dot mit ESPHome-Firmware; das Umflashen ist nicht Teil des Projekts. Die Sprache ist auf Deutsch ausgelegt.</p></li>
+          <li><h2>Der Raspberry Pi ist das Gehirn.</h2><p>Ein alter Pi 3B+ mit kleinem Touch-Display denkt, lernt und antwortet. Im Test liefen 10 bis 11 Unter-Agenten gleichzeitig flüssig, bei rund 52 °C mit Kühlkörper und ohne Lüfter.</p></li>
+          <li><h2>Eine gedruckte Schale hält alles.</h2><p>Sie sitzt als Ring auf dem Echo Dot und neigt Pi und Display leicht nach hinten. Du druckst sie selbst, mit Druckanleitung sowie 3MF-, STL- und SCAD-Datei.</p></li>
+          <li><h2>Zusammen: ein Agent zum Hinstellen.</h2><p>Hören, denken, anzeigen. In einem Gerät, das auf den Tisch passt: ein Chat am Handy, im Terminal, auf dem Schirm und per Stimme, alles mit demselben Gedächtnis.</p>
             <p class="preis">Alles Schrott im besten Sinn: gebraucht zusammen oft für etwa 30–40 €.</p>
           </li>
         </ol>
@@ -125,7 +128,7 @@
         <div><dt>32-Bit</dt><dd>System</dd></div>
         <div><dt>3B+</dt><dd>Raspberry Pi</dd></div>
       </dl>
-      <p class="lead">PIpix ist sparsam gebaut: wenig Speicher, wenig Ballast. Genau deshalb passt er auf ein Gerät, das sonst in der Schublade liegt.</p>
+      <p class="lead">PIpix ist sparsam gebaut: wenig Speicher, wenig Ballast. Genau deshalb passt er auf ein Gerät, das sonst in der Schublade liegt. Ein ordentliches Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Karte beschädigen.</p>
       <ol class="zeit" aria-label="Zwischen Mikrocontroller und neuem Pi">
         <li><i></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="12" y="12" width="24" height="24" rx="3" fill="none" stroke="#9a86d6" stroke-width="2"/><rect x="19" y="19" width="10" height="10" fill="#9a86d6" opacity=".35"/><path d="M18 12v-6M18 36v6" stroke="#9a86d6" stroke-width="2"/><path d="M24 12v-6M24 36v6" stroke="#9a86d6" stroke-width="2"/><path d="M30 12v-6M30 36v6" stroke="#9a86d6" stroke-width="2"/><path d="M12 18h-6M36 18h6" stroke="#9a86d6" stroke-width="2"/><path d="M12 24h-6M36 24h6" stroke="#9a86d6" stroke-width="2"/><path d="M12 30h-6M36 30h6" stroke="#9a86d6" stroke-width="2"/></svg><b>ESP32</b><em>2016 · Mikrocontroller</em><span>Winzig, ohne richtiges Betriebssystem. Für große Agenten viel zu klein.</span></li>
         <li class="agenten"><i></i><em>Mini-Agenten für winzige Boards</em><div class="chips"><u>ZeroClaw</u><u>PicoClaw</u><u>ESPClaw</u></div><span>Abgespeckte Verwandte der großen Agenten: wenig Funktionen, dafür kaum Speicherhunger.</span></li>
