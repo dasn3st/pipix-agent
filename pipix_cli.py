@@ -845,6 +845,14 @@ def b_clear(arg):
     b_neu(arg)
 
 
+def b_kurier(_arg):
+    """Die eigene Zeitung: Link fuer Handy oder Rechner."""
+    import bericht
+    if not os.path.exists(os.path.join(bericht.ORDNER, 'kurier.html')):
+        return print(dunkel('Noch keine Ausgabe. Sie wird in den naechsten Minuten gedruckt.'))
+    print(fett('PIpix Kurier: ') + cyan(bericht.adresse('kurier')))
+
+
 def b_berichte(arg):
     import bericht
     n = int(arg) if arg.isdigit() else 8
@@ -921,6 +929,7 @@ EIGENE = {
     '/verlauf': (b_verlauf, '[n]  gemeinsames Gespraech (Telegram, Sprache, CLI, Display)'),
     '/puls': (b_puls, '[jetzt|werte|liste|an|aus|alle|ruhe]  stiller Kontrollgang'),
     '/mcp': (b_mcp, '[test|hinzufuegen|weg|an|aus|vertrauen]  MCP-Server anbinden'),
+    '/kurier': (b_kurier, 'deine Zeitung: Link zur aktuellen Ausgabe'),
     '/berichte': (b_berichte, '[n]  letzte Berichte mit Link'),
     '/befunde': (b_befunde, '[kritisch|hoch|mittel|info]  Pentest-Befunde'),
     '/ziele': (b_ziele, 'bekannte Geraete im Netz'),

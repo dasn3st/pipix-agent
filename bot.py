@@ -2123,6 +2123,9 @@ class Bot:
             gebaut = schaufenster.aktualisieren(self.ohne_geheimnisse)
             if gebaut:
                 print('Schaufenster neu:', ', '.join(gebaut), flush=True)
+            import kurier
+            if kurier.drucken(self.ohne_geheimnisse):
+                print('Kurier gedruckt', flush=True)
         except Exception as e:
             print('Schaufenster fehlgeschlagen:', type(e).__name__, e, flush=True)
         finally:
