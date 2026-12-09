@@ -98,3 +98,7 @@ Die Reiter „GitHub" (Steckbrief + README, mit fertiger Prüf-Aufgabe für PIpi
 ## Postkasten
 
 Das Werkzeug `post` zeigt nur neue Post aus `~/austausch/eingang` und sortiert Gelesenes nach `~/austausch/gelesen`.
+
+## Mehrere Nachrichten
+
+Während PIpix arbeitet, schickt Enter eine weitere Nachricht hinterher; sie wird danach bearbeitet. Esc zieht alle wartenden zurück.

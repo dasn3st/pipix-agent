@@ -74,11 +74,12 @@ def vorrat_leeren():
 
 
 class Waechter:
-    """Tastatur waehrend PIpix arbeitet: Esc bricht ab, Getipptes wartet in der Eingabezeile.
-    Nichts davon wird abgeschickt, solange nicht am Prompt Enter gedrueckt wird."""
+    """Tastatur waehrend PIpix arbeitet: Esc bricht ab, Enter schickt eine weitere Nachricht hinterher
+    (sie kommt in die Warteschlange des Bots), Getipptes ohne Enter wartet in der Eingabezeile."""
 
     def __init__(self, editor):
         self.editor, self.fd, self.alt = editor, None, None
+        self.nachrichten = []               # waehrend der Arbeit mit Enter abgeschickte Zusatz-Nachrichten
 
     def __enter__(self):
         try:
@@ -121,7 +122,14 @@ class Waechter:
         vorher, e.vorrat = e.vorrat, []
         _rest, self.offen = e._aufteilen(stueck, self.offen)
         for name, wert in e.vorrat:
-            if name == 'einfuegen':
+            if name == 'enter':
+                t = e.text.strip()
+                if t and not t.startswith('/') and not (e.modus_marke and t.startswith(e.modus_marke)):
+                    self.nachrichten.append(e.ausklappen(e.text))
+                    e.neu('')
+                elif t.startswith('/'):
+                    e.neu('')                       # Befehle gehen erst am Prompt
+            elif name == 'einfuegen':
                 e.einfuegen(wert)
             elif name in ('zeichen', 'rueck', 'links', 'rechts', 'pos1', 'ende', 'leeren', 'wortweg'):
                 e.taste(name, wert)

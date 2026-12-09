@@ -352,7 +352,7 @@ def _warte(datei, gesendet, still, taste):
             if mit.schwanz():
                 rest = '%ds · %s' % (dauer, mit.schwanz())
             else:
-                rest = '%ds%s%s · Esc = abbrechen' % (
+                rest = '%ds%s%s · Esc = abbrechen · Enter = noch was schicken' % (
                     dauer, ' · ↓ %d Zeichen' % mit.zeichen if mit.zeichen else '',
                     ' · ' + status if liegt else '')
             vorn = '%s %s' % (bild.ljust(9), wort)
@@ -364,24 +364,29 @@ def _warte(datei, gesendet, still, taste):
             i += 1
         if taste.warten(0.1):
             raise KeyboardInterrupt
+        while taste.nachrichten:                       # zweite, dritte ... Nachricht hinterherschicken
+            extra = taste.nachrichten.pop(0)
+            zeile_leeren()
+            print(dunkel('❯ ') + extra.replace('\n', ' ⏎ ')[:max(10, breite() - 24)] + dunkel('  (folgt, sobald PIpix frei ist)'))
+            datei = einwerfen(extra)                   # ab jetzt wartet die CLI auf diese letzte Datei
+            start = time.time()
 
 
 def abbrechen(datei=None):
-    """STOPP wie der Display-Knopf; noch nicht abgeholte Auftraege aus der Inbox nehmen."""
+    """STOPP wie der Display-Knopf; alles aus diesem Terminal, was noch nicht abgeholt wurde, zurueckziehen."""
     schreib_json(ABORT, {'ts': time.time(), 'quelle': 'cli'})
-    if datei:
-        try:
-            os.unlink(os.path.join(INBOX, datei))
-            print(gelb('Auftrag zurueckgezogen (war noch nicht abgeholt).'))
-            return
-        except FileNotFoundError:
-            pass
-    try:                                   # auch alles, was aus diesem Terminal noch wartet
+    weg = 0
+    try:
         for n in os.listdir(INBOX):
             if n.endswith('-cli.txt'):
                 os.unlink(os.path.join(INBOX, n))
+                weg += 1
     except OSError:
         pass
+    if weg and datei and not os.path.exists(os.path.join(INBOX, datei)):
+        print(gelb('Auftrag zurueckgezogen (war noch nicht abgeholt).' if weg == 1
+                   else '%d wartende Auftraege zurueckgezogen.' % weg))
+        return
     print(gelb('Abgebrochen.'))
 
 
