@@ -91,3 +91,5 @@ Beim Arbeiten zeigt die Statuszeile ein Gesicht passend zur Tätigkeit. Die Denk
 ## Chrome-Erweiterung „PIpix Post"
 
 Schickt Screenshot, Text oder Link der offenen Seite nach `~/austausch/eingang`. Auf dem Mac: `chrome/einrichten-mac.sh benutzer@pi-adresse`, dann in Chrome unter `chrome://extensions` den Entwicklermodus einschalten und den Ordner `~/PIpix-Chrome` als entpackte Erweiterung laden. Übertragen wird per SSH über die bestehende Verbindung (ControlPath `~/.ssh/cm-kali`); ohne Verbindung bleibt die Datei im Ordner `zum-Pi`.
+
+Der Reiter „YouTube" der Erweiterung liest das Transkript unter einem Video (öffnet es selbst) und schickt es in den Postkasten oder kopiert es in die Zwischenablage.

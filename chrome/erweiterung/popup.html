@@ -9,14 +9,31 @@
   textarea{box-sizing:border-box;width:100%;height:46px;resize:vertical;margin-bottom:8px;padding:6px 8px;border:1px solid #3a3150;border-radius:8px;background:#211b2e;color:inherit;font:inherit}
   button{display:block;width:100%;margin:6px 0 0;padding:9px;border:0;border-radius:8px;background:linear-gradient(90deg,#af87ff,#ff87d7);color:#17131f;font:600 13px -apple-system,system-ui,sans-serif;cursor:pointer}
   button:disabled{opacity:.5;cursor:wait}
+  .reiter{display:flex;gap:4px;margin:8px 0 10px}
+  .reiter button{margin:0;background:#2a2238;color:#cfc4e6;font-weight:500}
+  .reiter button.an{background:linear-gradient(90deg,#af87ff,#ff87d7);color:#17131f;font-weight:600}
+  .zweit{background:#2a2238;color:#f1ecfa}
+  label{display:block;margin:6px 0 2px;color:#cfc4e6}
+  [hidden]{display:none!important}
   #stand{min-height:18px;margin:10px 0 0}
 </style>
 <h1><img src="icon48.png" alt="">PIpix Post</h1>
 <p id="seite"></p>
+<div class="reiter"><button id="r-seite" class="an">Seite</button><button id="r-yt">YouTube</button></div>
+<section id="seite-reiter">
 <textarea id="notiz" placeholder="Was soll er damit tun? (freiwillig)"></textarea>
 <button data-art="bild">📸 Screenshot</button>
 <button data-art="text">📄 Text (oder Markiertes)</button>
 <button data-art="link">🔗 Nur den Link</button>
+</section>
+<section id="yt-reiter" hidden>
+  <p id="yt-hinweis" style="margin:0 0 6px;color:#a79bbd">Liest das Transkript unter dem Video (öffnet es selbst).</p>
+  <textarea id="yt-notiz" placeholder="Was soll er damit tun? (freiwillig)"></textarea>
+  <label><input type="checkbox" id="yt-zeit" checked> mit Zeitstempeln</label>
+  <button id="yt-schicken">🎬 Transkript an PIpix</button>
+  <button id="yt-kopieren" class="zweit">📋 Transkript kopieren</button>
+</section>
 <p id="stand"></p>
+<script src="auslesen.js"></script>
 <script src="popup.js"></script>
 </html>
