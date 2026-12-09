@@ -331,7 +331,12 @@ if (fenster) {
     const mobil = innerWidth <= 800;
     let an;
     if (mobil) { an = !weg && scrollY < 40 && gezeigt; }
-    else an = !weg && scrollY > 50 && scrollY < innerHeight * 1.1;
+    else {
+      // Desktop: weg, sobald der Text des naechsten Abschnitts in die Blase hineinfaehrt
+      const t = document.querySelector('#faehigkeiten .klein');
+      const frei = !t || t.getBoundingClientRect().top > bl.getBoundingClientRect().bottom + 12;
+      an = !weg && scrollY > 50 && frei;
+    }
     bl.classList.toggle('da', an);
   };
   bl.querySelector('.blase-x').addEventListener('click', () => { weg = true; pruefe(); });
