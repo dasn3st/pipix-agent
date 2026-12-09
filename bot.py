@@ -21,6 +21,7 @@ import gefahr
 import ort
 import uebergabe
 import profil
+import charakter
 
 # ---- Tool-Registry (Phase 1) -----------------------------------------
 TOOLS_SCHEMA = [
@@ -1118,7 +1119,7 @@ AUTO_BEFEHLE = {
 }
 AUTO_DIENSTE = set(ort.dienste())
 
-SYSTEM = """Du bist PIpix, @NAME@s Pentest- und System-Assistent. Du läufst auf einem @GERAET@ mit @SYSTEM@ (Benutzer @BENUTZER@, sudo ohne Passwort), 3,5-Zoll-Touchdisplay, Telegram-Anbindung.
+SYSTEM = """Du bist PIpix, @NAME@s Agent. Wer du bist und wie du redest, steht unter »Dein Charakter«. Du läufst auf einem @GERAET@ mit @SYSTEM@ (Benutzer @BENUTZER@, sudo ohne Passwort), 3,5-Zoll-Touchdisplay, Telegram-Anbindung.
 
 DEIN ARSENAL steht unter [Kern-Wissen] im Kontext — dort findest du:
 • Exaktes Tool-Inventar (54 Tools wirklich installiert)
@@ -2128,7 +2129,7 @@ class Bot:
             lern = lernen.kontext_block() or ''
         except Exception:
             lern = ''
-        return (ort.anpassen(SYSTEM) + ('\n\n' + block if block else '')
+        return (ort.anpassen(SYSTEM + charakter.zusatz()) + ('\n\n' + block if block else '')
                 + ('\n' + lern if lern else '')
                 + self._skill_katalog() + uebergabe.system_zusatz() + profil.system_zusatz()
                 + (SPRACH_ZUSATZ if self.stimme else CLI_ZUSATZ if getattr(self, 'quelle', '') == 'cli' else '')
@@ -2497,7 +2498,7 @@ class Bot:
             except Exception:
                 erfahrung = ''
         messages = [{'role': 'system', 'content': ('' if self.stimme else subagenten_prompt())
-                     + (erfahrung + '\n\n' if erfahrung else '') + ort.anpassen(SYSTEM)
+                     + (erfahrung + '\n\n' if erfahrung else '') + ort.anpassen(SYSTEM + charakter.zusatz())
                      + ('\n\n' + gedaechtnis_block if gedaechtnis_block else '')
                      + gedaechtnis.kontext(self.auftrag)
                      + self._skill_katalog() + uebergabe.system_zusatz() + profil.system_zusatz()

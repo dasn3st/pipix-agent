@@ -912,6 +912,14 @@ def b_denken(arg):
     print('Gedankengang ' + ('wird ausfuehrlich mitgezeigt.' if an else 'laeuft nur noch unten in der Statuszeile.'))
 
 
+def b_charakter(_arg):
+    """Wer PIpix ist (charakter.md) zeigen; aendern mit einem Editor."""
+    import charakter
+    for z in darstellung.antwort(charakter.lies(), breite(), FARBE):
+        print(z)
+    print(dunkel('\nAendern:  nano %s   (gilt ab der naechsten Frage)' % charakter.DATEI))
+
+
 def b_puls(arg):
     """Der stille Kontrollgang: Status, an/aus, Takt, Ruhezeit, jetzt pruefen."""
     import puls
@@ -1101,6 +1109,7 @@ EIGENE = {
     '/puls': (b_puls, '[jetzt|werte|liste|an|aus|alle|ruhe]  stiller Kontrollgang'),
     '/mcp': (b_mcp, '[test|hinzufuegen|weg|an|aus|vertrauen]  MCP-Server anbinden'),
     '/denken': (b_denken, '[an|aus]  Gedankengang ausfuehrlich mitlesen'),
+    '/charakter': (b_charakter, 'wer PIpix ist und wie er redet'),
     '/profil': (b_profil, '[weg]  was PIpix ueber dich weiss'),
     '/plugins': (b_plugins, '[name]  GitHub, Gmail, Drive, Tabellen an/aus'),
     '/kurier': (b_kurier, 'deine Zeitung: Link zur aktuellen Ausgabe'),

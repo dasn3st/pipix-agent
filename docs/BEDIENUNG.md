@@ -75,3 +75,7 @@ Zu wissen: Hermes arbeitet mit **seinen eigenen Werkzeugen auf seinem Rechner**,
 ## Was du im Terminal siehst
 
 Werkzeugschritte erscheinen als `⏺ Befehl …` mit eingerücktem Ergebnis, die Antwort läuft beim Entstehen mit und wird gesetzt (Tabellen, Listen, Code). Der Gedankengang läuft unten in der Statuszeile durch; `/denken an` zeigt ihn ausführlich. Esc bricht ab.
+
+## Charakter
+
+`~/.config/pipix/charakter.md` beschreibt, wer PIpix ist und wie er redet. `/charakter` zeigt sie; ändern mit einem Editor, gilt ab der nächsten Frage. Sie wird nie überschrieben.
