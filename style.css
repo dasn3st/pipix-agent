@@ -224,3 +224,4 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 @media (min-width:801px){
   .kopf,.spalte,.fuss,.bau-text,.tags,.cta{zoom:.8}
 }
+@media (min-width:801px){.schirm{width:min(100%,420px)}}
