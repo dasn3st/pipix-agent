@@ -3,7 +3,8 @@
 Ein Agent fuer alte Raspberry Pis: Telegram, Terminal, Display, Sprache. Er lernt aus seinen Aufgaben.
 
 ## Was du brauchst
-- Raspberry Pi (getestet: 3B+ mit Kali). Raspberry Pi OS und Armbian sollten gehen, sind aber noch ungetestet.
+- Raspberry Pi (getestet: 3B+ mit Kali 2026.3, 32 Bit). Raspberry Pi OS (Trixie, 32 Bit): Display- und Touch-Treiber laufen (Pi 2 B), die Desktop-Anzeige ist noch in Prüfung. Armbian ungetestet.
+- **Ein ordentliches Netzteil:** mindestens 2,5 A, kurzes dickes Kabel. Bei Unterspannung bricht das WLAN ab und der Pi drosselt. Prüfen mit `vcgencmd get_throttled` (soll `0x0` sein).
 - Internet, ein Benutzer mit `sudo`
 - Telegram-Bot-Token von @BotFather
 - Schluessel fuer ein Sprachmodell (Ollama Cloud; weitere Anbieter in `~/.config/pipix/anbieter.json`)

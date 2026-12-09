@@ -25,7 +25,21 @@ else
     XCONF=/etc/X11/xorg.conf.d; LDM=/etc/lightdm/lightdm.conf.d
 fi
 CONFIG=$BOOT/config.txt
-OVERLAY=${PIPIX_OVERLAY:-tft35a:rotate=0}   # rotate=0: hochkant 320x480. 90 = quer, dann Touch neu kalibrieren
+# Overlay: Kali bringt tft35a mit, Raspberry Pi OS nicht (dort heisst das gleiche Display "piscreen").
+# rotate=0: hochkant 320x480. 90 = quer, dann Touch neu kalibrieren. Von Hand setzen: PIPIX_OVERLAY=...
+if [ -n "$PIPIX_OVERLAY" ]; then OVERLAY=$PIPIX_OVERLAY
+elif [ -f "$BOOT/overlays/tft35a.dtbo" ]; then OVERLAY=tft35a:rotate=0
+else OVERLAY=piscreen,speed=16000000,rotate=0; fi
+OVERLAY_NAME=${OVERLAY%%[:,]*}
+
+# Welches /dev/fbN ist das SPI-Display? Nach dem Neustart steht es im Kernel (fb_ili9486).
+# Davor raten wir: Kali (tft35a) hat es als fb0, Raspberry Pi OS (piscreen, HDMI-fb belegt fb0) als fb1.
+fb_spi() {
+    for f in /sys/class/graphics/fb[0-9]*; do
+        [ -e "$f/name" ] && grep -qi ili9486 "$f/name" && { basename "$f"; return; }
+    done
+    case "$OVERLAY_NAME" in tft35a) echo fb0 ;; *) echo fb1 ;; esac
+}
 
 sudo_() { if [ -n "$WURZEL" ]; then "$@"; elif sudo -n true 2>/dev/null; then sudo -n "$@"; else sudo "$@"; fi; }
 ok()   { printf '  [ok]    %s\n' "$1"; }
@@ -36,14 +50,16 @@ FEHLER=0
 pruefen() {
     echo "== Display pruefen =="
     grep -qs '^dtparam=spi=on' "$CONFIG" && ok "SPI an (config.txt)" || fehlt "dtparam=spi=on fehlt in $CONFIG"
-    grep -qs "^dtoverlay=${OVERLAY%%:*}" "$CONFIG" && ok "Overlay ${OVERLAY%%:*} in config.txt" || fehlt "dtoverlay=$OVERLAY fehlt in $CONFIG"
+    grep -qs "^dtoverlay=$OVERLAY_NAME" "$CONFIG" && ok "Overlay $OVERLAY_NAME in config.txt" || fehlt "dtoverlay=$OVERLAY fehlt in $CONFIG"
     [ -n "$WURZEL" ] && return 0
     lsmod | grep -q fb_ili9486 && ok "Treiber fb_ili9486 geladen" || fehlt "Treiber fb_ili9486 nicht geladen (nach dem Neustart? dmesg | grep -i ili9486)"
-    [ -e /dev/fb0 ] && ok "/dev/fb0 da: $(cat /sys/class/graphics/fb0/name 2>/dev/null) $(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)" || fehlt "/dev/fb0 fehlt"
-    [ "$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)" = "320,480" ] && ok "hochkant 320x480" || fehlt "fb0 ist nicht 320,480 (Overlay-Drehung pruefen)"
+    FB=$(fb_spi)
+    [ -e "/dev/$FB" ] && ok "/dev/$FB da: $(cat /sys/class/graphics/$FB/name 2>/dev/null) $(cat /sys/class/graphics/$FB/virtual_size 2>/dev/null)" || fehlt "/dev/$FB fehlt"
+    [ "$(cat /sys/class/graphics/$FB/virtual_size 2>/dev/null)" = "320,480" ] && ok "hochkant 320x480" || fehlt "$FB ist nicht 320,480 (Overlay-Drehung pruefen)"
+    grep -qs "/dev/$FB" "$XCONF/99-pipix-fbdev.conf" && ok "X-Datei zeigt auf /dev/$FB" || fehlt "X-Datei zeigt nicht auf /dev/$FB (Skript nach dem Neustart noch einmal ausfuehren)"
     grep -q 'ADS7846' /proc/bus/input/devices && ok "Touch ADS7846 erkannt" || fehlt "Touch ADS7846 nicht erkannt (Kabel/SPI, dmesg | grep -i ads7846)"
     pgrep -x Xorg >/dev/null && ok "X laeuft" || fehlt "X laeuft nicht (systemctl status lightdm)"
-    grep -qs 'FBDEV(0): using /dev/fb0' /var/log/Xorg.0.log && ok "X nutzt fbdev auf /dev/fb0" || fehlt "X nutzt nicht fbdev (Xorg.0.log lesen)"
+    grep -qsE 'FBDEV\(0\): using /dev/fb' /var/log/Xorg.0.log /home/$BENUTZER/.local/share/xorg/Xorg.0.log && ok "X nutzt fbdev" || fehlt "X nutzt nicht fbdev (Xorg.0.log lesen)"
     DISPLAY=:0 xinput list-props 'ADS7846 Touchscreen' 2>/dev/null | grep -q 'Calibration Matrix' && ok "Touch-Matrix gesetzt" || fehlt "Touch-Matrix nicht lesbar (xinput noetig, X laeuft?)"
     [ -f "$XCONF/99-pipix-touch.conf" ] && ok "Kalibrierdatei vorhanden" || fehlt "keine Kalibrierung: python3 ~/pipix/kalibrieren.py (am Display)"
     return 0
@@ -77,17 +93,29 @@ zeile_setzen() {   # $1 = Muster, $2 = ganze Zeile; ersetzt oder haengt an
     fi
 }
 zeile_setzen '^dtparam=spi=' 'dtparam=spi=on'
-zeile_setzen "^dtoverlay=${OVERLAY%%:*}" "dtoverlay=$OVERLAY"
+zeile_setzen "^dtoverlay=$OVERLAY_NAME" "dtoverlay=$OVERLAY"
+# Raspberry Pi OS: der HDMI-KMS-Treiber belegt sonst das Framebuffer und das SPI-Display bleibt schwarz.
+if grep -qs '^dtoverlay=vc4-kms-v3d' "$CONFIG"; then
+    sudo_ sed -i.tmp 's|^dtoverlay=vc4-kms-v3d|#dtoverlay=vc4-kms-v3d|' "$CONFIG" && sudo_ rm -f "$CONFIG.tmp"
+    echo "  vc4-kms-v3d (HDMI) ausgeschaltet"
+fi
 echo "  SPI an, Overlay $OVERLAY"
 
 echo "== 3/5  X auf das SPI-Display, Touch-Grundstellung =="
 sudo_ mkdir -p "$XCONF"
-sudo_ cp -f "$HIER/vorlagen/99-pipix-fbdev.conf" "$XCONF/99-pipix-fbdev.conf"
+FB=$(fb_spi)
+sed "s|/dev/fb[0-9]*|/dev/$FB|" "$HIER/vorlagen/99-pipix-fbdev.conf" | sudo_ tee "$XCONF/99-pipix-fbdev.conf" >/dev/null
+echo "  X zeichnet auf /dev/$FB"
 if [ -f "$XCONF/99-pipix-touch.conf" ]; then
     echo "  Kalibrierung bleibt (schon vorhanden)"
 else
     sudo_ cp -f "$HIER/vorlagen/99-pipix-touch.conf" "$XCONF/99-pipix-touch.conf"
     echo "  Grundstellung geschrieben — danach kalibrieren (Schritt unten)"
+fi
+# Raspberry Pi OS startet standardmaessig Wayland. Das SPI-Display braucht X11 (fbdev).
+if [ -z "$WURZEL" ] && command -v raspi-config >/dev/null 2>&1; then
+    sudo_ raspi-config nonint do_wayland W1 >/dev/null 2>&1 && echo "  Desktop auf X11 gestellt"
+    sudo_ raspi-config nonint do_boot_behaviour B4 >/dev/null 2>&1 && echo "  Desktop-Autologin an"
 fi
 echo "== 4/5  Anmeldung ohne Tastatur =="
 sudo_ mkdir -p "$LDM"

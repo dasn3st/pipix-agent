@@ -85,7 +85,10 @@ Gebrauchte Teile gibt es für wenig Geld. Mehr in der [Geschichte](docs/STORY.md
 Alle Befehle: [Bedienung](docs/BEDIENUNG.md)
 
 ## SD-Karte flashen
-1. **Betriebssystem holen:** getestet ist Kali Linux für den Raspberry Pi (kali.org/get-kali, Bereich „ARM“). Raspberry Pi OS und Armbian sollten gehen, sind aber ungetestet.
+1. **Betriebssystem holen:** getestet ist Kali Linux für den Raspberry Pi (kali.org/get-kali, Bereich „ARM“, „Raspberry Pi 2, 3, 4 and 400 (32-bit)“, Version 2026.3). Raspberry Pi OS (32 Bit): Display- und Touch-Treiber laufen, die Desktop-Anzeige ist noch in Prüfung. Armbian ist ungetestet.
+   **Direkter Download (getestete Version):** [kali-linux-2026.3-raspberry-pi-armhf.img.xz](https://kali.download/arm-images/kali-2026.3/kali-linux-2026.3-raspberry-pi-armhf.img.xz)
+   Prüfsumme der `.img.xz`-Datei (SHA-256): `07142c515a9181666ecf64dab628bd72483cd3293fa111eec66782c0e8e97983`
+   Prüfen auf Mac/Linux: `shasum -a 256 kali-linux-2026.3-raspberry-pi-armhf.img.xz`. Das Image ist für Pi 2, 3, 4 und 400. Den Imager kannst du die `.img.xz` direkt schreiben lassen, ohne sie zu entpacken. Neuere Versionen findest du unter kali.org/get-kali. Das Image selbst liegt nicht in diesem Repo (zu groß), du bekommst es von Kali.
 2. **Flash-Programm:** der kostenlose „Raspberry Pi Imager“ (raspberrypi.com/software) für Mac, Windows und Linux.
 3. Karte einlegen, Imager starten, Pi-Modell und Betriebssystem wählen. Ein heruntergeladenes Image wählst du über „Eigenes Image“.
 4. **Die richtige Speicherkarte wählen.** Beim Schreiben wird alles auf ihr gelöscht.
@@ -93,7 +96,7 @@ Alle Befehle: [Bedienung](docs/BEDIENUNG.md)
 6. Schreiben lassen, Karte auswerfen, in den Pi stecken, Strom dran, beim ersten Start Geduld haben.
 7. Per SSH anmelden und PIpix installieren (siehe unten).
 
-Netzteil nicht sparen: Unterspannung lässt den Pi drosseln und kann die SD-Karte beschädigen.
+**Netzteil nicht sparen:** mindestens 2,5 A und ein kurzes, dickes Kabel. Unterspannung lässt den Pi drosseln, das WLAN ständig abbrechen und kann die SD-Karte beschädigen. Prüfen mit `vcgencmd get_throttled` (soll `0x0` sein).
 
 ## Einrichten
 Du brauchst: Raspberry Pi (getestet 3B+), microSD-Karte (am besten 16 GB oder mehr) mit Kartenleser, ordentliches Netzteil, ein 3,5-Zoll-SPI-Touchdisplay (optional), Internet,
@@ -117,8 +120,8 @@ Voraussetzungen im Detail: [Installation](INSTALLATION.md)
 
 ## Das Touchdisplay
 Der schwierigste Teil: 3,5-Zoll-SPI-Display (ILI9486, Touch ADS7846) hochkant, 320×480, mit Touch.
-Fünf Bausteine müssen zusammenpassen: SPI an, Overlay `tft35a:rotate=0`, X mit `fbdev` auf `/dev/fb0`,
-Touch-Kalibrierung, automatische Anmeldung. Ein Skript setzt alles und prüft es.
+Fünf Bausteine müssen zusammenpassen: SPI an, Overlay (`tft35a` auf Kali, `piscreen` auf Pi OS), X mit `fbdev` auf dem richtigen Framebuffer (`fb0` auf Kali, `fb1` auf Pi OS),
+Touch-Kalibrierung, automatische Anmeldung. Das Skript erkennt das System selbst. Ein Skript setzt alles und prüft es.
 Erklärung, Prüfliste und Fehlersuche: [Display einrichten](display/DISPLAY.md)
 
 ## Dokumentation
