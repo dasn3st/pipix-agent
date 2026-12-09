@@ -269,3 +269,7 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .blase::before{left:36px;bottom:-46px;border-left:6px solid transparent;border-right:34px solid transparent;border-top:46px solid #111}
 .blase::after{left:40px;bottom:-37px;border-left:4px solid transparent;border-right:26px solid transparent;border-top:36px solid #fff}
 @media (max-width:800px){.blase{font-size:1rem;margin-bottom:46px}}
+
+.blase p{filter:url(#rau);letter-spacing:.015em;text-shadow:.6px .4px 0 #111,-.4px .3px 0 #111}
+.blase{transform:rotate(-1.2deg) translateY(14px) scale(.85)}
+.blase.da{transform:rotate(-1.2deg)}
