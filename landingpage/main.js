@@ -305,3 +305,13 @@ if (fenster) {
   const io2 = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.4 });
   for (const id of ['dvideo', 'tvideo']) { const v = document.getElementById(id); if (v && !ruhig) io2.observe(v); }
 })();
+
+// Burger-Menue (Handy)
+{
+  const b = document.getElementById('burger'), nav = document.getElementById('menue');
+  const zu = () => { document.body.classList.remove('menue-offen'); b.setAttribute('aria-expanded', 'false'); };
+  b.addEventListener('click', () => { const an = document.body.classList.toggle('menue-offen'); b.setAttribute('aria-expanded', an); });
+  nav.addEventListener('click', e => { if (e.target.closest('a')) zu(); });
+  addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
+  addEventListener('resize', () => { if (innerWidth > 800) zu(); });
+}
