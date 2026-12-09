@@ -90,7 +90,7 @@ if (sec && canvas) {
       T.g.position.z = abstand;
       if (sichtbarT > 0.05) oben = Math.max(oben, T.hoch + T.explode * (1 - zu));
     }
-    const mitte = (oben + unten) / 2, hoehe = Math.max(150, (oben - unten) * 1.3);
+    const mitte = (oben + unten) / 2, hoehe = Math.max(150, (oben - unten) * (canvas.clientWidth > 800 ? 1.3 : 1.55));
     zustand.mitte += (mitte - zustand.mitte) * k; zustand.hoehe += (hoehe - zustand.hoehe) * k;
     const aspect = cam.aspect, fov = THREE.MathUtils.degToRad(cam.fov);
     const breit = canvas.clientWidth > 800;
@@ -102,7 +102,7 @@ if (sec && canvas) {
     rig.rotation.x = -Math.PI / 2 + mauss.zy * 0.08;
     const seite = breit ? dist * Math.tan(fov / 2) * aspect * 0.5 : 0;
     cam.position.set(0, zustand.mitte + dist * 0.12, dist);
-    cam.lookAt(-seite, zustand.mitte, 0);
+    cam.lookAt(-seite, zustand.mitte + (breit ? 0 : zustand.hoehe * 0.06), 0);
     renderer.render(scene, cam);
 
     const s = u < 0.55 ? 0 : u < 1.45 ? 1 : u < 2.35 ? 2 : 3;

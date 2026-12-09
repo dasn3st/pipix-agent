@@ -140,9 +140,9 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .schritte p{color:#d6cfe2;max-width:26em;text-shadow:0 0 18px #000}
 .zaehler{margin-top:1.4rem;color:var(--dim);font-size:.8rem;letter-spacing:.2em;font-variant-numeric:tabular-nums}
 @media (max-width:800px){
-  .bau-stage{grid-template-columns:1fr;grid-template-rows:56% 44%;align-items:start}
-  #bau-canvas{height:60%}
-  .bau-text{grid-row:2;align-self:start;padding-top:.5rem}
+  .bau-stage{grid-template-columns:1fr;grid-template-rows:54% 46%;align-items:start}
+  #bau-canvas{top:56px;height:54%}
+  .bau-text{grid-row:2;align-self:start;padding-top:2.2rem}
   .schritte{height:13rem}
   .schritte h2{font-size:1.6rem}
 }
