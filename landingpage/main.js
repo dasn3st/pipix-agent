@@ -126,11 +126,19 @@ function ende() { // Maskottchen haengt mittig ueber dem Terminalfenster, bewegt
   const r = k.getBoundingClientRect();
   return { x: .5, y: (r.top + r.height * .5) / H, d: Math.min(r.height * .66, W * .5) };
 }
+function heroHandy() { // Handy: Ist die Sprechblase da, rutscht das Maskottchen darunter, damit es ganz zu sehen ist
+  const d = Math.min(W * .44, H * .17), bl = document.getElementById('blase');
+  if (bl && bl.classList.contains('da')) {
+    const r = bl.getBoundingClientRect();
+    return { x: .5, y: (r.bottom + 36 + d / 2) / H, d };
+  }
+  return { x: .5, y: .19, d };
+}
 function slot(i) {
   if (schmal) {
     const hero = Math.min(W * 0.66, H * 0.27);
     return [
-      { x: .5, y: .19, d: Math.min(W * .44, H * .17) },
+      heroHandy(),
       { x: 1.0, y: .1, d: 2 },
       { x: 1.0, y: .1, d: 2 },
       { x: 1.0, y: .1, d: 2 },
