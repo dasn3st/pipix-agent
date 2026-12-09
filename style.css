@@ -326,3 +326,8 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 /* Augen: etwas spaeter starten und laenger sichtbar, damit man sie sicher sieht */
 .augen.blitz{animation:augen-blitz2 4.2s ease-out .35s 1 both!important}
 @keyframes augen-blitz2{0%{opacity:0;transform:translate(-50%,-50%) scale(1.1)}8%{opacity:1;transform:translate(-50%,-50%) scale(1)}14%{opacity:.35}20%{opacity:1}28%{opacity:.5}34%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.02)}}
+/* Augen: fest im Hintergrund (kein Skalieren/Wandern), nur Helligkeit blitzt; etwas weiter links */
+@keyframes augen-blitz2{0%{opacity:0}8%{opacity:1}14%{opacity:.35}20%{opacity:1}28%{opacity:.5}34%{opacity:1}70%{opacity:1}100%{opacity:0}}
+.augen{transform:translate(-50%,-50%)!important}
+.augen{left:47%!important}
+@media (max-width:800px){.augen{left:50%!important}}
