@@ -286,3 +286,8 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .blase b{color:#000}
 
 .blase .ag{font-weight:900;font-size:1.12em;-webkit-text-stroke:.6px #000;paint-order:stroke fill;letter-spacing:.01em}
+
+.kopf nav a.gh{display:inline-flex;align-items:center}
+.kopf nav a.gh::after{content:none}
+.kopf nav a.gh:hover,.kopf nav a.gh:focus-visible{color:#fff}
+@media (max-width:800px){.kopf nav a.gh{padding:.85rem 0}}
