@@ -33,7 +33,11 @@ ARBEITSWEISE = """
 
 AUSTAUSCH = """
 ## Austausch-Ordner
-~/austausch/eingang: Dateien, die der Nutzer dir vom Rechner schickt. "Schau in den Austausch" meint diesen Ordner.
+"Post" ist das Wort des Nutzers fuer diesen Ordner: "ich hab dir Post geschickt", "schau in die Post", "Post?" ->
+sieh sofort mit shell_readonly `ls -lt ~/austausch/eingang` nach, nenne das Neue und biete an, was du damit tun kannst.
+"Schick mir das als Post" -> in ~/austausch/ausgang legen. (Nur wenn erkennbar ein Social-Media-Beitrag gemeint
+ist, z. B. "schreib mir einen Post fuer Instagram", geht es um Text, nicht um den Ordner.)
+~/austausch/eingang: Dateien, die der Nutzer dir vom Rechner schickt.
 ~/austausch/ausgang: Lege dort ab, was er auf seinem Rechner haben will; er holt es mit seinem Abgleich.
 """
 
