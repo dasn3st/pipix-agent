@@ -310,19 +310,8 @@ if (fenster) {
   else new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); fenster.classList.add('offen'); setTimeout(schreibe, 900); } }, { threshold: 0.6 }).observe(fenster.parentElement.querySelector('.lead') || fenster);
 }
 
-/* ---------- Display: echtes Video, sobald im HTML data-video gesetzt ist (z. B. assets/display.mp4) ---------- */
+/* Display- und Terminal-Video: spielen nur im Bild, bei wenig Bewegung nur das Standbild */
 (() => {
-  const fig = document.getElementById('schirm'); const datei = fig?.dataset.video; if (!datei) return;
-  const v = document.createElement('video');
-  v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'metadata'; v.poster = 'assets/display.png';
-  v.setAttribute('aria-label', 'Das Display von PIpix in Bewegung'); v.src = datei;
-  fig.replaceChildren(v);
-  if (ruhig) return;
-  new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? v.play().catch(() => {}) : v.pause()), { threshold: 0.3 }).observe(v);
-})();
-
-/* Terminal-Video: spielt nur im Bild, bei wenig Bewegung nur das Standbild */
-(() => {
-  const v = document.getElementById('tvideo'); if (!v || ruhig) return;
-  new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.4 }).observe(v);
+  const io2 = new IntersectionObserver(es => es.forEach(e => { const v = e.target; if (e.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.4 });
+  for (const id of ['dvideo', 'tvideo']) { const v = document.getElementById(id); if (v && !ruhig) io2.observe(v); }
 })();
