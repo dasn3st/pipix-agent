@@ -181,6 +181,32 @@
           <li><b>Karte in den Pi, Strom dran.</b> Beim ersten Start etwas Geduld geben. Dann meldest du dich per SSH an.</li>
           <li><b>PIpix installieren.</b> Gib deinem Agenten den Satz vom Seitenanfang oder starte auf dem Pi <code>sh install.sh</code>. Am Ende erscheint eine Adresse, über die du Telegram-Token und Schlüssel einträgst.</li>
         </ol>
+        <h3 class="wichtig">Der wichtigste Teil: das Display.</h3>
+        <p class="di-intro">Hier scheitern die meisten. Den Pi aufzusetzen geht schnell, aber ein kleines SPI-Display hochkant, scharf und mit funktionierendem Touch braucht fünf Dinge, die zusammenpassen.</p>
+        <p class="di-hw"><b>Das Display:</b> 3,5 Zoll, SPI (kein HDMI), 320 × 480 Pixel hochkant. Bildchip ILI9486, Touchchip ADS7846 (widerstandsfähig: mit Finger oder Stift drücken, nicht wischen). Es läuft mit dem Overlay <code>tft35a</code>. Andere 3,5-Zoll-Nachbauten brauchen unter Umständen ein anderes Overlay.</p>
+        <ol class="bausteine">
+          <li><b>SPI einschalten.</b> In der <code>config.txt</code> die Zeile <code>dtparam=spi=on</code>.</li>
+          <li><b>Treiber für Bild und Touch laden.</b> In der <code>config.txt</code> die Zeile <code>dtoverlay=tft35a:rotate=0</code>. <code>rotate=0</code> ist hochkant, so zeichnet PIpix das Display.</li>
+          <li><b>X aufs SPI-Display zeichnen lassen.</b> Treiber <code>fbdev</code> auf <code>/dev/fb0</code>, denn der HDMI-Treiber kennt das Display nicht.</li>
+          <li><b>Touch anpassen.</b> Eine <code>CalibrationMatrix</code> in der X-Konfiguration. Sie kommt aus der Kalibrierung.</li>
+          <li><b>Ohne Tastatur anmelden.</b> Automatische Anmeldung am Desktop, damit der Pi beim Strom-an direkt die Anzeige zeigt.</li>
+        </ol>
+        <p class="di-skript">Alle fünf setzt ein Skript für dich, du musst sie nicht von Hand eintragen:</p>
+        <pre class="cmd"><code>sh display/display-einrichten.sh    # setzt 1 bis 5, sichert die config.txt
+sudo reboot
+sh display/display-einrichten.sh --pruefen
+python3 ~/pipix/kalibrieren.py      # am Display: vier rote Kreuze antippen</code></pre>
+        <p class="di-nach">Das Skript lässt sich beliebig oft wiederholen, eine vorhandene Kalibrierung bleibt. Bei der Kalibrierung tippst du genau auf die Mitte der vier Kreuze und dann auf OK. Mit <code>--pruefen</code> siehst du gesammelt, ob Bildtreiber, Touch, X und die Anzeige laufen.</p>
+        <h4>Wenn etwas nicht geht</h4>
+        <ul class="braucht probleme">
+          <li><b>Weißer Bildschirm.</b> Prüfe mit <code>dmesg | grep -iE "ili9486|ads7846"</code>. Kein Treffer: <code>config.txt</code> prüfen und neu starten. Treffer mit Fehler: Kabel und Aufsteckleiste prüfen.</li>
+          <li><b>Bild liegend oder gespiegelt.</b> <code>rotate=</code> ändern (0, 90, 180, 270), neu starten, den Touch neu kalibrieren.</li>
+          <li><b>Touch trifft daneben.</b> Nochmal <code>kalibrieren.py</code> und genauer auf die Kreuzmitte drücken.</li>
+          <li><b>Touch ganz tot.</b> Wenn <code>grep ADS7846 /proc/bus/input/devices</code> nichts findet, stimmt die SPI-Verbindung nicht.</li>
+          <li><b>X zeigt ein HDMI-Bild.</b> Eine Datei mit <code>PrimaryGPU</code> in <code>/etc/X11/xorg.conf.d/</code> beiseitelegen.</li>
+          <li><b>Nach dem Neustart kein Desktop.</b> <code>systemctl status lightdm</code> ansehen.</li>
+        </ul>
+        <p class="ehrlich">Ehrlich gesagt: Das Skript ist im Probelauf geprüft und mit dem laufenden Referenz-Pi verglichen, aber noch nicht auf einer frischen SD-Karte. Das ist der eigentliche Test.</p>
       </div>
       <div class="kasten daten">
         <h3>Deine Daten bleiben bei dir.</h3>
