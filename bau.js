@@ -100,13 +100,13 @@ if (sec && canvas) {
     const gier = 0.55 + p * Math.PI * 2 + (ruhig ? 0 : Math.sin(t * 0.35) * 0.18) + mauss.zx * 0.35;
     rig.rotation.z = gier; // um die Hochachse (Modell-Z)
     rig.rotation.x = -Math.PI / 2 + mauss.zy * 0.08;
-    const seite = breit ? dist * Math.tan(fov / 2) * aspect * 0.34 : 0;
+    const seite = breit ? dist * Math.tan(fov / 2) * aspect * 0.5 : 0;
     cam.position.set(0, zustand.mitte + dist * 0.12, dist);
     cam.lookAt(-seite, zustand.mitte, 0);
     renderer.render(scene, cam);
 
     const s = u < 0.55 ? 0 : u < 1.45 ? 1 : u < 2.35 ? 2 : 3;
-    if (s !== letzterSchritt) { letzterSchritt = s; schritte.forEach((li, i) => li.classList.toggle('an', i === s)); if (zaehler) zaehler.textContent = `0${s + 1} / 04`; }
+    if (s !== letzterSchritt) { letzterSchritt = s; schritte.forEach((li, i) => li.classList.toggle('an', i === s)); sec.querySelector('.bau-stage').classList.toggle('zeig', s === 3); if (zaehler) zaehler.textContent = `0${s + 1} / 04`; }
     if (!ruhig) frage();
   }
   function frage() { if (!an && sichtbar && !document.hidden) { an = true; requestAnimationFrame(zeichne); } }

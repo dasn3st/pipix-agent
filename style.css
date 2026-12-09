@@ -23,8 +23,9 @@ a:focus-visible{outline:2px solid var(--rosa);outline-offset:4px;border-radius:4
 .rechts{justify-content:flex-end}
 .rechts .spalte,.links .spalte{width:min(100%,520px)}
 .mitte{justify-content:center;text-align:center}
-.mitte{padding-bottom:90px}
-.mitte .spalte{width:min(100%,720px);margin-top:44vh}
+.mitte{padding-top:90px;padding-bottom:50px}
+.mitte .spalte{width:min(100%,640px);margin-top:0}
+#kopfplatz{height:min(28vh,250px)}
 
 .klein{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--violett);margin-bottom:1.4rem}
 h1{font-size:clamp(3.6rem,11vw,9.5rem);line-height:.92;letter-spacing:-.045em;font-weight:800;
@@ -111,7 +112,7 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .zeile button.ok{color:#7be07b}
 
 /* Aufziehendes Terminal */
-.fenster{margin:2.4rem auto 0;width:min(100%,720px);text-align:left;display:grid;grid-template-rows:0fr;opacity:.0;transition:grid-template-rows 1s cubic-bezier(.2,.7,.2,1),opacity .5s ease;border-radius:14px}
+.fenster{margin:0 auto;width:min(100%,640px);text-align:left;display:grid;grid-template-rows:0fr;opacity:.0;transition:grid-template-rows 1s cubic-bezier(.2,.7,.2,1),opacity .5s ease;border-radius:14px}
 .fenster.offen{grid-template-rows:1fr;opacity:1}
 .fenster-in{overflow:hidden;min-height:0;border:1px solid var(--linie);border-radius:14px;background:#0b0b0b;box-shadow:0 30px 90px -30px rgba(150,110,255,.35)}
 .leiste{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--linie);color:var(--dim);font-size:.75rem}
@@ -149,3 +150,20 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 @media (max-width:800px){.schirm{margin-left:auto;margin-right:auto}}
 
 @media (max-width:800px){.bau{height:210vh}}
+
+@media (max-width:800px){#kopfplatz{height:min(32vh,260px)}}
+
+.schritte li.an{pointer-events:auto}
+.cta{position:absolute;left:50%;bottom:7vh;z-index:3;display:inline-flex;align-items:center;gap:.8em;padding:1.05em 1.8em;border-radius:99px;color:#fff;text-decoration:none;font-size:1.05rem;font-weight:700;letter-spacing:.01em;white-space:nowrap;
+  background:linear-gradient(110deg,#7c4dff,#b08cff 45%,#7c4dff);background-size:220% 100%;border:1px solid rgba(255,255,255,.55);
+  box-shadow:0 0 0 1px rgba(176,140,255,.5),0 0 28px 4px rgba(150,100,255,.75),0 0 90px 18px rgba(130,80,255,.45);
+  opacity:0;transform:translate(-50%,24px) scale(.94);pointer-events:none;transition:opacity .7s ease,transform .7s cubic-bezier(.2,.7,.2,1);animation:cta-puls 2.4s ease-in-out infinite,cta-glanz 3.5s linear infinite}
+.bau-stage.zeig .cta{opacity:1;transform:translate(-50%,0) scale(1);pointer-events:auto}
+.cta i{font-style:normal;font-size:1.2em;transition:transform .25s}
+.cta:hover,.cta:focus-visible{outline:none;box-shadow:0 0 0 2px #fff,0 0 40px 8px rgba(170,120,255,.95),0 0 120px 28px rgba(140,90,255,.6)}
+.cta:hover i{transform:translate(3px,-3px)}
+@keyframes cta-puls{50%{box-shadow:0 0 0 1px rgba(176,140,255,.6),0 0 40px 8px rgba(160,110,255,.95),0 0 120px 26px rgba(130,80,255,.6)}}
+@keyframes cta-glanz{to{background-position:-220% 0}}
+@media (prefers-reduced-motion:reduce){.cta{animation:none;transition:none}}
+.schritte li:last-child{height:auto}
+@media (max-width:800px){.cta{font-size:.92rem;padding:.95em 1.4em;bottom:5vh}.schritte{height:13rem}}

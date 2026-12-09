@@ -121,6 +121,11 @@ function groesse() {
   anfrage();
 }
 /* Slot: x,y in Bildschirmanteilen, d = Durchmesser als Anteil von min(W,H) bzw. Pixel */
+function ende() { // Maskottchen haengt mittig ueber dem Terminalfenster, bewegt sich mit der Seite
+  const k = document.getElementById('kopfplatz'); if (!k) return { x: .5, y: .3, d: 200 };
+  const r = k.getBoundingClientRect();
+  return { x: .5, y: (r.top + r.height / 2) / H, d: Math.min(r.height * 1.05, W * .6) };
+}
 function slot(i) {
   if (schmal) {
     const hero = Math.min(W * 0.66, H * 0.27);
@@ -129,8 +134,7 @@ function slot(i) {
       { x: 1.0, y: .1, d: 2 },
       { x: 1.0, y: .1, d: 2 },
       { x: 1.0, y: .1, d: 2 },
-      { x: 1.0, y: .1, d: 2 },
-      { x: .5, y: .3, d: Math.min(W * .58, H * .3) },
+      ende(),
     ][i];
   }
   const g = Math.min(W * .42, H * .76);
@@ -138,9 +142,8 @@ function slot(i) {
     { x: .72, y: .52, d: g },
     { x: .24, y: .5, d: g * .82 },
     { x: .76, y: .5, d: g * .7 },
-    { x: .5, y: .5, d: 2 },
     { x: .77, y: .54, d: g * .74 },
-    { x: .5, y: .24, d: g * .6 },
+    ende(),
   ][i];
 }
 /* Posen: Drehung (y,x,z), Streckung (x,y) */
@@ -148,7 +151,6 @@ const POSEN = [
   { ry: -0.42, rx: 0.06, rz: 0.0, sx: 1, sy: 1 },        // Hero: schaut zum Text
   { ry: 0.55, rx: -0.12, rz: -0.07, sx: 1, sy: 1 },      // Faehigkeiten: dreht sich zur Liste
   { ry: -0.6, rx: -0.05, rz: 0.05, sx: 1, sy: 1 },       // Display: schaut aufs Display
-  { ry: 0, rx: 0, rz: 0, sx: 1, sy: 1 },                 // Aufbau: Maskottchen weg
   { ry: -0.5, rx: 0.2, rz: 0.1, sx: 1.06, sy: 0.9 },     // Wenig: duckt sich, leicht
   { ry: 0.0, rx: -0.05, rz: 0.0, sx: 1, sy: 1 },         // Ende: frontal
 ];
@@ -224,7 +226,16 @@ function bild(jetzt) {
   const schwank = ruhig ? 0 : Math.sin(t * 0.5) * 0.07;
   maus.zx += (maus.x - maus.zx) * km; maus.zy += (maus.y - maus.zy) * km;
 
-  pos.scale.setScalar(sc);
+  // Vor und nach dem Aufbau (deckende Buehne) weich ein- und ausblenden statt hart abgeschnitten zu werden
+  const bau = document.getElementById('aufbau');
+  let weich = 1;
+  if (bau) {
+    const r = bau.getBoundingClientRect();
+    const f = r.top > 0 ? (r.top - 0.15 * H) / (0.7 * H) : (0.8 * H - r.bottom) / (0.6 * H);
+    weich = sanft(Math.min(1, Math.max(0, f)));
+  }
+  pos.visible = weich > 0.003;
+  pos.scale.setScalar(Math.max(sc * (0.25 + 0.75 * weich), 0.0001));
   pose.position.y = schweb;
   pose.rotation.set(ist.rx + maus.zy * 0.2, ist.ry + schwank + maus.zx * 0.32 + ist.wirbel, ist.rz - maus.zx * 0.04, 'YXZ');
   pose.scale.set(ist.sx * (1 + atem), ist.sy * (1 - atem * 1.4), ist.sx * (1 + atem));
@@ -238,7 +249,7 @@ function bild(jetzt) {
   }
 
   glow.position.y = schweb * .5;
-  glow.material.opacity = Math.min(1, ist.s / (Math.min(W, H) * 0.3)) * 0.26 + (ruhig ? 0 : Math.sin(t * 1.1) * 0.06);
+  glow.material.opacity = weich * (Math.min(1, ist.s / (Math.min(W, H) * 0.3)) * 0.26 + (ruhig ? 0 : Math.sin(t * 1.1) * 0.06));
   glow.scale.setScalar(Math.max(3.2, sc * breite * 2.7));
 
   // Partikel
