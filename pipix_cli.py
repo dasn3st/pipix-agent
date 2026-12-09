@@ -191,7 +191,21 @@ def ist_rueckfrage(text, seit):
 def warte(datei, gesendet, still=False):
     """Bis der Bot die Inbox-Datei komplett abgearbeitet hat. Zeigt Fortschritt und Antworten.
 
-    Rueckgabe: True = fertig, False = abgebrochen (Ctrl+C)."""
+    Rueckgabe: True = fertig, False = abgebrochen (Esc oder Ctrl+C)."""
+    try:
+        with eingabe.Waechter(EDITOR) as taste:
+            return _warte(datei, gesendet, still, taste)
+    except KeyboardInterrupt:
+        pass
+    zeile_leeren()
+    eingabe.vorrat_leeren()
+    EDITOR.neu('')
+    EDITOR.einfuegungen = {}
+    abbrechen(datei)
+    return False
+
+
+def _warte(datei, gesendet, still, taste):
     start = time.time()
     letzte_ts = gesendet
     letzter_state = gesendet
@@ -199,60 +213,50 @@ def warte(datei, gesendet, still=False):
     rad = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
     i = 0
     while True:
-        try:
-            # 1) Fortschritt
-            if not still:
-                for e in aktivitaet_seit(letzte_ts):
-                    letzte_ts = max(letzte_ts, float(e.get('ts', 0)))
-                    zeile_leeren()
-                    zeige_aktivitaet(e)
-            # 2) Antworten (jede sende() des Bots landet in state.json)
-            st = lies_json(STATE, {}) or {}
-            ts = float(st.get('ts', 0))
-            if ts > letzter_state:
-                letzter_state = ts
-                text = str(st.get('text') or '').strip()
-                if not st.get('busy') and text and text not in gezeigt and not ist_rueckfrage(text, gesendet):
-                    gezeigt.add(text)
-                    zeile_leeren()
-                    zeige_antwort(text)
-            # 3) Fertig?
-            f = lies_json(FERTIG, {}) or {}
-            if f.get('datei') == datei:
+        # 1) Fortschritt
+        if not still:
+            for e in aktivitaet_seit(letzte_ts):
+                letzte_ts = max(letzte_ts, float(e.get('ts', 0)))
                 zeile_leeren()
-                # letzte Antwort kann im selben Takt gekommen sein
-                st = lies_json(STATE, {}) or {}
-                text = str(st.get('text') or '').strip()
-                if (float(st.get('ts', 0)) > gesendet and text and text not in gezeigt
-                        and not st.get('busy') and not ist_rueckfrage(text, gesendet)):
-                    zeige_antwort(text)
-                return True
-            # 4) Statuszeile (und unten die Leiste, alle 2 s)
-            LEISTE.zeichnen(alle_sek=2.0)
-            if sys.stdout.isatty():
-                dauer = time.time() - start
-                liegt = os.path.exists(os.path.join(INBOX, datei))
-                if liegt and st.get('busy') and dauer > 2:
-                    status = 'wartet — PIpix arbeitet noch an: %s' % str(st.get('text') or '')[:50]
-                elif liegt:
-                    status = 'wird gleich abgeholt'
-                else:
-                    status = 'arbeitet'
+                zeige_aktivitaet(e)
+        # 2) Antworten (jede sende() des Bots landet in state.json)
+        st = lies_json(STATE, {}) or {}
+        ts = float(st.get('ts', 0))
+        if ts > letzter_state:
+            letzter_state = ts
+            text = str(st.get('text') or '').strip()
+            if not st.get('busy') and text and text not in gezeigt and not ist_rueckfrage(text, gesendet):
+                gezeigt.add(text)
                 zeile_leeren()
-                sys.stdout.write(dunkel('%s %s · %ds · Ctrl+C = abbrechen' % (rad[i % len(rad)], status, dauer)))
-                sys.stdout.flush()
-                i += 1
-            time.sleep(0.3)
-        except KeyboardInterrupt:
+                zeige_antwort(text)
+        # 3) Fertig?
+        f = lies_json(FERTIG, {}) or {}
+        if f.get('datei') == datei:
             zeile_leeren()
-            try:
-                ja = input(gelb('\nAuftrag abbrechen? [j/N] ')).strip().lower() in ('j', 'ja', 'y')
-            except (EOFError, KeyboardInterrupt):
-                ja = True
-            if ja:
-                abbrechen(datei)
-                return False
-            print(dunkel('weiter …'))
+            # letzte Antwort kann im selben Takt gekommen sein
+            st = lies_json(STATE, {}) or {}
+            text = str(st.get('text') or '').strip()
+            if (float(st.get('ts', 0)) > gesendet and text and text not in gezeigt
+                    and not st.get('busy') and not ist_rueckfrage(text, gesendet)):
+                zeige_antwort(text)
+            return True
+        # 4) Statuszeile (und unten die Leiste, alle 2 s)
+        LEISTE.zeichnen(alle_sek=2.0)
+        if sys.stdout.isatty():
+            dauer = time.time() - start
+            liegt = os.path.exists(os.path.join(INBOX, datei))
+            if liegt and st.get('busy') and dauer > 2:
+                status = 'wartet — PIpix arbeitet noch an: %s' % str(st.get('text') or '')[:50]
+            elif liegt:
+                status = 'wird gleich abgeholt'
+            else:
+                status = 'arbeitet'
+            zeile_leeren()
+            sys.stdout.write(dunkel('%s %s · %ds · Esc = abbrechen' % (rad[i % len(rad)], status, dauer)))
+            sys.stdout.flush()
+            i += 1
+        if taste.warten(0.3):
+            raise KeyboardInterrupt
 
 
 def abbrechen(datei=None):
@@ -265,7 +269,13 @@ def abbrechen(datei=None):
             return
         except FileNotFoundError:
             pass
-    print(gelb('STOPP gesendet — PIpix bricht nach dem laufenden Schritt ab.'))
+    try:                                   # auch alles, was aus diesem Terminal noch wartet
+        for n in os.listdir(INBOX):
+            if n.endswith('-cli.txt'):
+                os.unlink(os.path.join(INBOX, n))
+    except OSError:
+        pass
+    print(gelb('Abgebrochen.'))
 
 
 def bestaetigung_pruefen(seit, modus='normal'):
@@ -289,6 +299,7 @@ def bestaetigung_pruefen(seit, modus='normal'):
     else:
         print(gelb('PIpix moechte ausfuehren:'))
     print('  ' + fett(dollar + befehl))
+    eingabe.vorrat_leeren()      # vorher Getipptes darf nie als "ja" zaehlen
     try:
         ja = input(gelb('Ausfuehren? [j/N] ')).strip().lower() in ('j', 'ja', 'y', 'yes')
     except (EOFError, KeyboardInterrupt):
@@ -314,6 +325,7 @@ def planen(text, still=False):
     while True:
         if not ausfuehren(anfrage, 'plan', still):
             return
+        eingabe.vorrat_leeren()
         try:
             wahl = input(cyan('Plan umsetzen? [j]a · [a]uto (ohne Rueckfragen) · [n]ein · '
                               'oder Aenderung eintippen: ')).strip()
@@ -1017,7 +1029,7 @@ def b_hilfe(_arg=''):
     for k, h in BOT_BEFEHLE.items():
         print('  %-14s %s' % (cyan(k), h))
     print(dunkel('\n  Shift+Tab = Modus wechseln (normal → auto → plan) · ↑↓ = Menue bzw. Verlauf · '
-                 'Tab = ergaenzen\n  Ctrl+C im Auftrag = abbrechen · /quit = beenden'))
+                 'Tab = ergaenzen\n  Esc oder Ctrl+C im Auftrag = abbrechen · /quit = beenden'))
 
 
 EIGENE['/hilfe'] = (b_hilfe, 'diese Hilfe')
@@ -1187,7 +1199,7 @@ class Dock:
         status = ' ' + l + ' ' * max(2, b - 2 - sicht(l) - sicht(r)) + r
         regel = '\033[38;5;238m' + '─' * b + '\033[0m'
         if self.arbeitet:
-            eingabe = _grau('❯ PIpix arbeitet …  Ctrl+C bricht ab')
+            eingabe = _grau('❯ PIpix arbeitet …  Esc bricht ab')
         else:
             eingabe = _grau('❯')
         return regel, eingabe, status
@@ -1931,7 +1943,26 @@ def prompt_text():
     return '\n\001\033[35m\002pipix\001\033[0m\002%s%s\001\033[0m\002 › ' % (farbe, zusatz)
 
 
+def _stand():
+    hier = os.path.dirname(os.path.realpath(__file__))
+    return max(os.path.getmtime(os.path.join(hier, n)) for n in ('pipix_cli.py', 'eingabe.py'))
+
+
+GESTARTET = [0.0, False]
+
+
+def veraltet_melden():
+    """Einmal Bescheid sagen, wenn PIpix nach dem Start dieses Fensters erneuert wurde."""
+    try:
+        if GESTARTET[0] and not GESTARTET[1] and _stand() > GESTARTET[0]:
+            GESTARTET[1] = True
+            print(gelb('↻ PIpix wurde erneuert. Bitte /quit und neu starten, dieses Fenster ist noch alt.'))
+    except OSError:
+        pass
+
+
 def main():
+    GESTARTET[0] = time.time()
     args = sys.argv[1:]
     if args and args[0] in ('-h', '--hilfe', '--help'):
         print(__doc__)
@@ -1954,6 +1985,7 @@ def main():
     ctrl_c = 0
     while True:
         try:
+            veraltet_melden()
             LEISTE.vor_eingabe()
             if LEISTE.an:
                 zeile = EDITOR.lesen(LEISTE.eingabe_malen).strip()

@@ -2554,6 +2554,12 @@ class Bot:
                     response.get('eval_count') or nutzung.get('completion_tokens') or 0)
             except Exception:
                 pass
+            # Waehrend des Modellaufrufs abgebrochen? Dann nichts mehr zeigen oder ausfuehren
+            if abbruch_gewuenscht(getattr(self, 'aufgabe_start', 0.0)):
+                self.abgebrochen = True
+                log_aktivitaet('think', 'Abgebrochen')
+                self.sende('Abgebrochen.')
+                return False
             msg = response.get('message', {})
             messages.append(msg)
             tool_calls = msg.get('tool_calls')
@@ -2562,6 +2568,10 @@ class Bot:
             # Wenn Modell nur Text sendet, ist das auch OK (finale Antwort).
             if tool_calls:
                 for tc in tool_calls:
+                    if abbruch_gewuenscht(getattr(self, 'aufgabe_start', 0.0)):
+                        self.abgebrochen = True
+                        self.sende('Abgebrochen.')
+                        return False
                     fn = tc.get('function', {})
                     name = fn.get('name', '')
                     # WICHTIG: ollama.com liefert "arguments" als DICT, andere APIs als String.

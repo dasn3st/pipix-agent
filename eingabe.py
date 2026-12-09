@@ -15,6 +15,7 @@ import os
 import re
 import select
 import sys
+import time
 
 PROMPT = '\033[1m❯\033[0m '
 FOLGEN = {
@@ -61,6 +62,71 @@ def zerlege(text):
 
 EINFUEGEN_AN, EINFUEGEN_AUS = '\x1b[?2004h', '\x1b[?2004l'
 ANFANG, ENDE = '\x1b[200~', '\x1b[201~'
+
+
+def vorrat_leeren():
+    """Alles verwerfen, was schon im Eingabepuffer liegt (nie als Antwort oder Auftrag werten)."""
+    try:
+        import termios
+        termios.tcflush(sys.stdin.fileno(), termios.TCIFLUSH)
+    except Exception:
+        pass
+
+
+class Waechter:
+    """Tastatur waehrend PIpix arbeitet: Esc bricht ab, Getipptes wartet in der Eingabezeile.
+    Nichts davon wird abgeschickt, solange nicht am Prompt Enter gedrueckt wird."""
+
+    def __init__(self, editor):
+        self.editor, self.fd, self.alt = editor, None, None
+
+    def __enter__(self):
+        try:
+            import termios
+            import tty
+            if sys.stdin.isatty():
+                self.fd = sys.stdin.fileno()
+                self.alt = termios.tcgetattr(self.fd)
+                tty.setcbreak(self.fd, termios.TCSADRAIN)
+                sys.stdout.write(EINFUEGEN_AN)
+                self.entschluesseln = codecs.getincrementaldecoder('utf-8')('replace')
+                self.offen = None
+        except Exception:
+            self.fd = None
+        return self
+
+    def __exit__(self, *_):
+        if self.fd is not None:
+            import termios
+            sys.stdout.write(EINFUEGEN_AUS)
+            termios.tcsetattr(self.fd, termios.TCSADRAIN, self.alt)
+        return False
+
+    def warten(self, sekunden):
+        """So lange warten; True = Esc gedrueckt."""
+        if self.fd is None:
+            time.sleep(sekunden)
+            return False
+        if not select.select([self.fd], [], [], sekunden)[0]:
+            return False
+        stueck = ''
+        while select.select([self.fd], [], [], 0.05)[0]:
+            roh = os.read(self.fd, 4096)
+            if not roh:
+                break
+            stueck += self.entschluesseln.decode(roh)
+        if stueck == '\x1b' and self.offen is None:
+            return True
+        e = self.editor
+        vorher, e.vorrat = e.vorrat, []
+        _rest, self.offen = e._aufteilen(stueck, self.offen)
+        for name, wert in e.vorrat:
+            if name == 'einfuegen':
+                e.einfuegen(wert)
+            elif name in ('zeichen', 'rueck', 'links', 'rechts', 'pos1', 'ende', 'leeren', 'wortweg'):
+                e.taste(name, wert)
+        e.vorrat = vorher
+        return False
 
 
 class Editor:
