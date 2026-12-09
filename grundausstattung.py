@@ -31,6 +31,12 @@ ARBEITSWEISE = """
 - Ein Skill ist KURZ: ein Satz wann, hoechstens sechs Schritte, die echten Fallen, woran man Erfolg erkennt.
 """
 
+AUSTAUSCH = """
+## Austausch-Ordner
+~/austausch/eingang: Dateien, die der Nutzer dir vom Rechner schickt. "Schau in den Austausch" meint diesen Ordner.
+~/austausch/ausgang: Lege dort ab, was er auf seinem Rechner haben will; er holt es mit seinem Abgleich.
+"""
+
 START_SKILLS = {
     'fehler-systematisch-loesen': (
         'Nutze das, wenn etwas kaputt ist, nicht startet, haengt oder sich falsch verhaelt.',
@@ -130,4 +136,6 @@ def system_zusatz():
         einrichten()
     except Exception:
         pass
+    if os.path.isdir(os.path.expanduser('~/austausch')):
+        return ARBEITSWEISE + AUSTAUSCH
     return ARBEITSWEISE
