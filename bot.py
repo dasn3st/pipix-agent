@@ -509,7 +509,9 @@ TOOLS_SCHEMA = [
         'function': {
             'name': 'recherche_parallel',
             'description': 'Laesst bis zu zwei Subagenten gleichzeitig je eine Teilrecherche machen '
-                           '(Web, Wikipedia, GitHub) und liefert belegte Zusammenfassungen zurueck. '
+                           '(Web, Wikipedia, GitHub, YouTube-TRANSKRIPTE) und liefert belegte Zusammenfassungen. '
+                           'Die Subagenten koennen KEINE Dateien auf dem Pi lesen: schreib die Adresse ins Thema, '
+                           'bei Videos ein Thema je Video mit der vollen YouTube-Adresse. '
                            'Nutze das bei Aufgaben mit mehreren unabhaengigen Teilthemen — z.B. '
                            '"vergleiche A und B" oder "was gibt es zu X und zu Y". Spart etwa die '
                            'Haelfte der Zeit. Nur wenn Subagenten eingeschaltet sind.',

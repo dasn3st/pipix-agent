@@ -30,6 +30,7 @@ FRIST = float(os.environ.get('PIPIX_SUBAGENT_FRIST', '300'))
 MAX_SEITEN = 3            # so viele Seiten muessen WIRKLICH Text liefern (Fehlschlaege zaehlen nicht)
 MAX_ZEICHEN_SEITE = 3000  # je Seite: die passendsten Absaetze, nicht der Seitenanfang
 MAX_MATERIAL = 16000
+MAX_ZEICHEN_VIDEO = 14000
 
 
 # --------------------------------------------------------------------------
@@ -249,6 +250,33 @@ def recherchiere(thema, frist=FRIST):
                     and not re.search(r'\.(css|js|png|jpe?g|svg|ico|webp|woff2?|json)$', t.path)):
                 aus.append(ziel)
         return aus[:25]
+
+    def video(url):
+        """YouTube: Transkript statt (leerer) Webseite."""
+        import youtube
+        text = youtube.transkript_text(url, MAX_ZEICHEN_VIDEO)
+        quellen.append(url)
+        stuecke.append('[%d] %s (Video-Transkript, vom Auftrag vorgegeben)\n%s' % (len(quellen), url, text))
+
+    videos = [u for u in re.findall(r'https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/[^\s"\'<>)\]]+', thema or '')]
+    videos = list(dict.fromkeys(u.rstrip('.,;') for u in videos))[:2]
+    for u in videos:
+        if not zeit_ok():
+            break
+        _fortschritt(thema, 1, 'Holt das Transkript')
+        try:
+            video(u)
+            schritte.append('transkript: %s' % u[:60])
+        except Exception as e:
+            schritte.append('transkript fehlgeschlagen: %s' % str(e)[:80])
+    if videos:
+        direkt = [u for u in direkt if not re.search(r'youtube\.com|youtu\.be', u)]
+        if quellen:
+            such, terme = '', []          # das Video IST die Quelle, nicht noch drumherum suchen
+        else:
+            stuecke.append('[Kein Transkript erhaeltlich fuer %s — nur das berichten, nichts erraten]' % ', '.join(videos))
+            quellen.append(videos[0])
+            such, terme = '', []
 
     # 0) Adressen aus dem Auftrag zuerst
     for u in direkt:
