@@ -311,29 +311,3 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 @media (min-width:801px){
   .cta{left:41.7%;bottom:auto;top:62%}
 }
-
-/* Iron-Man-Augen: leuchten beim Zusammenbau kurz im Hintergrund auf */
-.augen{position:absolute;z-index:0;left:62%;top:40%;width:min(62vw,900px);transform:translate(-50%,-50%) scale(1.04);opacity:0;pointer-events:none;filter:drop-shadow(0 0 14px #fff) drop-shadow(0 0 46px rgba(150,200,255,.95)) drop-shadow(0 0 120px rgba(130,170,255,.7))}
-.augen.blitz{animation:augen-blitz 2.4s ease-out 1 both}
-@keyframes augen-blitz{0%{opacity:0;transform:translate(-50%,-50%) scale(1.08)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}22%{opacity:.55}32%{opacity:1}62%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1.02)}}
-@media (max-width:800px){.augen{left:50%;top:27%;width:96vw}}
-@media (prefers-reduced-motion:reduce){.augen{display:none}}
-@media (min-width:801px){.augen{left:68%;top:38%;width:min(52vw,760px)}}
-
-/* Augen: Pixel-Dreiecke wie beim Maskottchen, klein, auf der freien Flaeche */
-.augen{left:56%!important;top:19%!important;width:min(24vw,340px)!important;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px rgba(160,205,255,.95)) drop-shadow(0 0 60px rgba(130,170,255,.7))!important}
-@media (max-width:800px){.augen{left:50%!important;top:12%!important;width:62vw!important}}
-/* Augen: etwas spaeter starten und laenger sichtbar, damit man sie sicher sieht */
-.augen.blitz{animation:augen-blitz2 4.2s ease-out .35s 1 both!important}
-@keyframes augen-blitz2{0%{opacity:0;transform:translate(-50%,-50%) scale(1.1)}8%{opacity:1;transform:translate(-50%,-50%) scale(1)}14%{opacity:.35}20%{opacity:1}28%{opacity:.5}34%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.02)}}
-/* Augen: fest im Hintergrund (kein Skalieren/Wandern), nur Helligkeit blitzt; etwas weiter links */
-@keyframes augen-blitz2{0%{opacity:0}8%{opacity:1}14%{opacity:.35}20%{opacity:1}28%{opacity:.5}34%{opacity:1}70%{opacity:1}100%{opacity:0}}
-.augen{transform:translate(-50%,-50%)!important}
-.augen{left:47%!important}
-@media (max-width:800px){.augen{left:50%!important}}
-/* Augen: ganz vorne in der Szene, von nichts verdeckt; weiter links */
-.augen{z-index:4!important;left:40%!important}
-@media (max-width:800px){.augen{left:50%!important}}
-/* Augen: halb so gross, weiter hinten */
-.augen{width:min(12vw,170px)!important;filter:drop-shadow(0 0 4px #fff) drop-shadow(0 0 14px rgba(160,205,255,.85)) drop-shadow(0 0 34px rgba(130,170,255,.55))!important}
-@media (max-width:800px){.augen{width:31vw!important}}
