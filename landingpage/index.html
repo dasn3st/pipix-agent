@@ -19,6 +19,7 @@
   <nav aria-label="Abschnitte">
     <a href="#faehigkeiten">Fähigkeiten</a>
     <a href="#display">Display</a>
+    <a href="#aufbau">Aufbau</a>
     <a href="#wenig">Läuft auf wenig</a>
   </nav>
 </header>
@@ -67,7 +68,23 @@
   </section>
 
 
-  <section id="wenig" class="abschnitt links" data-pose="3">
+  <section id="aufbau" class="bau" data-pose="3" aria-label="Der Aufbau in vier Schritten">
+    <div class="bau-stage">
+      <canvas id="bau-canvas" aria-hidden="true"></canvas>
+      <div class="bau-text">
+        <p class="klein">Der Aufbau</p>
+        <ol class="schritte">
+          <li class="an"><h2>Ein Echo Dot als Ohr und Stimme.</h2><p>Er steht auf dem Tisch, hört zu und spricht.</p></li>
+          <li><h2>Der Raspberry Pi ist das Gehirn.</h2><p>Ein alter Pi 3B+ mit kleinem Display denkt, lernt und antwortet.</p></li>
+          <li><h2>Eine gedruckte Schale hält alles.</h2><p>Sie sitzt als Ring auf dem Echo Dot und neigt Pi und Display leicht nach hinten.</p></li>
+          <li><h2>Zusammen: ein Agent zum Hinstellen.</h2><p>Hören, denken, anzeigen. In einem Gerät, das auf den Tisch passt.</p></li>
+        </ol>
+        <p class="zaehler" id="zaehler">01 / 04</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="wenig" class="abschnitt links" data-pose="4">
     <div class="spalte">
       <p class="klein">Läuft auf wenig</p>
       <h2>Wenig Hardware. Viel Agent.</h2>
@@ -80,7 +97,7 @@
     </div>
   </section>
 
-  <section id="ende" class="abschnitt mitte" data-pose="4">
+  <section id="ende" class="abschnitt mitte" data-pose="5">
     <div class="spalte">
       <h2>Hallo, ich bin PIpix.</h2>
       <p class="lead">Ein kleiner Agent auf einem kleinen Rechner.</p>

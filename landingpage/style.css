@@ -126,3 +126,24 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 
 .fenster-in video{display:block;width:100%;height:auto}
 .fenster{grid-template-columns:minmax(0,1fr)}.fenster-in{min-width:0}
+
+/* Aufbau: Scroll-Animation mit festgehaltener Buehne */
+.bau{height:420vh;position:relative;padding:0}
+.bau-stage{position:sticky;top:0;height:100vh;height:100svh;background:#000;overflow:hidden;display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);align-items:center;padding:0 var(--rand)}
+.bau-text{grid-column:1;grid-row:1;position:relative;z-index:2}
+#bau-canvas{grid-column:1 / -1;grid-row:1;position:absolute;inset:0;width:100%;height:100%;z-index:1}
+.schritte{list-style:none;padding:0;position:relative;height:15rem}
+.schritte li{position:absolute;inset:0 auto auto 0;width:100%;opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s cubic-bezier(.2,.7,.2,1);pointer-events:none}
+.schritte li.an{opacity:1;transform:none}
+.schritte h2{font-size:clamp(1.9rem,3.6vw,3.1rem);margin-bottom:1rem}
+.schritte p{color:#d6cfe2;max-width:26em;text-shadow:0 0 18px #000}
+.zaehler{margin-top:1.4rem;color:var(--dim);font-size:.8rem;letter-spacing:.2em;font-variant-numeric:tabular-nums}
+@media (max-width:800px){
+  .bau-stage{grid-template-columns:1fr;grid-template-rows:56% 44%;align-items:start}
+  #bau-canvas{height:60%}
+  .bau-text{grid-row:2;align-self:start;padding-top:.5rem}
+  .schritte{height:13rem}
+  .schritte h2{font-size:1.6rem}
+}
+@media (prefers-reduced-motion:reduce){.schritte li{transition:none}}
+@media (max-width:800px){.schirm{margin-left:auto;margin-right:auto}}
