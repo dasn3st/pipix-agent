@@ -215,13 +215,22 @@ def kontextfarbe(prozent):
 
 
 # --- Gesichter: dieselben Stimmungen wie die Tamagotchi auf dem Display ------
-GESICHTER = {
-    'idle': ('(•ᴗ•)', '(-ᴗ-)'),        'happy': ('(^ᴗ^)', '\\(^ᴗ^)/'),     'play': ('(ﾉ•ᴗ•)ﾉ', '(づ•ᴗ•)づ'),
-    'love': ('(♥ᴗ♥)', '(˘ᴗ˘)♥'),       'eating': ('(•ω•)', '(-ω-)'),       'hungry': ('(•﹃•)', '(°﹃°)'),
-    'sad': ('(•︵•)', '(._.)'),          'serious': ('(•̀_•́)', '(•̀ᴗ•́)و'),  'angry': ('(ಠ_ಠ)', '(ง•̀_•́)ง'),
-    'surprised': ('(°o°)', '(⊙_⊙)'),    'confused': ('(・_・?)', '(?_?)'),   'wink': ('(•ᴗ-)', '(-ᴗ•)'),
-    'sleepy': ('(-_-)', '(=_=)'),       'sleeping': ('(-_-) z', '(-_-) zZ'),
+# Mini-Fassung des Logos in einer Zeile: linker Zopf, Gesicht, rechter Zopf. Augen wie im Original (schraeg).
+_AUGEN = {
+    'idle': ('◣‿◢', '—‿—'),      'happy': ('^‿^', '^▿^'),        'play': ('^▿^', '◠▿◠'),
+    'love': ('♥‿♥', '♡‿♡'),      'eating': ('◠~◠', '◠o◠'),       'hungry': ('◣o◢', '◣O◢'),
+    'sad': ('◤︵◥', '·︵·'),       'serious': ('◣_◢', '▸_◂'),      'angry': ('◣▁◢', '◣▃◢'),
+    'surprised': ('●o●', '○o○'), 'confused': ('●_○', '○_●'),    'wink': ('◣‿—', '—‿◢'),
+    'sleepy': ('—_—', '‾_‾'),    'sleeping': ('—.—', '—o—'),
 }
+GESICHTER = {name: tuple('◟(%s)◤' % a for a in paar) for name, paar in _AUGEN.items()}
+
+
+def mini_farbig(bild):
+    """Markenverlauf: Zoepfe violett, Gesicht pink."""
+    return '\033[38;5;141m%s\033[38;5;213m%s\033[38;5;177m%s%s' % (bild[0], bild[1:-1], bild[-1], AUS)
+
+
 # Taetigkeit -> (Stimmungen im Wechsel, Wort)
 TAETIGKEIT = {
     'denken':   (('serious', 'confused', 'wink'), 'grübelt'),

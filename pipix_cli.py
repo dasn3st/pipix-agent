@@ -351,7 +351,8 @@ def _warte(datei, gesendet, still, taste):
                     ' · ' + status if liegt else '')
             vorn = '%s %s' % (bild.ljust(9), wort)
             zeile_leeren()
-            sys.stdout.write(('\033[38;5;213m%s\033[0m ' % vorn if FARBE else vorn + ' ')
+            sys.stdout.write(('%s \033[38;5;213m%s\033[0m ' % (darstellung.mini_farbig(bild), wort.ljust(8))
+                              if FARBE else vorn + ' ')
                              + dunkel(rest[:max(0, breite() - len(vorn) - 4)]))
             sys.stdout.flush()
             i += 1
