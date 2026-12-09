@@ -336,3 +336,9 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
   #display .schirm{width:100%}
   #display .foto-breit img{width:100%;aspect-ratio:4/5;height:auto;object-fit:cover;object-position:52% 82%;transform:scale(1.22);transform-origin:52% 86%}
 }
+@media (max-width:800px){
+  #display .spalte{display:flex;flex-direction:column}
+  #display .spalte .klein{order:1}#display .spalte h2{order:2}
+  #display .spalte .schirm{order:3;margin-top:1.2rem}
+  #display .spalte .lead{order:4;margin-top:1.4rem}
+}
