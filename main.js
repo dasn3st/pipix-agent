@@ -124,7 +124,7 @@ function groesse() {
 function ende() { // Maskottchen haengt mittig ueber dem Terminalfenster, bewegt sich mit der Seite
   const k = document.getElementById('kopfplatz'); if (!k) return { x: .5, y: .3, d: 200 };
   const r = k.getBoundingClientRect();
-  return { x: .5, y: (r.top + r.height / 2) / H, d: Math.min(r.height * 1.05, W * .6) };
+  return { x: .5, y: (r.top + r.height * .5) / H, d: Math.min(r.height * .66, W * .5) };
 }
 function slot(i) {
   if (schmal) {
