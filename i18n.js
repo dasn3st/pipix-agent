@@ -47,6 +47,7 @@ const ATTR = [
   ['#tvideo', 'aria-label', 'PIpix in the terminal: introduces itself and answers'],
   ['#fenster', 'aria-label', 'PIpix in the terminal'],
   ['.kanaele', 'aria-label', 'Ways to reach it'], ['nav', 'aria-label', 'Sections'],
+  ['#burger', 'aria-label', 'Menu'],
   ['#aufbau', 'aria-label', 'The build in four steps'], ['meta[name="description"]', 'content', 'PIpix is a personal AI agent that runs on an old Raspberry Pi 3B+: Telegram, terminal, display and Echo voice control.'],
 ];
 const Q = s => document.querySelector(s);

@@ -91,7 +91,6 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
   .mitte{align-items:flex-end}
   .mitte .spalte{margin-top:0}
   .zahlen{grid-template-columns:repeat(3,auto)}
-  .kopf nav a:first-child{display:none}
   .runter{display:none}
 }
 @media (prefers-reduced-motion:reduce){
@@ -233,3 +232,19 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 @keyframes cta-puls{50%{box-shadow:0 0 0 1px rgba(176,140,255,.6),0 0 22px 4px rgba(160,110,255,.95),0 0 60px 12px rgba(130,80,255,.55)}}
 .cta:hover,.cta:focus-visible{box-shadow:0 0 0 2px #fff,0 0 24px 4px rgba(170,120,255,.95),0 0 70px 14px rgba(140,90,255,.6)}
 @media (max-width:800px){.cta{font-size:.78rem;padding:.7em 1.1em;bottom:4vh}}
+
+.burger{display:none}
+.kopf nav a.extern::after{content:" ↗";font-size:.8em;opacity:.7}
+@media (max-width:800px){
+  .kopf{gap:.6rem}
+  .sprache{margin-left:auto}
+  .burger{display:flex;flex-direction:column;justify-content:center;gap:5px;width:40px;height:34px;padding:0 10px;border:1px solid rgba(255,255,255,.18);border-radius:99px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px);cursor:pointer}
+  .burger span{display:block;height:2px;border-radius:2px;background:#fff;transition:transform .3s,opacity .3s}
+  .menue-offen .burger span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+  .menue-offen .burger span:nth-child(2){opacity:0}
+  .menue-offen .burger span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
+  .kopf nav{position:fixed;top:68px;right:var(--rand);left:var(--rand);flex-direction:column;gap:0;padding:.4rem 1.2rem;background:rgba(10,8,18,.96);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.14);border-radius:16px;opacity:0;transform:translateY(-8px);pointer-events:none;visibility:hidden;transition:opacity .25s,transform .25s,visibility .25s}
+  .menue-offen .kopf nav{opacity:1;transform:none;pointer-events:auto;visibility:visible}
+  .kopf nav a{padding:.85rem 0;font-size:1rem;color:#e8e1f7;border-bottom:1px solid rgba(255,255,255,.08)}
+  .kopf nav a:last-child{border-bottom:0}
+}
