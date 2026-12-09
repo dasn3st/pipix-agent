@@ -1745,11 +1745,7 @@ class PIpix:
                     return
                 self._arsenal_hinweis(name, erfolge, tools)
                 return
-        # Avatar antippen = Spracheingabe (der Mikro-Knopf ist weg)
-        if 60 <= event.x <= 260 and 125 <= event.y <= 300:
-            self.spiele('happy')
-            self._voice_toggle()
-            return
+        # Kopf antippen = nur Reaktion. Aufgenommen wird ueber den Knopf am Echo oder im Maschinenraum.
         if 10 <= event.x <= 310 and 66 <= event.y <= 338:
             self.spiele(random.choice(['happy', 'wink']))
 
