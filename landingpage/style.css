@@ -281,3 +281,6 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 }
 
 @media (max-width:800px){.blase{font-size:.8rem;line-height:1.3;padding:.65rem 1.7rem .65rem .85rem}}
+/* Sprechblase: saubere, tiefschwarze Schrift ohne Raus-Effekt */
+.blase p{filter:none;text-shadow:none;color:#000;letter-spacing:0}
+.blase b{color:#000}
