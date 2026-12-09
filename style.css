@@ -270,6 +270,6 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .blase::after{left:40px;bottom:-37px;border-left:4px solid transparent;border-right:26px solid transparent;border-top:36px solid #fff}
 @media (max-width:800px){.blase{font-size:1rem;margin-bottom:46px}}
 
-.blase p{filter:url(#rau);letter-spacing:.015em;text-shadow:.6px .4px 0 #111,-.4px .3px 0 #111}
+.blase p{filter:url(#rau);letter-spacing:.015em;text-shadow:.7px .5px 0 #000,-.5px .4px 0 #000,0 .6px 0 #000;color:#000}
 .blase{transform:rotate(-1.2deg) translateY(14px) scale(.85)}
 .blase.da{transform:rotate(-1.2deg)}
