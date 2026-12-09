@@ -320,21 +320,3 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .kasten dt{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--violett);margin-bottom:.25rem}
 .kasten code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;color:#fff;background:rgba(255,255,255,.08);padding:.05em .35em;border-radius:4px}
 .daten{margin:0 auto 2rem;text-align:left;max-width:34em}
-
-.start-hilfe{margin:0 auto 2rem;text-align:left;max-width:38em}
-.start-hilfe h3+ul,.start-hilfe h3+ol{margin-bottom:2rem}
-.braucht{list-style:none;padding:0}
-.braucht li,.weg li,.bausteine li{color:#d6cfe2;line-height:1.5;padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.07)}
-.braucht li b,.weg li b,.bausteine li b{color:#fff;margin-right:.35em}
-.weg,.bausteine{list-style:none;padding:0;counter-reset:w}
-.weg li,.bausteine li{counter-increment:w;padding-left:2.4rem;position:relative}
-.weg li::before,.bausteine li::before{content:counter(w);position:absolute;left:0;top:.5rem;width:1.6rem;height:1.6rem;border-radius:50%;border:1px solid var(--violett);color:var(--violett);font-size:.8rem;display:grid;place-items:center}
-
-.start-hilfe h4{font-size:1.05rem;color:#fff;margin:1.6rem 0 .6rem}
-.start-hilfe .wichtig{color:var(--violett)}
-.start-hilfe>p{color:#d6cfe2;line-height:1.55;margin:.8rem 0}
-.start-hilfe .ehrlich{color:#a99fb8;font-size:.92rem;margin-top:1.2rem}
-.cmd{background:#0b0b10;border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:1rem 1.1rem;overflow-x:auto;margin:.8rem 0;font-size:.82rem;line-height:1.6;color:#e8e2f4}
-.cmd code{background:none;padding:0;color:inherit;white-space:pre}
-.start-hilfe li code{font-family:ui-monospace,Menlo,monospace;font-size:.86em;color:#fff;background:rgba(255,255,255,.08);padding:.05em .35em;border-radius:4px;word-break:break-word}
-.start-hilfe p code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;color:#fff;background:rgba(255,255,255,.08);padding:.05em .35em;border-radius:4px}

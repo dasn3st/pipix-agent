@@ -159,59 +159,6 @@
     <div class="spalte">
             <h2>Hallo, ich bin PIpix.</h2>
       <p class="lead">Aus Schrott gebaut. Trashtalker am Mic.</p>
-      <div class="kasten start-hilfe" id="los">
-        <h3>Los geht’s: das brauchst du.</h3>
-        <ul class="braucht">
-          <li><b>Raspberry Pi</b> Getestet ist der 3B+. Ältere und neuere sollten gehen.</li>
-          <li><b>microSD-Karte</b> Am besten 16&nbsp;GB oder mehr, dazu ein Kartenleser am Rechner.</li>
-          <li><b>Netzteil</b> Ein ordentliches. Zu schwache lassen den Pi drosseln und können die Karte beschädigen.</li>
-          <li><b>WLAN oder Kabel</b> Der Pi braucht Internet.</li>
-          <li><b>Telegram-Bot</b> Einen Token holst du kostenlos bei @BotFather.</li>
-          <li><b>Modell-Schlüssel</b> Für ein Sprachmodell, getestet mit Ollama Cloud. Weitere Anbieter trägst du später ein.</li>
-          <li><b>Optional</b> Echo Dot mit ESPHome, Touch-Display, gedruckte Schale, Deepgram für bessere Sprache.</li>
-        </ul>
-        <h3>Der Weg: SD-Karte flashen.</h3>
-        <ol class="weg">
-          <li><b>Betriebssystem holen.</b> Getestet ist Kali Linux für den Raspberry Pi (kali.org/get-kali, Bereich „ARM“). Raspberry Pi OS (raspberrypi.com/software) und Armbian sollten gehen, sind aber ungetestet.</li>
-          <li><b>Flash-Programm laden.</b> Der „Raspberry Pi Imager“ gibt es kostenlos für Mac, Windows und Linux auf raspberrypi.com/software.</li>
-          <li><b>Karte einlegen und Imager starten.</b> Pi-Modell wählen, dann das Betriebssystem. Ein heruntergeladenes Kali-Image wählst du über „Eigenes Image“.</li>
-          <li><b>Speicherkarte wählen.</b> Prüfe genau, dass es die richtige ist: Beim Schreiben wird alles auf ihr gelöscht.</li>
-          <li><b>Einstellungen setzen,</b> sofern der Imager sie anbietet: Rechnername, Benutzer mit Passwort, WLAN und SSH einschalten. Das spart später Tipparbeit.</li>
-          <li><b>Schreiben lassen.</b> Das dauert ein paar Minuten. Danach die Karte sicher auswerfen.</li>
-          <li><b>Karte in den Pi, Strom dran.</b> Beim ersten Start etwas Geduld geben. Dann meldest du dich per SSH an.</li>
-          <li><b>PIpix installieren.</b> Gib deinem Agenten den Satz vom Seitenanfang oder starte auf dem Pi <code>sh install.sh</code>. Am Ende erscheint eine Adresse, über die du Telegram-Token und Schlüssel einträgst.</li>
-        </ol>
-        <h3 class="wichtig">Der wichtigste Teil: das Display.</h3>
-        <p class="di-intro">Hier scheitern die meisten. Den Pi aufzusetzen geht schnell, aber ein kleines SPI-Display hochkant, scharf und mit funktionierendem Touch braucht fünf Dinge, die zusammenpassen.</p>
-        <p class="di-hw"><b>Das Display:</b> 3,5 Zoll, SPI (kein HDMI), 320 × 480 Pixel hochkant. Bildchip ILI9486, Touchchip ADS7846 (widerstandsfähig: mit Finger oder Stift drücken, nicht wischen). Es läuft mit dem Overlay <code>tft35a</code>. Andere 3,5-Zoll-Nachbauten brauchen unter Umständen ein anderes Overlay.</p>
-        <ol class="bausteine">
-          <li><b>SPI einschalten.</b> In der <code>config.txt</code> die Zeile <code>dtparam=spi=on</code>.</li>
-          <li><b>Treiber für Bild und Touch laden.</b> In der <code>config.txt</code> die Zeile <code>dtoverlay=tft35a:rotate=0</code>. <code>rotate=0</code> ist hochkant, so zeichnet PIpix das Display.</li>
-          <li><b>X aufs SPI-Display zeichnen lassen.</b> Treiber <code>fbdev</code> auf <code>/dev/fb0</code>, denn der HDMI-Treiber kennt das Display nicht.</li>
-          <li><b>Touch anpassen.</b> Eine <code>CalibrationMatrix</code> in der X-Konfiguration. Sie kommt aus der Kalibrierung.</li>
-          <li><b>Ohne Tastatur anmelden.</b> Automatische Anmeldung am Desktop, damit der Pi beim Strom-an direkt die Anzeige zeigt.</li>
-        </ol>
-        <p class="di-skript">Alle fünf setzt ein Skript für dich, du musst sie nicht von Hand eintragen:</p>
-        <pre class="cmd"><code>sh display/display-einrichten.sh    # setzt 1 bis 5, sichert die config.txt
-sudo reboot
-sh display/display-einrichten.sh --pruefen
-python3 ~/pipix/kalibrieren.py      # am Display: vier rote Kreuze antippen</code></pre>
-        <p class="di-nach">Das Skript lässt sich beliebig oft wiederholen, eine vorhandene Kalibrierung bleibt. Bei der Kalibrierung tippst du genau auf die Mitte der vier Kreuze und dann auf OK. Mit <code>--pruefen</code> siehst du gesammelt, ob Bildtreiber, Touch, X und die Anzeige laufen.</p>
-        <h4>Wenn etwas nicht geht</h4>
-        <ul class="braucht probleme">
-          <li><b>Weißer Bildschirm.</b> Prüfe mit <code>dmesg | grep -iE "ili9486|ads7846"</code>. Kein Treffer: <code>config.txt</code> prüfen und neu starten. Treffer mit Fehler: Kabel und Aufsteckleiste prüfen.</li>
-          <li><b>Bild liegend oder gespiegelt.</b> <code>rotate=</code> ändern (0, 90, 180, 270), neu starten, den Touch neu kalibrieren.</li>
-          <li><b>Touch trifft daneben.</b> Nochmal <code>kalibrieren.py</code> und genauer auf die Kreuzmitte drücken.</li>
-          <li><b>Touch ganz tot.</b> Wenn <code>grep ADS7846 /proc/bus/input/devices</code> nichts findet, stimmt die SPI-Verbindung nicht.</li>
-          <li><b>X zeigt ein HDMI-Bild.</b> Eine Datei mit <code>PrimaryGPU</code> in <code>/etc/X11/xorg.conf.d/</code> beiseitelegen.</li>
-          <li><b>Nach dem Neustart kein Desktop.</b> <code>systemctl status lightdm</code> ansehen.</li>
-        </ul>
-        <p class="ehrlich">Ehrlich gesagt: Das Skript ist im Probelauf geprüft und mit dem laufenden Referenz-Pi verglichen, aber noch nicht auf einer frischen SD-Karte. Das ist der eigentliche Test.</p>
-      </div>
-      <div class="kasten daten">
-        <h3>Deine Daten bleiben bei dir.</h3>
-        <p>Schlüssel, Gespräch, Gedächtnis, Skills und Einstellungen liegen auf deinem Pi, nicht im Programmordner. Nur Modellanbieter, Telegram und optional die Spracherkennung bekommen Anfragen, und damit auch Teile des Gesprächs.</p>
-      </div>
       <div id="kopfplatz" aria-hidden="true"></div>
       <div class="fenster" id="fenster" aria-label="PIpix im Terminal">
         <div class="fenster-in"><video id="tvideo" muted loop playsinline preload="none" poster="assets/terminal-poster.jpg" width="1600" height="900" aria-label="PIpix im Terminal: stellt sich vor und antwortet"><source src="assets/terminal.mp4" type="video/mp4"></video></div>
