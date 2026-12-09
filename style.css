@@ -323,3 +323,6 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 /* Augen: Pixel-Dreiecke wie beim Maskottchen, klein, auf der freien Flaeche */
 .augen{left:56%!important;top:19%!important;width:min(24vw,340px)!important;filter:drop-shadow(0 0 6px #fff) drop-shadow(0 0 22px rgba(160,205,255,.95)) drop-shadow(0 0 60px rgba(130,170,255,.7))!important}
 @media (max-width:800px){.augen{left:50%!important;top:12%!important;width:62vw!important}}
+/* Augen: etwas spaeter starten und laenger sichtbar, damit man sie sicher sieht */
+.augen.blitz{animation:augen-blitz2 4.2s ease-out .35s 1 both!important}
+@keyframes augen-blitz2{0%{opacity:0;transform:translate(-50%,-50%) scale(1.1)}8%{opacity:1;transform:translate(-50%,-50%) scale(1)}14%{opacity:.35}20%{opacity:1}28%{opacity:.5}34%{opacity:1}70%{opacity:1}100%{opacity:0;transform:translate(-50%,-50%) scale(1.02)}}
