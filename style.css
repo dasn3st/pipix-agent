@@ -259,3 +259,13 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 @media (min-width:801px){.blase{zoom:.8}}
 @media (max-width:800px){.blase{right:1rem;left:1rem;width:auto;top:auto;bottom:1.4rem;transform-origin:center bottom}}
 @media (prefers-reduced-motion:reduce){.blase{transition:opacity .2s}}
+/* Comic-Sprechblase: weiss, schwarze Kontur, Edding-Schrift */
+.blase{background:#fff;color:#111;border:3px solid #111;border-radius:26px;backdrop-filter:none;box-shadow:5px 6px 0 rgba(0,0,0,.55),0 0 40px 4px rgba(176,140,255,.35);font-family:"Marker Felt","Bradley Hand","Segoe Print","Chalkboard SE","Comic Sans MS","Comic Neue",cursive;font-size:1.08rem;line-height:1.4;font-weight:700;transform-origin:30% 100%}
+.blase b{color:#111;background:linear-gradient(transparent 60%,rgba(176,140,255,.55) 60%)}
+.blase p{padding-right:1rem}
+.blase-x{color:#111;font-family:inherit;font-size:1.5rem;top:.25rem;right:.55rem}
+.blase-x:hover,.blase-x:focus-visible{color:#7c4dff}
+.blase::before,.blase::after{content:"";position:absolute;transform:none;border:0;border-radius:0;background:none;width:0;height:0}
+.blase::before{left:36px;bottom:-46px;border-left:6px solid transparent;border-right:34px solid transparent;border-top:46px solid #111}
+.blase::after{left:40px;bottom:-37px;border-left:4px solid transparent;border-right:26px solid transparent;border-top:36px solid #fff}
+@media (max-width:800px){.blase{font-size:1rem;margin-bottom:46px}}
