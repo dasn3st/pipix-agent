@@ -99,8 +99,11 @@ def gesperrt_bis():
 
 def _sperr_meldung(bis):
     return ('YouTube sperrt gerade die Adresse dieses Netzes (zu viele Abrufe). Pause bis %s. Keine weiteren '
-            'Versuche und keine Umwege. Ausweg fuer den Nutzer: auf der Videoseite in Chrome das Transkript '
-            'oeffnen, markieren und mit "PIpix Post" als Text schicken.' % time.strftime('%d.%m. %H:%M', time.localtime(bis)))
+            'Versuche und keine Umwege. SAG DEM NUTZER ZUERST DEN AUSWEG, der sofort geht: Auf der Videoseite in '
+            'Chrome die Erweiterung "PIpix Post" oeffnen, Reiter "YouTube", "Transkript schicken" druecken. '
+            'Dann liegt es im Postkasten ("Post?") und du fasst es zusammen. Ersatzweise kannst du nur '
+            'kennzeichnen, was du ueber das Video aus anderen Quellen weisst, und sagst klar, dass es nicht '
+            'das Video selbst ist.' % time.strftime('%d.%m. %H:%M', time.localtime(bis)))
 
 
 def _ist_sperre(e):

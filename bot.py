@@ -915,6 +915,11 @@ def subagenten_prompt():
             return ('ROLLE: Du arbeitest allein. Subagenten sind ausgeschaltet. '
                     'Bleibe sparsam mit Werkzeugen — hoechstens vier eigene Seitenaufrufe.\n\n')
         n = subagent.parallel()
+        if stufe.aktuell() not in ('hoch', 'extrahoch', 'max'):
+            return ('ROLLE: Du arbeitest allein. Subagenten laufen erst ab Denkstufe HOCH, jetzt ist sie niedriger. '
+                    'Lies Seiten, suche und fasse selbst zusammen — direkt mit seite_lesen, web_suche, '
+                    'youtube_transkript und den anderen Werkzeugen. Rufe recherche_parallel NICHT auf. '
+                    'Bei einer einzelnen Adresse oder einem einzelnen Video: sofort selbst lesen.\n\n')
     except Exception:
         return ''
 
@@ -2026,6 +2031,8 @@ class Bot:
 
     def _werkzeug_texte(self):
         """Alle Werkzeug-Ergebnisse dieser Aufgabe als ein Text (fuer die Pruefung)."""
+        if getattr(self, '_volltexte', None):
+            return '\n'.join(self._volltexte)
         teile = []
         try:
             with open(ACTIVITY_LOG) as f:
@@ -2417,6 +2424,7 @@ class Bot:
             self._proof_ablehnungen, self._video_repariert, self._themen_abweisungen = 0, False, 0
             self._bericht_versuche, self._video_verworfen, self._verdichtet = 0, 0, False
             self._tok_prompt, self._tok_completion, self._runden = 0, 0, 0
+            self._volltexte = []
         self.merke('user', text)
         # Retain: der Auftrag landet im Langzeitgedaechtnis und ist spaeter auffindbar
         try:
@@ -2655,8 +2663,9 @@ class Bot:
                     # Subagenten sollen den Lauf tragen: nach dem ersten
                     # recherche_parallel wird serielles Selbstlesen ermahnt.
                     try:
-                        if name == 'recherche_parallel':
-                            self._sub_aktiv = True
+                        if name == 'recherche_parallel' and not str(result).startswith(
+                                ('Die Denkstufe ist zu niedrig', 'Subagenten sind ausgeschaltet')):
+                            self._sub_aktiv = True      # nur wenn sie wirklich gelaufen sind
                             self._serien_nach_sub = 0
                             self._sub_abweisungen = 0
                         elif getattr(self, '_sub_aktiv', False) and name in (
@@ -2692,6 +2701,10 @@ class Bot:
                     self.werkzeug_details.append(
                         (name, json.dumps(fn_args, ensure_ascii=False)[:160]))
                     self.werkzeug_spur.append((name, fn_args, ok, rtext[:150]))
+                    try:                      # ganze Ergebnisse fuer die Selbstpruefung (das Log kuerzt auf 300 Zeichen)
+                        self._volltexte.append(str(result)[:40000])
+                    except AttributeError:
+                        self._volltexte = [str(result)[:40000]]
                     kurz = rtext[:80]
                     if name == 'recherche_parallel' and rtext.startswith('### '):
                         n, leer = rtext.count('\n### ') + 1, rtext.count('\nFEHLER: ')
