@@ -169,6 +169,13 @@ def video_bild(url_oder_id, sekunde=10, frage=''):
         vid = youtube.video_id(url_oder_id)
     except Exception:
         raise BildFehler('Das ist kein YouTube-Link.')
+    try:                                    # waehrend der YouTube-Pause keine weiteren Abrufe
+        bis = youtube.gesperrt_bis()
+    except Exception:
+        bis = 0
+    if bis:
+        raise BildFehler('YouTube sperrt gerade die Adresse dieses Netzes. Pause bis %s. '
+                         'Bilder spaeter holen.' % time.strftime('%d.%m. %H:%M', time.localtime(bis)))
     ytdlp = shutil.which('yt-dlp') or os.path.expanduser('~/.local/bin/yt-dlp')
     if not os.path.exists(ytdlp) and not shutil.which('yt-dlp'):
         raise BildFehler('yt-dlp fehlt (pip3 install --user yt-dlp)')
