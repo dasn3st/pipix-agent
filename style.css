@@ -320,3 +320,12 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .kasten dt{font-size:.78rem;letter-spacing:.14em;text-transform:uppercase;color:var(--violett);margin-bottom:.25rem}
 .kasten code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;color:#fff;background:rgba(255,255,255,.08);padding:.05em .35em;border-radius:4px}
 .daten{margin:0 auto 2rem;text-align:left;max-width:34em}
+
+.start-hilfe{margin:0 auto 2rem;text-align:left;max-width:38em}
+.start-hilfe h3+ul,.start-hilfe h3+ol{margin-bottom:2rem}
+.braucht{list-style:none;padding:0}
+.braucht li,.weg li{color:#d6cfe2;line-height:1.5;padding:.5rem 0;border-bottom:1px solid rgba(255,255,255,.07)}
+.braucht li b,.weg li b{color:#fff;margin-right:.35em}
+.weg{list-style:none;padding:0;counter-reset:w}
+.weg li{counter-increment:w;padding-left:2.4rem;position:relative}
+.weg li::before{content:counter(w);position:absolute;left:0;top:.5rem;width:1.6rem;height:1.6rem;border-radius:50%;border:1px solid var(--violett);color:var(--violett);font-size:.8rem;display:grid;place-items:center}
