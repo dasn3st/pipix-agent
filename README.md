@@ -19,6 +19,8 @@ der immer erreichbar ist, dazulernt und dir selbst gehört.
 **Noch nicht ausreichend getestet:** Installation auf einer frischen SD-Karte, Automodus in Telegram mit echten Befehlen, Sprachnachrichten nach der letzten Fehlerbehebung.
 **Bekannte Grenzen:** Sprache nur Deutsch, das Display zeigt nur die letzte Antwort, die Touch-Kalibrierung machst du am Gerät, gelegentlich bleibt der Bildschirm weiß (Verdacht: schwaches Netzteil).
 
+<img src="docs/bilder/geraet.jpg" alt="PIpix Agent auf dem Echo Dot: Pi, Touch-Display und gedruckter Halter" width="100%">
+
 ## So sieht er aus
 Auf dem 3,5-Zoll-Display am Pi:
 
