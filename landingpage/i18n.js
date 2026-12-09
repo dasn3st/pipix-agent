@@ -53,6 +53,7 @@ const EN = [
   ['.probleme li:nth-child(5)', '<b>X shows an HDMI image.</b> Move aside a file with <code>PrimaryGPU</code> in <code>/etc/X11/xorg.conf.d/</code>.'],
   ['.probleme li:nth-child(6)', '<b>No desktop after reboot.</b> Look at <code>systemctl status lightdm</code>.'],
   ['.start-hilfe .ehrlich', 'Honestly: the script was tested in a dry run and compared with the running reference Pi, but not yet on a fresh SD card. That is the real test.'],
+  ['.startbild figcaption', 'This is what PIpix looks like in the terminal, right after starting.'],
   ['.bedienung h3', 'How you use it.'],
   ['.bedienung dl > div:nth-child(1) dt', 'Telegram'], ['.bedienung dl > div:nth-child(1) dd', 'Just write or send a voice message. <code>/status</code>, <code>/puls</code>, <code>/skills</code> and <code>/foto</code> (screenshot of the display) tell you what is going on, <code>/stopp</code> cancels.'],
   ['.bedienung dl > div:nth-child(2) dt', 'Terminal'], ['.bedienung dl > div:nth-child(2) dd', 'Log in via SSH and type <code>pipix</code>. A <code>/</code> opens the menu of commands and skills. <code>Shift+Tab</code> switches between normal, auto and plan mode.'],
@@ -92,6 +93,7 @@ const EN = [
   ['.fuss span:nth-child(2)', 'Private project · built on a Raspberry Pi 3B+'],
 ];
 const ATTR = [
+  ['.startbild img', 'alt', 'The PIpix start screen in the terminal: Telegram connected, 22 skills, 37 tools, Pi 3 B Plus'],
   ['#dvideo', 'aria-label', 'The PIpix display in motion: time, tools, level, temperature and load'],
   ['#tvideo', 'aria-label', 'PIpix in the terminal: introduces itself and answers'],
   ['#fenster', 'aria-label', 'PIpix in the terminal'],
