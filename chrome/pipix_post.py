@@ -37,8 +37,8 @@ def dateien(post, ordner):
     stamm = name_fuer(post)
     eine_zeile = lambda t: ' '.join(str(t or '').split())
     md = ['# %s' % (eine_zeile(post.get('titel')) or 'Ohne Titel'), '',
-          'Adresse: %s' % eine_zeile(post.get('url')),
-          *(['Kanal: %s' % eine_zeile(post.get('kanal'))] if post.get('kanal') else []),
+          '%s: %s' % ('Link' if post.get('art') == 'transkript' else 'Adresse', eine_zeile(post.get('url'))),
+          *(['Creator: %s' % eine_zeile(post.get('kanal'))] if post.get('kanal') else []),
           'Geschickt: %s aus Chrome' % time.strftime('%d.%m.%Y %H:%M')]
     if post.get('notiz'):
         md += ['', '## Notiz des Nutzers', str(post['notiz'])[:2000]]
