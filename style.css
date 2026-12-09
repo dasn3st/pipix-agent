@@ -291,3 +291,8 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .kopf nav a.gh::after{content:none}
 .kopf nav a.gh:hover,.kopf nav a.gh:focus-visible{color:#fff}
 @media (max-width:800px){.kopf nav a.gh{padding:.85rem 0}}
+
+.gh-kopf{display:inline-flex;align-items:center;margin-left:1rem;color:var(--dim);transition:color .2s}
+.gh-kopf:hover,.gh-kopf:focus-visible{color:#fff}
+.kopf nav a.nur-handy{display:none}
+@media (max-width:800px){.gh-kopf{display:none}.kopf nav a.nur-handy{display:inline-flex}}
