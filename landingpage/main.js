@@ -127,7 +127,6 @@ function slot(i) {
       { x: .5, y: .27, d: hero },
       { x: 1.0, y: .42, d: W * .5 },
       { x: 1.0, y: .3, d: W * .42 },
-      { x: 0.0, y: .22, d: W * .42 },
       { x: 1.0, y: .55, d: W * .5 },
       { x: .5, y: .3, d: Math.min(W * .6, H * .34) },
     ][i];
@@ -137,7 +136,6 @@ function slot(i) {
     { x: .72, y: .52, d: g },
     { x: .24, y: .5, d: g * .82 },
     { x: .76, y: .5, d: g * .7 },
-    { x: .86, y: .26, d: Math.min(W * .22, H * .4) },
     { x: .77, y: .54, d: g * .74 },
     { x: .5, y: .24, d: g * .6 },
   ][i];
@@ -147,7 +145,6 @@ const POSEN = [
   { ry: -0.42, rx: 0.06, rz: 0.0, sx: 1, sy: 1 },        // Hero: schaut zum Text
   { ry: 0.55, rx: -0.12, rz: -0.07, sx: 1, sy: 1 },      // Faehigkeiten: dreht sich zur Liste
   { ry: -0.6, rx: -0.05, rz: 0.05, sx: 1, sy: 1 },       // Display: schaut aufs Display
-  { ry: -0.55, rx: 0.1, rz: -0.08, sx: 1, sy: 1 },        // Terminal: blickt zur Seite
   { ry: -0.5, rx: 0.2, rz: 0.1, sx: 1.06, sy: 0.9 },     // Wenig: duckt sich, leicht
   { ry: 0.0, rx: -0.05, rz: 0.0, sx: 1, sy: 1 },         // Ende: frontal
 ];
