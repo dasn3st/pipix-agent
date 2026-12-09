@@ -311,3 +311,11 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 @media (min-width:801px){
   .cta{left:41.7%;bottom:auto;top:62%}
 }
+
+/* Iron-Man-Augen: leuchten beim Zusammenbau kurz im Hintergrund auf */
+.augen{position:absolute;z-index:0;left:62%;top:40%;width:min(62vw,900px);transform:translate(-50%,-50%) scale(1.04);opacity:0;pointer-events:none;filter:drop-shadow(0 0 14px #fff) drop-shadow(0 0 46px rgba(150,200,255,.95)) drop-shadow(0 0 120px rgba(130,170,255,.7))}
+.augen.blitz{animation:augen-blitz 2.4s ease-out 1 both}
+@keyframes augen-blitz{0%{opacity:0;transform:translate(-50%,-50%) scale(1.08)}12%{opacity:1;transform:translate(-50%,-50%) scale(1)}22%{opacity:.55}32%{opacity:1}62%{opacity:.9}100%{opacity:0;transform:translate(-50%,-50%) scale(1.02)}}
+@media (max-width:800px){.augen{left:50%;top:27%;width:96vw}}
+@media (prefers-reduced-motion:reduce){.augen{display:none}}
+@media (min-width:801px){.augen{left:68%;top:38%;width:min(52vw,760px)}}
