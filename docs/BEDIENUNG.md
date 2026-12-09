@@ -79,3 +79,7 @@ Werkzeugschritte erscheinen als `⏺ Befehl …` mit eingerücktem Ergebnis, die
 ## Charakter
 
 `~/.config/pipix/charakter.md` beschreibt, wer PIpix ist und wie er redet. `/charakter` zeigt sie; ändern mit einem Editor, gilt ab der nächsten Frage. Sie wird nie überschrieben.
+
+## Grundausstattung
+
+PIpix bringt vom ersten Start eine feste Arbeitsweise und fünf Start-Skills mit (Fehler lösen, Website erkunden, Inhalte verstehen, große Aufgaben planen, Texte schreiben). Geänderte oder gelöschte Skills bleiben so.
