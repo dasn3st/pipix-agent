@@ -985,7 +985,7 @@ def _videos_finden(md, videos):
 
 # ------------------------------------------------------------------ Bauen
 def bauen(titel, inhalt, untertitel='', videos=None, quellen=None, bilder=None,
-          ordner=None, mit_bildern=True, kauf=None, video_text=None, rubrik=None):
+          ordner=None, mit_bildern=True, kauf=None, video_text=None, rubrik=None, name=None):
     """Markdown ablegen und die HTML-Fassung dazu erzeugen.
 
     bilder: Liste von Links oder (Link, Beschriftung). Fehlen sie, werden die
@@ -993,7 +993,7 @@ def bauen(titel, inhalt, untertitel='', videos=None, quellen=None, bilder=None,
     ziel = ordner or ORDNER
     os.makedirs(ziel, exist_ok=True)
     stempel = time.strftime('%Y%m%d-%H%M')
-    name = '%s-%s' % (stempel, _slug(titel))
+    name = name or '%s-%s' % (stempel, _slug(titel))      # fester Name = wird ueberschrieben
     pfad_md = os.path.join(ziel, name + '.md')
     pfad_html = os.path.join(ziel, name + '.html')
 

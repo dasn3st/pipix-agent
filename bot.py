@@ -2113,6 +2113,21 @@ class Bot:
         print('Kontext zurueckgesetzt: %d Nachrichten. %s' % (anzahl, meldung), flush=True)
         return meldung
 
+    def schaufenster_auffrischen(self):
+        """Gedaechtnis als Seite plus Markdown in den Vault legen (nur bei Aenderung)."""
+        if getattr(self, '_schaufenster_laeuft', False):
+            return
+        self._schaufenster_laeuft = True
+        try:
+            import schaufenster
+            gebaut = schaufenster.aktualisieren(self.ohne_geheimnisse)
+            if gebaut:
+                print('Schaufenster neu:', ', '.join(gebaut), flush=True)
+        except Exception as e:
+            print('Schaufenster fehlgeschlagen:', type(e).__name__, e, flush=True)
+        finally:
+            self._schaufenster_laeuft = False
+
     def wochen_buendeln(self):
         """Nach Wochenende: die Uebergaben der Woche zu einem Buendel stauchen."""
         if getattr(self, '_buendelt', False) or not uebergabe.faellige_wochen():
@@ -3332,6 +3347,10 @@ class Bot:
                 if time.time() - letzte_verdichtung > 600:
                     letzte_verdichtung = time.time()
                     threading.Thread(target=self.verdichte_gedaechtnis, daemon=True).start()
+                # Gedaechtnis-Seiten alle 2 Minuten nachziehen (ohne Modell, nur bei Aenderung)
+                if time.time() - getattr(self, '_schaufenster_geprueft', 0) > 120:
+                    self._schaufenster_geprueft = time.time()
+                    threading.Thread(target=self.schaufenster_auffrischen, daemon=True).start()
                 # Wochenbuendel: stuendlich nachsehen, laeuft nur, wenn eine Woche fertig ist
                 if time.time() - getattr(self, '_buendel_geprueft', 0) > 3600:
                     self._buendel_geprueft = time.time()
