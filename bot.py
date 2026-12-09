@@ -20,6 +20,7 @@ import gespraech
 import gefahr
 import ort
 import uebergabe
+import profil
 
 # ---- Tool-Registry (Phase 1) -----------------------------------------
 TOOLS_SCHEMA = [
@@ -1569,7 +1570,8 @@ class Bot:
         self.offen[kennung] = (befehl, time.time(), vom_modell)
         # Fuer die Terminal-CLI: offene Bestaetigung ablegen (Antwort kommt als /ja|/nein <kennung> in die Inbox)
         schreibe('bestaetigung.json', {'kennung': kennung, 'befehl': anzeige or befehl, 'text': str(text)[:500],
-                                       'anzeige': bool(anzeige), 'immer': immer, 'ts': time.time()})
+                                       'anzeige': bool(anzeige),
+                                       'immer': immer or getattr(self, '_fremdtext', False), 'ts': time.time()})
         self.sende(anzeige or f'{text}\n\n$ {befehl}', [{'text': '✅ Ausführen', 'callback_data': 'ja:' + kennung},
                                               {'text': '❌ Nein', 'callback_data': 'nein:' + kennung}])
 
@@ -1608,6 +1610,37 @@ class Bot:
             self.sende(LOG_DOC[:300])
             return False
 
+    TEXT_ENDUNGEN = ('.md', '.markdown', '.txt', '.csv', '.json', '.log', '.py', '.sh', '.html', '.yml',
+                     '.yaml', '.toml', '.ini', '.conf', '.xml', '.js', '.css')
+
+    def dokument(self, m):
+        """Per Telegram geschickte Datei: ablegen, Textdateien gleich lesen."""
+        d = m.get('document') or {}
+        name = re.sub(r'[^\w.\- ]', '_', os.path.basename(d.get('file_name') or 'datei')).lstrip('.')[:80] or 'datei'
+        if int(d.get('file_size') or 0) > 5_000_000:
+            return self.sende('Die Datei ist zu gross (hoechstens 5 MB).')
+        try:
+            pfad_tg = (self.api('getFile', {'file_id': d['file_id']}, timeout=20) or {}).get('file_path')
+            with urllib.request.urlopen(f'https://api.telegram.org/file/bot{self.token}/{pfad_tg}',
+                                        timeout=60) as r:
+                roh = r.read(5_000_001)
+        except Exception as e:
+            return self.sende('Datei konnte nicht geladen werden (%s).' % type(e).__name__)
+        ordner = os.path.join(ORDNER, 'eingang')
+        os.makedirs(ordner, mode=0o700, exist_ok=True)
+        ziel = os.path.join(ordner, time.strftime('%Y%m%d-%H%M%S-') + name)
+        with open(ziel, 'wb') as f:
+            f.write(roh)
+        os.chmod(ziel, 0o600)
+        if not name.lower().endswith(self.TEXT_ENDUNGEN):
+            return self.sende('Gespeichert unter %s. Lesen kann ich bisher nur Textdateien (md, txt, csv …).' % ziel)
+        inhalt = roh.decode('utf-8-sig', 'replace')
+        self._dokument = True
+        try:
+            self.nachricht('Datei: %s (liegt unter %s)\n%s\n\n%s' % (name, ziel, m.get('caption') or '', inhalt))
+        finally:
+            self._dokument = False
+
     # --- Verarbeitung ------------------------------------------------------
     def nachricht(self, text):
         befehl = text.split()[0].split('@')[0].lower() if text.startswith('/') else ''
@@ -1625,6 +1658,15 @@ class Bot:
                         zeichen, gespraech.NAMEN.get(quelle, quelle), frage[:3500])}, timeout=10)
                 except Exception:
                     pass
+        # Dokumente verstehen (eingefuegt oder geschickt); "ueber mich" wird zum Profil
+        self._fremdtext = False
+        if not befehl and quelle in ('telegram', 'cli', 'display'):
+            try:
+                neu = profil.verarbeite(text, dokument=getattr(self, '_dokument', False))
+                if neu != text:
+                    text, self._fremdtext = neu, True
+            except Exception as e:
+                print('Dokument-Fehler:', type(e).__name__, e, flush=True)
         if befehl in ('/start', '/hilfe', '/help'):
             self.sende('PIpix hört zu.\n/status  /foto  /wlan  /dienste\n'
                        '/memos  /memo [tag]\n'
@@ -1987,7 +2029,7 @@ class Bot:
             lern = ''
         return (ort.anpassen(SYSTEM) + ('\n\n' + block if block else '')
                 + ('\n' + lern if lern else '')
-                + self._skill_katalog() + uebergabe.system_zusatz()
+                + self._skill_katalog() + uebergabe.system_zusatz() + profil.system_zusatz()
                 + (SPRACH_ZUSATZ if self.stimme else '')
                 + ('' if self.stimme else stufe.prompt_zusatz()))
 
@@ -2357,7 +2399,7 @@ class Bot:
                      + (erfahrung + '\n\n' if erfahrung else '') + ort.anpassen(SYSTEM)
                      + ('\n\n' + gedaechtnis_block if gedaechtnis_block else '')
                      + gedaechtnis.kontext(self.auftrag)
-                     + self._skill_katalog() + uebergabe.system_zusatz()
+                     + self._skill_katalog() + uebergabe.system_zusatz() + profil.system_zusatz()
                      + ('\n' + lernen.kontext_block() if lernen.kontext_block() else '')
                      + (SPRACH_ZUSATZ if self.stimme else '')
                      # Sprachauftraege bekommen KEINE Denkstufen-Anweisung:
@@ -2710,6 +2752,7 @@ class Bot:
         fremd = {'web_suche', 'seite_lesen', 'seite_js', 'seite_ansehen', 'youtube_suche', 'wikipedia',
                  'github_suche', 'video_bild', 'video_bilder', 'recherche_parallel'}
         return (bool(self.auto) and getattr(self, 'quelle', '') == 'telegram'
+                and not getattr(self, '_fremdtext', False)
                 and not gefahr.ist_gefaehrlich(befehl)
                 and getattr(self, '_auto_zaehler', 0) < 8
                 and not fremd.intersection(getattr(self, 'werkzeuge', []) or [])
@@ -3363,6 +3406,8 @@ class Bot:
                 self.nachricht(m['text'])
             elif m.get('voice'):
                 self.sprachnachricht(m)
+            elif m.get('document'):
+                self.dokument(m)
 
     def lauf(self):
         gemeldet = False

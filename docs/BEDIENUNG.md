@@ -63,3 +63,9 @@ Deine Zeitung zum Gedächtnis: Aufmacher, Zahlenkacheln, Bilanz-Ring, Wochenbalk
 Auf dem Hermes-Rechner: SSH-Server an, in `~/.hermes/.env` `API_SERVER_ENABLED=true` und `API_SERVER_KEY=…`, dann `hermes gateway`. Auf dem Pi: `sh ~/pipix/hermes-anbinden.sh`. Danach in `pipix` mit `/modell` den Namen `hermes-agent` wählen.
 
 Zu wissen: Hermes arbeitet mit **seinen eigenen Werkzeugen auf seinem Rechner**, die Rückfragen von PIpix gelten dort nicht. Nur Getipptes (CLI, Telegram, Display) geht an Hermes; Sprache, Puls, Pläne und Hintergrundarbeit nutzen weiter das normale Modell.
+
+## Dateien und Texte schicken
+
+- **Telegram:** Datei ins Chatfenster ziehen oder anhängen (Textdateien werden gelesen, alles bis 5 MB wird in `~/.config/pipix/eingang/` abgelegt).
+- **CLI:** Text einfach einfügen. Er bleibt eine Nachricht und erscheint als `⟦Text 1: 42 Zeilen⟧`; Frage dahinter schreiben, Enter.
+- **Über mich:** Steht „über mich“ dabei (Überschrift, Dateiname oder dein Satz dazu), wird der Text dein Profil und begleitet jedes Gespräch. `/profil` zeigt es, `/profil weg` legt es ab.

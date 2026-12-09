@@ -785,6 +785,18 @@ def b_plugins(arg):
         print(dunkel('Anmelden:  python3 ~/pipix/%s anmelden' % skript))
 
 
+def b_profil(arg):
+    """Was PIpix ueber dich weiss (profil.md) zeigen oder ablegen."""
+    import profil
+    if arg.strip() == 'weg':
+        return print('Profil ins Archiv gelegt.' if profil.ablegen() else dunkel('Es gibt kein Profil.'))
+    t = profil.lies().strip()
+    if not t:
+        return print(dunkel('Noch kein Profil. Fuege deinen Text ein und schreib dazu "das ist ueber mich".'))
+    print(fett('Ueber dich') + dunkel('  (%s · %d Zeichen · /profil weg legt es ab)' % (profil.PROFIL, len(t))))
+    print(t[:3000])
+
+
 def b_puls(arg):
     """Der stille Kontrollgang: Status, an/aus, Takt, Ruhezeit, jetzt pruefen."""
     import puls
@@ -973,6 +985,7 @@ EIGENE = {
     '/verlauf': (b_verlauf, '[n]  gemeinsames Gespraech (Telegram, Sprache, CLI, Display)'),
     '/puls': (b_puls, '[jetzt|werte|liste|an|aus|alle|ruhe]  stiller Kontrollgang'),
     '/mcp': (b_mcp, '[test|hinzufuegen|weg|an|aus|vertrauen]  MCP-Server anbinden'),
+    '/profil': (b_profil, '[weg]  was PIpix ueber dich weiss'),
     '/plugins': (b_plugins, '[name]  GitHub, Gmail, Drive, Tabellen an/aus'),
     '/kurier': (b_kurier, 'deine Zeitung: Link zur aktuellen Ausgabe'),
     '/berichte': (b_berichte, '[n]  letzte Berichte mit Link'),
@@ -1405,10 +1418,11 @@ UNTER = {
     '/puls': lambda: ['jetzt', 'werte', 'liste', 'an', 'aus', 'alle', 'ruhe'],
     '/mcp': lambda: ['test', 'hinzufuegen', 'weg', 'an', 'aus', 'vertrauen', 'misstrauen'],
     '/plugins': lambda: [n for n, _an, _da in plugin_stand()],
+    '/profil': lambda: ['weg'],
     '/telegram': lambda: ['an', 'aus'], '/kontext': lambda: ['neu'], '/auto': lambda: ['an', 'aus'],
 }
 # Bei diesen Befehlen steht zuerst "(anzeigen)" = Befehl ohne Zusatz
-MIT_ANZEIGE = ('/uebergabe', '/neu', '/clear', '/anbieter', '/skill', '/puls', '/mcp', '/plugins', '/telegram', '/kontext', '/auto', '/sub', '/befunde')
+MIT_ANZEIGE = ('/uebergabe', '/neu', '/clear', '/anbieter', '/skill', '/puls', '/mcp', '/plugins', '/profil', '/telegram', '/kontext', '/auto', '/sub', '/befunde')
 # Beim Waehlen aus dem Menue erst uebernehmen, zweites Enter fuehrt aus
 NACHFRAGEN = ('/aus', '/neustart', '/vergiss', '/memo_loeschen', '/clear', '/neu', '/bot-neustart')
 # Brauchen noch freien Text
@@ -1572,7 +1586,7 @@ def _historie():
 def _historie_merken(zeile):
     try:
         import readline
-        if zeile and (not _historie() or _historie()[-1] != zeile):
+        if zeile and '\n' not in zeile and (not _historie() or _historie()[-1] != zeile):
             readline.add_history(zeile)
     except Exception:
         pass

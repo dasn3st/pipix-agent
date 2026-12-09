@@ -12,6 +12,7 @@ Ein Menueeintrag ist ein dict: wert (neue Zeile), name, hilfe, aktiv, weiter
 """
 import codecs
 import os
+import re
 import select
 import sys
 
@@ -58,6 +59,10 @@ def zerlege(text):
     return tasten, ''
 
 
+EINFUEGEN_AN, EINFUEGEN_AUS = '\x1b[?2004h', '\x1b[?2004l'
+ANFANG, ENDE = '\x1b[200~', '\x1b[201~'
+
+
 class Editor:
     def __init__(self, vorschlaege, historie=lambda: [], modus_marke=''):
         self.vorschlaege = vorschlaege      # puffer -> (eintraege, fusszeile)
@@ -65,6 +70,7 @@ class Editor:
         self.modus_marke = modus_marke
         self.vorrat = []                    # schon gelesene, noch nicht verarbeitete Tasten
         self.aktiv = False
+        self.einfuegungen = {}              # Platzhalter -> eingefuegter mehrzeiliger Text
         self.neu('')
 
     def neu(self, text):
@@ -165,6 +171,27 @@ class Editor:
         self._setze(alt[i])
         self._hist_i = i
 
+    # --- Einfuegen -----------------------------------------------------------
+    def einfuegen(self, roh):
+        """Eingefuegtes bleibt EINE Nachricht: mehrzeilig als Platzhalter, nie zeilenweise abschicken."""
+        text = roh.replace('\r\n', '\n').replace('\r', '\n')
+        text = re.sub(r'\x1b\[[0-9;?]*[ -/]*[@-~]|[\x00-\x08\x0b-\x1f\x7f]', '', text).replace('\t', '    ')
+        text = text.strip('\n')
+        if '\n' in text:
+            marke = '⟦Text %d: %d Zeilen⟧' % (len(self.einfuegungen) + 1, text.count('\n') + 1)
+            self.einfuegungen[marke] = text
+            text = marke
+        self._setze(self.text[:self.pos] + text + self.text[self.pos:], self.pos + len(text))
+
+    def ausklappen(self, zeile):
+        """Platzhalter in der fertigen Zeile wieder durch den Text ersetzen."""
+        if self.modus_marke and zeile.startswith(self.modus_marke):
+            return zeile                    # nur Moduswechsel, Eingabe bleibt stehen
+        for marke, text in self.einfuegungen.items():
+            zeile = zeile.replace(marke, '\n' + text + '\n')
+        self.einfuegungen = {}
+        return zeile.strip('\n')
+
     # --- Anzeige und Lesen ---------------------------------------------------
     def zeile_malen(self, reihe, breite):
         """Eingabezeile in Terminalreihe `reihe`; lange Texte rollen seitlich mit."""
@@ -181,27 +208,65 @@ class Editor:
         fd = sys.stdin.fileno()
         alt = termios.tcgetattr(fd)
         entschluesseln = codecs.getincrementaldecoder('utf-8')('replace')
-        rest = ''
+        rest, einfuegung = '', None
         self.aktiv = True
         try:
             tty.setcbreak(fd, termios.TCSADRAIN)
+            sys.stdout.write(EINFUEGEN_AN)      # Terminal markiert Eingefuegtes
             malen()
             while True:
                 while self.vorrat:
-                    fertig = self.taste(*self.vorrat.pop(0))
+                    name, wert = self.vorrat.pop(0)
+                    if name == 'einfuegen':
+                        self.einfuegen(wert)
+                        fertig = None
+                    else:
+                        fertig = self.taste(name, wert)
                     if fertig is not None:
-                        return fertig
+                        return self.ausklappen(fertig)
                     if not self.vorrat:
                         malen()
-                if rest and not select.select([fd], [], [], 0.08)[0]:
+                if einfuegung is None and rest and not select.select([fd], [], [], 0.08)[0]:
                     # einzelnes Esc: nichts folgt
                     self.vorrat, rest = [('esc', '')], ''
                     continue
-                roh = os.read(fd, 1024)
+                roh = os.read(fd, 4096)
                 if not roh:
                     raise EOFError
-                tasten, rest = zerlege(rest + entschluesseln.decode(roh))
-                self.vorrat.extend(tasten)
+                stueck = entschluesseln.decode(roh)
+                while select.select([fd], [], [], 0.03)[0]:     # alles holen, was schon da ist
+                    mehr = os.read(fd, 4096)
+                    if not mehr:
+                        break
+                    stueck += entschluesseln.decode(mehr)
+                rest, einfuegung = self._aufteilen(rest + stueck, einfuegung)
         finally:
+            sys.stdout.write(EINFUEGEN_AUS)
             self.aktiv = False
             termios.tcsetattr(fd, termios.TCSADRAIN, alt)
+
+    def _aufteilen(self, strom, einfuegung):
+        """Rohstrom in Tasten und Einfuegungen zerlegen. Rueckgabe (rest, offene Einfuegung)."""
+        while strom:
+            if einfuegung is not None:
+                alles = einfuegung + strom
+                i = alles.find(ENDE)
+                if i < 0:
+                    return '', alles
+                self.vorrat.append(('einfuegen', alles[:i]))
+                strom, einfuegung = alles[i + len(ENDE):], None
+                continue
+            i = strom.find(ANFANG)
+            if i == 0:
+                strom, einfuegung = strom[len(ANFANG):], ''
+                continue
+            teil, strom = (strom, '') if i < 0 else (strom[:i], strom[i:])
+            # Terminal ohne Markierung: Zeilenumbruch mit Text dahinter in einem Schwung = eingefuegt
+            if '\x1b' not in teil and re.search(r'[\r\n][^\r\n]', teil):
+                self.vorrat.append(('einfuegen', teil))
+                continue
+            tasten, rest = zerlege(teil)
+            self.vorrat.extend(tasten)
+            if not strom:
+                return rest, None
+        return '', einfuegung
