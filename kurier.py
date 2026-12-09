@@ -125,23 +125,26 @@ CSS = """
 :root{--bg:#000;--blatt:#0b0b0b;--linie:#2b2b2b;--text:#ededed;--leise:#9a9a9a;--stark:#fff;--matt:#c4c4c4}
 img{filter:grayscale(1) contrast(1.05)}
 *{box-sizing:border-box;margin:0;padding:0}
-body{background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;padding:18px}
+body{background:var(--bg);color:var(--text);font:17px/1.45 'Times New Roman',Times,'Nimbus Roman','Liberation Serif',serif;padding:18px}
 .zeitung{max-width:1120px;margin:0 auto}
-h1,h2,h3{font-family:Georgia,'Times New Roman',serif;line-height:1.15}
+h1,h2,h3,.rubrik,.kachel b,.ring span{font-family:Impact,Haettenschweiler,'Anton','Oswald','Arial Narrow',sans-serif-condensed,sans-serif;
+ font-weight:400;line-height:1.1;letter-spacing:.01em}
+h2,.rubrik,.artikel h3{font-style:italic}
+.spalten,.artikel p,.wissen p{hyphens:auto}
 a{color:inherit;text-decoration:none}
 header{text-align:center;border-bottom:4px double var(--linie);padding:10px 0 16px}
-header h1{font-size:clamp(40px,9vw,92px);letter-spacing:-.02em;
+header h1{font-size:clamp(46px,11vw,112px);text-transform:uppercase;
  color:var(--stark)}
 .dach{display:flex;justify-content:space-between;color:var(--leise);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
-.rubrik{color:var(--matt);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px}
+.rubrik{color:var(--matt);font-size:17px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
 .kacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
 .kachel{background:var(--blatt);border:1px solid var(--linie);border-radius:2px;padding:14px;text-align:center}
-.kachel b{display:block;font:700 40px/1 Georgia,serif;color:var(--stark)}
+.kachel b{display:block;font-size:44px;color:var(--stark)}
 .kachel span{color:var(--leise);font-size:13px}
 .reihe{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:16px}
 .block{background:var(--blatt);border:1px solid var(--linie);border-radius:2px;padding:20px;min-width:0;overflow-wrap:anywhere}
 .s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.s12{grid-column:span 12}
-.auf h2{font-size:clamp(26px,4vw,44px);margin-bottom:14px}
+.auf h2{font-size:clamp(30px,5vw,54px);margin-bottom:14px}
 .spalten{columns:2 260px;column-gap:28px;column-rule:1px solid var(--linie)}
 .spalten section{break-inside:avoid;margin-bottom:14px}
 h3{font-size:19px;margin-bottom:6px}
@@ -153,7 +156,7 @@ li::before{content:'';position:absolute;left:0;top:14px;width:7px;height:7px;bor
 .balken div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--leise)}
 .balken i{display:block;width:100%;border-radius:0;background:linear-gradient(var(--stark),#6a6a6a);min-height:3px}
 .ring{width:150px;height:150px;border-radius:50%;margin:4px auto 10px;display:grid;place-items:center}
-.ring span{width:106px;height:106px;border-radius:50%;background:var(--blatt);display:grid;place-items:center;font:700 28px Georgia,serif}
+.ring span{width:106px;height:106px;border-radius:50%;background:var(--blatt);display:grid;place-items:center;font-size:32px}
 .mitte{text-align:center;color:var(--leise);font-size:13px}
 .zeit{border-left:2px solid var(--stark);margin-left:6px;padding-left:18px}
 .zeit div{position:relative;padding-bottom:14px}
