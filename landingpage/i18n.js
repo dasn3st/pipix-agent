@@ -4,7 +4,7 @@ const EN = [
   ['nav a:nth-child(1)', 'Skills'], ['nav a:nth-child(2)', 'Display'], ['nav a:nth-child(3)', 'Build'], ['nav a:nth-child(4)', 'Runs on little'],
   ['#start .klein', 'Personal AI agent · like a Tamagotchi'],
   ['#start .lead', 'A personal AI agent that runs on an old <strong>Raspberry&nbsp;Pi&nbsp;3B+</strong>. Reach it via Telegram, the terminal, the display and Echo voice control.'],
-  ['.blase p', '<b>Up front:</b> I love them all. Hermes, Pi, Codex, OpenCode, Claude, OpenClaw, PicoClaw, ESPClaw and the rest. I had a thing with every one of them ^^ PIpix has a bit of each: a homage to the ones who showed me how it is done.'],
+  ['.blase p', '<b>Up front:</b> I love them all. <span class="ag">Hermes, Pi, Codex, OpenCode, Claude, OpenClaw, PicoClaw, ESPClaw</span> and the rest. I had a thing with every one of them ^^ PIpix has a bit of each: a homage to the ones who showed me how it is done.'],
   ['.kanaele li:nth-child(4)', 'Echo voice'],
   ['.befehl .klein', 'Want to install it? Give your agent this sentence'],
   ['#faehigkeiten .klein', 'Skills'], ['#faehigkeiten h2', 'Can do more than you would expect from an old Pi.'],
