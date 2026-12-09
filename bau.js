@@ -78,7 +78,7 @@ if (sec && canvas) {
     const t = (jetzt - t0) / 1000, k = ruhig ? 1 : 1 - Math.pow(0.002, dt);
     groesse();
     const fest = new URLSearchParams(location.search).get('u');
-    const p = fortschritt(), u = fest !== null ? +fest : p * 3.4;
+    const p = fortschritt(), u = fest !== null ? +fest : Math.min(3.4, p * 3.9);
     const zu = sm((u - 2.45) / 0.85);                 // zusammenbauen
     let oben = 6, unten = -26;
     for (const T of teile) {
@@ -97,7 +97,7 @@ if (sec && canvas) {
     // Modell sitzt rechts im Bild (Desktop) bzw. oben (Handy)
     const dist = Math.max(zustand.hoehe / 2 / Math.tan(fov / 2), (breit ? 150 : 190) / aspect);
     mauss.zx += (mauss.x - mauss.zx) * k; mauss.zy += (mauss.y - mauss.zy) * k;
-    const gier = 0.55 + u * 0.32 + (ruhig ? 0 : Math.sin(t * 0.35) * 0.18) + mauss.zx * 0.35;
+    const gier = 0.55 + p * Math.PI * 2 + (ruhig ? 0 : Math.sin(t * 0.35) * 0.18) + mauss.zx * 0.35;
     rig.rotation.z = gier; // um die Hochachse (Modell-Z)
     rig.rotation.x = -Math.PI / 2 + mauss.zy * 0.08;
     const seite = breit ? dist * Math.tan(fov / 2) * aspect * 0.34 : 0;
