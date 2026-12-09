@@ -1,6 +1,6 @@
 # PIpix Agent
 
-<img src="docs/bilder/terminal.png" alt="PIpix Agent im Terminal" width="100%">
+<img src="docs/bilder/seite-start.jpg" alt="PIpix Agent: Maskottchen und Startseite" width="100%">
 
 ### Kein Claw. Ein PIpix.
 Zu alt für Hermes, zu schade für die Tonne.
@@ -14,15 +14,23 @@ der immer erreichbar ist, dazulernt und dir selbst gehört.
 > Die Einrichtung von einer leeren SD-Karte ist vorbereitet, aber noch **nicht** durchgespielt. Siehe [Stand](docs/STAND.md).
 
 ## So sieht er aus
-Oben der Kopf im Terminal, hier das 3,5-Zoll-Display am Pi:
+Im Terminal, mit dem Kopf in der Kopfzeile:
+
+<img src="docs/bilder/terminal.png" alt="PIpix Agent im Terminal" width="100%">
+
+Und auf dem 3,5-Zoll-Display am Pi:
 
 <img src="docs/bilder/display.png" alt="PIpix auf dem 3,5-Zoll-Display" width="320">
+
+<img src="docs/bilder/seite-display.jpg" alt="Der Pi zeigt, was er gerade tut" width="100%">
 
 Kurze Clips: [Terminal](docs/video/terminal.mp4) · [Display mit bewegtem Kopf](docs/video/display.mp4)
 (nachgestellt aus echten Antworten und Animationsdaten, keine Bildschirmaufnahme)
 
 ## Der Halter zum Drucken
 Der Pi sitzt mit Display schräg auf dem Echo Dot 2, ohne Schrauben (Version 3, Prototyp).
+
+<img src="docs/bilder/seite-aufbau.jpg" alt="Der Aufbau: Display, Pi und Halter" width="100%">
 
 <img src="hardware/halter/review/EchoPi_Vorschau.png" alt="3D-Vorschau des Halters auf dem Echo Dot" width="100%">
 
@@ -45,6 +53,8 @@ Gebrauchte Teile gibt es für wenig Geld. Mehr in der [Geschichte](docs/STORY.md
 | **Recherche** | Web, Wikipedia, GitHub, YouTube, mit Subagenten und Berichten |
 | **Sicherheit prüfen** | Netz- und Web-Checks im eigenen Heimnetz |
 | **Vorsicht** | Verändernde Befehle fragen nach, Gefährliches auch im Automodus |
+
+<img src="docs/bilder/seite-faehigkeiten.jpg" alt="Fähigkeiten von PIpix" width="100%">
 
 ## Einrichten
 Du brauchst: Raspberry Pi (getestet 3B+), SD-Karte, ein 3,5-Zoll-SPI-Touchdisplay (optional), Internet,
