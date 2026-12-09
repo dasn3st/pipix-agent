@@ -343,3 +343,4 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
   #display .spalte .lead{order:4;margin-top:1.4rem}
 }
 @media (min-width:801px){ #display .spalte{zoom:.64} }
+@media (min-width:801px){ #display .foto-breit{zoom:.64} }
