@@ -321,4 +321,5 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .kasten code{font-family:ui-monospace,Menlo,monospace;font-size:.88em;color:#fff;background:rgba(255,255,255,.08);padding:.05em .35em;border-radius:4px}
 .daten{margin:0 auto 2rem;text-align:left;max-width:34em}
 
-.foto{margin-top:1.4rem}
+
+.foto-breit{width:min(1180px,92vw);margin:2.5rem auto 0;position:relative;z-index:2}
