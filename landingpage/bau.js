@@ -71,7 +71,6 @@ if (sec && canvas) {
     return Math.min(1, Math.max(0, -r.top / total));
   }
 
-  const augen = sec.querySelector('#augen');
   const etiketten = [...sec.querySelectorAll('.tag')];
   let letzterSchritt = -1, t0 = performance.now(), l = 0, an = false;
   function zeichne(jetzt = performance.now()) {
@@ -121,7 +120,7 @@ if (sec && canvas) {
     }
 
     const s = u < 0.55 ? 0 : u < 1.45 ? 1 : u < 2.35 ? 2 : 3;
-    if (s !== letzterSchritt) { letzterSchritt = s; schritte.forEach((li, i) => li.classList.toggle('an', i === s)); sec.querySelector('.bau-stage').classList.toggle('zeig', s === 3); if (s === 3 && augen && !ruhig) { augen.classList.remove('blitz'); void augen.getBoundingClientRect(); augen.classList.add('blitz'); } if (zaehler) zaehler.textContent = `0${s + 1} / 04`; }
+    if (s !== letzterSchritt) { letzterSchritt = s; schritte.forEach((li, i) => li.classList.toggle('an', i === s)); sec.querySelector('.bau-stage').classList.toggle('zeig', s === 3); if (zaehler) zaehler.textContent = `0${s + 1} / 04`; }
     if (!ruhig) frage();
   }
   function frage() { if (!an && sichtbar && !document.hidden) { an = true; requestAnimationFrame(zeichne); } }
