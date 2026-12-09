@@ -25,6 +25,32 @@ VAULT = bericht.ORDNER
 STAND = os.path.expanduser('~/.config/pipix/kurier.json')
 TAGE = ('Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So')
 EIGENE_SEITEN = ('kurier', 'gedaechtnis-')
+HIER = os.path.dirname(os.path.realpath(__file__))
+VERLAUF = ('#af87ff', '#d787ff', '#ff87ff', '#ff87d7')      # Violett -> Pink, wie am Display
+
+
+def logo():
+    """Der Avatarkopf als eingebettetes SVG (aus avatar.json), '' wenn er fehlt."""
+    try:
+        with open(os.path.join(HIER, 'avatar.json')) as f:
+            a = json.load(f)
+        anim = a['anims'].get('idle') or next(iter(a['anims'].values()))
+        bild = a['frames'][anim['frames'][0]]
+        zeilen = [bild[i:i + 60] for i in range(0, len(bild), 60)]
+        xs = [x for z in zeilen for x, c in enumerate(z) if c != '0']
+        ys = [y for y, z in enumerate(zeilen) if z.strip('0')]
+        x0, x1, y0, y1 = min(xs), max(xs), min(ys), max(ys)
+        kaesten = []
+        for y in range(y0, y1 + 1):
+            farbe = VERLAUF[min(len(VERLAUF) - 1, (y - y0) * len(VERLAUF) // (y1 - y0 + 1))]
+            for treffer in re.finditer(r'1+|2+', zeilen[y]):      # gleiche Pixel zu einem Streifen
+                kaesten.append('<rect x="%d" y="%d" width="%d" height="1.05" fill="%s"/>' % (
+                    treffer.start(), y, len(treffer.group()),
+                    '#121212' if treffer.group()[0] == '2' else farbe))
+        return ('<svg class="logo" viewBox="%d %d %d %d" aria-hidden="true" shape-rendering="crispEdges">%s</svg>'
+                % (x0, y0, x1 - x0 + 1, y1 - y0 + 1, ''.join(kaesten)))
+    except Exception:
+        return ''
 
 
 def _kurz(text, n=220):
@@ -123,7 +149,8 @@ def sammeln():
 
 CSS = """
 :root{--bg:#000;--blatt:#0b0b0b;--linie:#2b2b2b;--text:#ededed;--leise:#9a9a9a;--stark:#fff;--matt:#c4c4c4}
-img{filter:grayscale(1) contrast(1.05)}
+img,.logo{filter:grayscale(1) contrast(1.05);transition:filter .35s}
+@media(hover:hover){img:hover,a:hover img,header h1:hover .logo{filter:none}}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font:17px/1.45 'Times New Roman',Times,'Nimbus Roman','Liberation Serif',serif;padding:18px}
 .zeitung{max-width:1120px;margin:0 auto}
@@ -133,8 +160,9 @@ h2,.rubrik,.artikel h3{font-style:italic}
 .spalten,.artikel p,.wissen p{hyphens:auto}
 a{color:inherit;text-decoration:none}
 header{text-align:center;border-bottom:4px double var(--linie);padding:10px 0 16px}
-header h1{font-size:clamp(46px,11vw,112px);text-transform:uppercase;
+header h1{font-size:clamp(40px,10vw,112px);text-transform:uppercase;font-style:italic;white-space:nowrap;
  color:var(--stark)}
+.logo{height:.92em;width:auto;vertical-align:-.1em;margin-right:.18em}
 .dach{display:flex;justify-content:space-between;color:var(--leise);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
 .rubrik{color:var(--matt);font-size:17px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:8px}
 .kacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
@@ -185,8 +213,8 @@ def seite_html(d, t):
              '<meta name="viewport" content="width=device-width,initial-scale=1">'
              '<title>PIpix Kurier</title><style>%s</style></head><body><div class="zeitung">' % CSS,
              '<header><div class="dach"><span>%s, %s</span><span>Ausgabe KW %d / %d</span></div>'
-             '<h1>PIpix Kurier</h1><div class="dach" style="justify-content:center">Dein Gedächtnis, frisch gedruckt'
-             '</div></header>' % (TAGE[wtag - 1], heute.strftime('%d.%m.%Y'), woche, jahr)]
+             '<h1>%sPIpix Kurier</h1><div class="dach" style="justify-content:center">Dein Gedächtnis, frisch gedruckt'
+             '</div></header>' % (TAGE[wtag - 1], heute.strftime('%d.%m.%Y'), woche, jahr, logo())]
 
     teile.append('<div class="kacheln">' + ''.join(
         '<div class="kachel"><b>%d</b><span>%s</span></div>' % (zahl, name) for zahl, name in (
@@ -289,7 +317,7 @@ def drucken(saeubern=lambda s: s):
     d = sammeln()
     kennung = '%d-W%02d' % datetime.date.today().isocalendar()[:2]
     marke = hashlib.sha256((json.dumps(d, sort_keys=True, default=str) + CSS
-                            + datetime.date.today().isoformat()).encode()).hexdigest()
+                            + logo() + datetime.date.today().isoformat()).encode()).hexdigest()
     try:
         with open(STAND) as f:
             alt = json.load(f)
