@@ -315,3 +315,14 @@ if (fenster) {
   addEventListener('keydown', e => { if (e.key === 'Escape') zu(); });
   addEventListener('resize', () => { if (innerWidth > 800) zu(); });
 }
+
+// Sprechblase: poppt kurz nach dem Start-Scroll auf, solange man noch im oberen Bereich ist
+{
+  const bl = document.getElementById('blase'); let weg = false;
+  const pruefe = () => {
+    const an = !weg && scrollY > 50 && scrollY < innerHeight * 1.1;
+    bl.classList.toggle('da', an);
+  };
+  bl.querySelector('.blase-x').addEventListener('click', () => { weg = true; pruefe(); });
+  addEventListener('scroll', pruefe, { passive: true }); pruefe();
+}
