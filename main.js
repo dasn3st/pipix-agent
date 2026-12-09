@@ -276,35 +276,11 @@ knopf?.addEventListener('click', async () => {
   setTimeout(() => { knopf.textContent = 'Kopieren'; knopf.classList.remove('ok'); }, 1800);
 });
 
-/* ---------- Terminal unten: zieht sich auf und schreibt ---------- */
-const fenster = document.getElementById('fenster'), ausgabe = document.getElementById('ausgabe');
-const SKRIPT = [
-  ['b', '$ ', 'sh install.sh'],
-  ['a', 'd', 'Raspberry Pi erkannt, installiere nach ~/pipix'],
-  ['a', 'd', 'Dienste: telegram, berichte, display, antouch, echo'],
-  ['a', 'g', '✓ Dienste laufen'],
-  ['a', 'd', 'Adresse öffnen, Schlüssel eintragen, fertig.'],
-  ['b', '$ ', 'pipix'],
-  ['a', '', 'PIpix Agent · <span class="g">● Telegram verbunden</span>'],
-];
-const warte = ms => new Promise(r => setTimeout(r, ms));
-async function schreibe() {
-  const cursor = '<span class="cursor"></span>';
-  let html = '';
-  for (const [art, k, text] of SKRIPT) {
-    if (art === 'b') {
-      html += `<span class="p">${k}</span>`;
-      for (let i = 1; i <= text.length; i++) { ausgabe.innerHTML = html + text.slice(0, i) + cursor; await warte(ruhig ? 0 : 38 + Math.random() * 40); }
-      html += text + '\n'; ausgabe.innerHTML = html + cursor; await warte(520);
-    } else {
-      html += (k ? `<span class="${k}">${text}</span>` : text) + '\n'; ausgabe.innerHTML = html + cursor; await warte(ruhig ? 0 : 420);
-    }
-  }
-  ausgabe.innerHTML = html + '<span class="p">$ </span>' + cursor;
-}
+/* ---------- Terminal unten: zieht sich auf, dann spielt das Video ---------- */
+const fenster = document.getElementById('fenster');
 if (fenster) {
-  if (ruhig) { fenster.classList.add('offen'); schreibe(); }
-  else new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); fenster.classList.add('offen'); setTimeout(schreibe, 900); } }, { threshold: 0.6 }).observe(fenster.parentElement.querySelector('.lead') || fenster);
+  if (ruhig) fenster.classList.add('offen');
+  else new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { o.disconnect(); fenster.classList.add('offen'); } }, { threshold: 0.6 }).observe(fenster.parentElement.querySelector('.lead') || fenster);
 }
 
 /* Display- und Terminal-Video: spielen nur im Bild, bei wenig Bewegung nur das Standbild */

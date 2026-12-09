@@ -24,7 +24,7 @@ a:focus-visible{outline:2px solid var(--rosa);outline-offset:4px;border-radius:4
 .rechts .spalte,.links .spalte{width:min(100%,520px)}
 .mitte{justify-content:center;text-align:center}
 .mitte{padding-bottom:90px}
-.mitte .spalte{width:min(100%,700px);margin-top:44vh}
+.mitte .spalte{width:min(100%,900px);margin-top:44vh}
 
 .klein{font-size:.78rem;letter-spacing:.2em;text-transform:uppercase;color:var(--violett);margin-bottom:1.4rem}
 h1{font-size:clamp(3.6rem,11vw,9.5rem);line-height:.92;letter-spacing:-.045em;font-weight:800;
@@ -100,7 +100,7 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .zeile button.ok{color:#7be07b}
 
 /* Aufziehendes Terminal */
-.fenster{margin:2.4rem auto 0;width:min(100%,680px);text-align:left;display:grid;grid-template-rows:0fr;opacity:.0;transition:grid-template-rows 1s cubic-bezier(.2,.7,.2,1),opacity .5s ease;border-radius:14px}
+.fenster{margin:2.4rem auto 0;width:min(100%,900px);text-align:left;display:grid;grid-template-rows:0fr;opacity:.0;transition:grid-template-rows 1s cubic-bezier(.2,.7,.2,1),opacity .5s ease;border-radius:14px}
 .fenster.offen{grid-template-rows:1fr;opacity:1}
 .fenster-in{overflow:hidden;min-height:0;border:1px solid var(--linie);border-radius:14px;background:#0b0b0b;box-shadow:0 30px 90px -30px rgba(150,110,255,.35)}
 .leiste{display:flex;align-items:center;gap:7px;padding:11px 14px;border-bottom:1px solid var(--linie);color:var(--dim);font-size:.75rem}
@@ -112,3 +112,6 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 @keyframes blink{50%{opacity:0}}
 .schirm video{display:block;width:100%;height:auto}
 @media (prefers-reduced-motion:reduce){.fenster{transition:none;opacity:1;grid-template-rows:1fr}.fenster .cursor{animation:none}}
+
+.fenster-in video{display:block;width:100%;height:auto}
+.fenster{grid-template-columns:minmax(0,1fr)}.fenster-in{min-width:0}
