@@ -66,6 +66,8 @@ Zu wissen: Hermes arbeitet mit **seinen eigenen Werkzeugen auf seinem Rechner**,
 
 ## Dateien und Texte schicken
 
-- **Telegram:** Datei ins Chatfenster ziehen oder anhängen (Textdateien werden gelesen, alles bis 5 MB wird in `~/.config/pipix/eingang/` abgelegt).
+- **Telegram:** Datei ins Chatfenster ziehen oder anhängen (Text, PDF und Bilder werden gelesen, alles bis 5 MB liegt in `~/.config/pipix/eingang/`).
 - **CLI:** Text einfach einfügen. Er bleibt eine Nachricht und erscheint als `⟦Text 1: 42 Zeilen⟧`; Frage dahinter schreiben, Enter.
 - **Über mich:** Steht „über mich“ dabei (Überschrift, Dateiname oder dein Satz dazu), wird der Text dein Profil und begleitet jedes Gespräch. `/profil` zeigt es, `/profil weg` legt es ab.
+- **Fotos:** einfach schicken, gern mit Frage dazu.
+- **Zurück:** „Schick mir die Datei …“ und PIpix schickt sie dir in den Chat. Zugangsdaten und versteckte Dateien verschickt er nicht.

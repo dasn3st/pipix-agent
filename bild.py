@@ -28,6 +28,7 @@ import web
 
 ORDNER = os.path.expanduser('~/.config/pipix')
 MAX_KANTE = 896
+SEHMODELL = os.environ.get('PIPIX_BILDMODELL') or 'deepseek-v4.1-flash:1017'
 ZEIT = 90
 
 
@@ -75,8 +76,19 @@ def frage_zum_bild(b64, frage, timeout=ZEIT):
     key = _schluessel()
     if not key:
         raise BildFehler('Kein Modellschluessel hinterlegt.')
+    # Erst das erprobte Sehmodell, dann das gewaehlte (das vielleicht gar keine Bilder kann)
+    fehler = None
+    for modell in dict.fromkeys((SEHMODELL, _modell())):
+        try:
+            return _frage_modell(modell, key, b64, frage, timeout)
+        except BildFehler as e:
+            fehler = e
+    raise fehler
+
+
+def _frage_modell(modell, key, b64, frage, timeout):
     body = json.dumps({
-        'model': _modell(),
+        'model': modell,
         'stream': False,
         'messages': [{'role': 'user',
                        'content': frage or 'Beschreibe das Bild in zwei Saetzen.',
