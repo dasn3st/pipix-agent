@@ -231,7 +231,9 @@ function bild(jetzt) {
   let weich = 1;
   if (bau) {
     const r = bau.getBoundingClientRect();
-    const f = r.top > 0 ? (r.top - 0.15 * H) / (0.7 * H) : (0.8 * H - r.bottom) / (0.6 * H);
+    const halb = ist.s * 0.7, mitteY = ist.y * H, frei = 0.2 * H;
+    // weg, sobald die Buehnenkante das Maskottchen beruehrt; voll sichtbar erst mit etwas Abstand zur Kante
+    const f = r.top > 0 ? (r.top - (mitteY + halb)) / frei : ((mitteY - halb) - r.bottom) / frei;
     weich = sanft(Math.min(1, Math.max(0, f)));
   }
   pos.visible = weich > 0.003;
