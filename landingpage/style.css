@@ -219,3 +219,8 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .fensterchen span{padding-top:1.45rem}
 .drei p{color:#d6cfe2;max-width:32em;margin-bottom:.7rem}
 .drei .stimme{color:var(--violett)}
+
+/* Desktop: Inhalte wirken wie bei 80 % Browser-Zoom (3D-Szenen bleiben unveraendert gross) */
+@media (min-width:801px){
+  .kopf,.spalte,.fuss,.bau-text,.tags,.cta{zoom:.8}
+}
