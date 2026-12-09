@@ -27,25 +27,33 @@ if (sec && canvas) {
 
     new GLTFLoader().load('assets/echopi.glb', gltf => {
       const m = []; gltf.scene.traverse(o => { if (o.isMesh) m.push(o); });
-      const mat = (c, r, me, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: me, transparent: true, ...extra });
       const [schale, dot, pi, usb, display, glas] = m;
-      schale.material = mat('#a78bfa', 0.5, 0.05);
-      dot.material = mat('#5b6272', 0.5, 0.15);
-      pi.material = mat('#17996a', 0.45, 0.15);
-      usb.material = mat('#b9bdc6', 0.35, 0.85);
-      display.material = mat('#1a1a20', 0.5, 0.2);
-      glas.material = mat('#120a24', 0.12, 0.3, { emissive: '#3a1d7a', emissiveIntensity: 0.9 });
+      // Blueprint: schwarze Flaeche (verdeckt Linien dahinter) + helle Kantenlinien, die sich "aufzeichnen"
+      const kanten = (mesh, farbe, winkel) => {
+        const fuell = new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 1 });
+        mesh.material = fuell;
+        const geo = new THREE.EdgesGeometry(mesh.geometry, winkel);
+        const lm = new THREE.LineBasicMaterial({ color: farbe, transparent: true });
+        for (const [dx, dy, dz] of [[0, 0, 0], [0.45, 0, 0], [0, 0.45, 0], [0, 0, 0.45]]) { const ls = new THREE.LineSegments(geo, lm); ls.position.set(dx, dy, dz); mesh.add(ls); }
+        return { fuell, lm, geo, n: geo.attributes.position.count };
+      };
+      const eintraege = {
+        schale: kanten(schale, 0xd9c2ff, 28), dot: kanten(dot, 0xb8c8ff, 6), pi: kanten(pi, 0x7df0c0, 28),
+        usb: kanten(usb, 0xdfe6ff, 28), display: kanten(display, 0x8fe3ff, 28), glas: kanten(glas, 0xdff6ff, 28),
+      };
       rig = new THREE.Group(); rig.rotation.x = -Math.PI / 2; scene.add(rig);
-      const einheit = (liste, ab, ein, aus, anf, ende) => {
+      const raster = new THREE.GridHelper(360, 18, 0x6a54b0, 0x33285a); raster.rotation.x = Math.PI / 2; raster.position.z = -26;
+      raster.material.transparent = true; raster.material.opacity = 0.7; rig.add(raster);
+      const einheit = (liste, namen, ab, ein, aus, anf, ende) => {
         const g = new THREE.Group(); liste.forEach(x => g.add(x)); rig.add(g);
-        return { g, mats: liste.map(x => x.material), hoch: ab, an: anf, ende, explode: ein };
+        return { g, e: namen.map(n => eintraege[n]), hoch: ab, an: anf, ende, explode: ein };
       };
       // explode = Abstand nach oben (mm) im zerlegten Zustand; hoch = Oberkante im Zusammenbau
       teile = [
-        einheit([dot], 6, 0, 0, -1, 0),
-        einheit([pi, usb], 116, 105, 0, 0.55, 0.95),
-        einheit([display, glas], 121, 165, 0, 0.85, 1.25),
-        einheit([schale], 112, 50, 0, 1.5, 1.9),
+        einheit([dot], ['dot'], 6, 0, 0, -1, 0),
+        einheit([pi, usb], ['pi', 'usb'], 116, 105, 0, 0.55, 0.95),
+        einheit([display, glas], ['display', 'glas'], 121, 165, 0, 0.85, 1.25),
+        einheit([schale], ['schale'], 112, 50, 0, 1.5, 1.9),
       ];
       bereit = true; zeichne();
     }, undefined, e => console.warn('Aufbau-Modell nicht geladen', e));
@@ -76,7 +84,7 @@ if (sec && canvas) {
     for (const T of teile) {
       const a = sm((u - T.an) / (T.ende - T.an || 1));
       const sichtbarT = T.an < 0 ? 1 : a;
-      T.mats.forEach(mm => { mm.opacity = sichtbarT; mm.depthWrite = sichtbarT > 0.99; mm.visible = sichtbarT > 0.01; });
+      T.e.forEach(x => { x.fuell.opacity = sichtbarT; x.lm.opacity = 0.35 + 0.65 * sichtbarT; x.fuell.visible = x.lm.visible = sichtbarT > 0.01; x.geo.setDrawRange(0, Math.ceil(x.n * Math.min(1, sichtbarT * 1.15))); });
       // beim Erscheinen von oben einschweben
       const abstand = T.explode * (1 - zu) + (1 - sichtbarT) * 60;
       T.g.position.z = abstand;
