@@ -236,6 +236,20 @@ def recherchiere(thema, frist=FRIST):
         stuecke.append('[%d] %s%s\n%s' % (len(quellen), url, zusatz, text))
         return True
 
+    def links(url):
+        """Verweise innerhalb derselben Seite, damit Unterseiten nicht geraten werden muessen."""
+        roh, _ = web._hole(url, browser_ua=True)
+        if isinstance(roh, bytes):
+            roh = roh.decode('utf-8', 'replace')
+        host, aus = urllib.parse.urlsplit(url).netloc, []
+        for h in re.findall(r'href=["\']([^"\'#]+)', roh):
+            ziel = urllib.parse.urljoin(url, h)
+            t = urllib.parse.urlsplit(ziel)
+            if (t.scheme in ('http', 'https') and t.netloc == host and ziel != url and ziel not in aus
+                    and not re.search(r'\.(css|js|png|jpe?g|svg|ico|webp|woff2?|json)$', t.path)):
+                aus.append(ziel)
+        return aus[:25]
+
     # 0) Adressen aus dem Auftrag zuerst
     for u in direkt:
         if not zeit_ok():
@@ -244,6 +258,9 @@ def recherchiere(thema, frist=FRIST):
         try:
             schritte.append(('direkt gelesen: %s' if lies(u, ' (vom Auftrag vorgegeben)')
                              else 'direkt zu wenig Text: %s') % u[:60])
+            weiter = links(u)
+            if weiter:
+                stuecke.append('[Unterseiten, verlinkt auf %s]\n%s' % (u, '\n'.join(weiter)))
         except Exception as e:
             schritte.append('direkt fehlgeschlagen: %s' % str(e)[:40])
 
@@ -326,6 +343,7 @@ def recherchiere(thema, frist=FRIST):
         'Antworte auf Deutsch.\n\n'
         'AUFTRAG: %s\n\nMATERIAL (nummerierte Quellen):\n%s\n\n'
         'Regeln:\n'
+        '- Stehen verlinkte Unterseiten im Material und gehoeren sie zum Auftrag, nenne sie mit Adresse.\n'
         '- Beantworte den Auftrag. Laengen- oder Formatvorgaben aus dem Auftrag gelten; '
         'sonst 6 bis 12 Saetze, sachlich, keine Fuellsaetze.\n'
         '- Jede Tatsache bekommt ihre Quellennummer, z. B. "... 1.200 Sterne [2]".\n'

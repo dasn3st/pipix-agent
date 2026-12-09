@@ -2659,11 +2659,15 @@ class Bot:
                     self.werkzeug_details.append(
                         (name, json.dumps(fn_args, ensure_ascii=False)[:160]))
                     self.werkzeug_spur.append((name, fn_args, ok, rtext[:150]))
-                    log_aktivitaet('result', f'{name} → {"✓" if ok else "✗"} {rtext[:80]}')
+                    kurz = rtext[:80]
+                    if name == 'recherche_parallel' and rtext.startswith('### '):
+                        n, leer = rtext.count('\n### ') + 1, rtext.count('\nFEHLER: ')
+                        kurz = '%d Berichte da%s' % (n, ' · %d ohne Treffer' % leer if leer else '')
+                    log_aktivitaet('result', f'{name} → {"✓" if ok else "✗"} {kurz}')
                     messages.append({
                         'role': 'tool',
                         'tool_call_id': tc.get('id', ''),
-                        'content': str(result)[:5000],
+                        'content': str(result)[:self.SUB_PLATZ if name == 'recherche_parallel' else 5000],
                     })
                 self.schritte += 1
                 continue
@@ -2878,6 +2882,9 @@ class Bot:
                             'youtube_suche', 'youtube_transkript', 'video_bild', 'video_bilder', 'bild_ansehen',
                             'recherche_parallel', 'bericht_erstellen', 'nmap_scan', 'shell_readonly',
                             'plan_anlegen')
+
+    SUB_PLATZ = 24000        # Zeichen fuer alle Berichte einer Runde zusammen
+    SUB_RUNDEN_MAX = 3
 
     def _gesperrt_nach_privat(self, name):
         import mcp
@@ -3209,25 +3216,28 @@ class Bot:
                     return 'Zu wenig Arbeitsspeicher fuer Subagenten (%d MB frei).' % frei
                 themen = args.get('themen') or []
                 ziel = subagent.parallel()
-                if len(themen) < ziel and getattr(self, '_themen_abweisungen', 0) < 2:
-                    self._themen_abweisungen = getattr(self, '_themen_abweisungen', 0) + 1
-                    return ('[ABGELEHNT] Du hast nur %d von %d moeglichen Teilthemen abgegeben. '
-                            'Zerlege feiner und gib ALLE %d in einem Aufruf ab: je Geraet eine '
-                            'Datenblatt-Frage, eine Preis-Frage, eine Verbrauchs-Frage, eine '
-                            'Alternativen-Frage. Nicht weniger, wenn mehr offen ist.'
-                            % (len(themen), ziel, ziel))
+                if getattr(self, '_sub_runden', 0) >= self.SUB_RUNDEN_MAX:
+                    return ('[GENUG] Du hattest schon %d Recherche-Runden. Keine weitere. Antworte jetzt mit dem, '
+                            'was du hast, und nenne offen, was fehlt.' % self.SUB_RUNDEN_MAX)
+                self._sub_runden = getattr(self, '_sub_runden', 0) + 1
                 log_aktivitaet('think', 'Subagenten starten (%d/%d): %s'
                                % (len(themen), ziel,
                                   ', '.join(str(t)[:36] for t in themen[:4])))
                 ergebnisse = subagent.starte(themen, max_parallel=subagent.parallel())
+                # Jeder Bericht bekommt seinen Anteil, damit keiner hinten abgeschnitten wird
+                anteil = max(1200, (self.SUB_PLATZ - 400) // max(1, len(ergebnisse)))
                 teile = []
                 for e in ergebnisse:
                     if e.get('fehler'):
                         teile.append('### %s\nFEHLER: %s' % (e.get('thema'), e['fehler']))
                         continue
-                    quellen = '\n'.join('- %s' % q for q in (e.get('quellen') or [])[:6])
-                    teile.append('### %s  (%.1f s)\n%s\n\nQuellen:\n%s'
-                                 % (e.get('thema'), e.get('dauer', 0), e.get('text', ''), quellen))
+                    quellen = '\n'.join('- %s' % q for q in (e.get('quellen') or [])[:3])
+                    kopf = '### %s  (%.1f s)\n' % (str(e.get('thema'))[:100], e.get('dauer', 0))
+                    platz = anteil - len(kopf) - len(quellen) - 20
+                    text = str(e.get('text', ''))
+                    if len(text) > platz:
+                        text = text[:max(300, platz)] + ' …(gekuerzt)'
+                    teile.append('%s%s\n\nQuellen:\n%s' % (kopf, text, quellen))
                 return '\n\n'.join(teile)
             except Exception as e:
                 return f'Subagenten-Fehler: {type(e).__name__}: {e}'
