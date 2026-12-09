@@ -286,15 +286,16 @@ def _warte(datei, gesendet, still, taste):
     letzte_ts = gesendet
     letzter_state = gesendet
     gezeigt = set()
-    rad = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
     i = 0
     mit = Mitschrift()
+    zuletzt, zuletzt_um, zeichen_alt = ('', ''), time.time(), 0
     while True:
         # 1) Fortschritt
         if not still:
             mit.lesen()
             for e in aktivitaet_seit(letzte_ts):
                 letzte_ts = max(letzte_ts, float(e.get('ts', 0)))
+                zuletzt, zuletzt_um = (str(e.get('typ')), str(e.get('text') or '')), time.time()
                 if e.get('typ') == 'cloud':          # steht unten schon: Modell und "arbeitet"
                     continue
                 zeile_leeren()
@@ -337,13 +338,21 @@ def _warte(datei, gesendet, still, taste):
                 status = 'wird gleich abgeholt'
             else:
                 status = 'arbeitet'
-            zeile_leeren()
+            if mit.zeichen != zeichen_alt:
+                zeichen_alt, zuletzt_um = mit.zeichen, time.time()
+            art = 'warten' if liegt else darstellung.taetigkeit(
+                zuletzt[0], zuletzt[1], mit.art, time.time() - zuletzt_um)
+            bild, wort = darstellung.gesicht(art, i)
             if mit.schwanz():
-                zeile = '%s %ds · %s' % (rad[i % len(rad)], dauer, mit.schwanz())
+                rest = '%ds · %s' % (dauer, mit.schwanz())
             else:
-                zeile = '%s %s · %ds%s · Esc = abbrechen' % (
-                    rad[i % len(rad)], status, dauer, ' · ↓ %d Zeichen' % mit.zeichen if mit.zeichen else '')
-            sys.stdout.write(dunkel(zeile[:breite() - 1]))
+                rest = '%ds%s%s · Esc = abbrechen' % (
+                    dauer, ' · ↓ %d Zeichen' % mit.zeichen if mit.zeichen else '',
+                    ' · ' + status if liegt else '')
+            vorn = '%s %s' % (bild.ljust(9), wort)
+            zeile_leeren()
+            sys.stdout.write(('\033[38;5;213m%s\033[0m ' % vorn if FARBE else vorn + ' ')
+                             + dunkel(rest[:max(0, breite() - len(vorn) - 4)]))
             sys.stdout.flush()
             i += 1
         if taste.warten(0.1):
@@ -519,7 +528,8 @@ def b_stufe(arg):
             return print(rot('Stufen: ' + ' | '.join(stufe.STUFEN) + '   (auch: low medium high xhigh max)'))
         stufe.setzen(ziel)
     jetzt = stufe.aktuell()
-    leiste = '  '.join((fett(gruen('[%s]' % s)) if s == jetzt else dunkel(s)) for s in stufe.STUFEN)
+    neon = lambda s, t: '\033[38;5;%dm%s\033[0m' % (darstellung.STUFENFARBE[s], t) if FARBE else t
+    leiste = '  '.join(neon(s, fett('[%s]' % s) if s == jetzt else s) for s in stufe.STUFEN)
     p = stufe.parameter()
     print('Denkstufe  ' + leiste)
     print(dunkel('           %d Schritte · %d Quellen · Selbstpruefung %s · %s'
@@ -595,8 +605,8 @@ def b_kontext(arg):
     s = kontext.lies() or {}
     prozent = int(s.get('prozent', 0))
     voll = max(0, min(20, prozent // 5))
-    farbe = rot if prozent >= 85 else gelb if prozent >= 70 else gruen
-    print('Kontext  ' + farbe('█' * voll) + dunkel('░' * (20 - voll)) + '  %d %%' % prozent
+    farbe = lambda t: '\033[%sm%s\033[0m' % (darstellung.kontextfarbe(prozent), t) if FARBE else t
+    print('Kontext  ' + farbe('█' * voll) + dunkel('░' * (20 - voll)) + farbe('  %d %%' % prozent)
           + dunkel('   /kompakt = verdichten · /neu = frisch beginnen'))
 
 
@@ -1274,7 +1284,7 @@ class Dock:
         k = lies_json(os.path.join(ORDNER, 'kontext.json'), {}) or {}
         prozent = int(k.get('prozent', 0))
         voll = max(0, min(10, (prozent + 5) // 10))
-        kf = '31' if prozent >= 85 else '33' if prozent >= 70 else '32'
+        kf = darstellung.kontextfarbe(prozent)
         st = lies_json(STATE, {}) or {}
         dienst = self.bot_dienst()
         if dienst != 'active':
@@ -1298,9 +1308,9 @@ class Dock:
             modell_teil = _grau('◆ ' + modell_aktiv())
         links = [(modell_teil, 3),
                  (_grau('Kontext ') + '\033[%sm%s\033[38;5;238m%s\033[0m' % (kf, '▰' * voll, '▱' * (10 - voll))
-                  + _grau(' %d%%' % prozent), 2),
+                  + ' \033[%sm%d%%%s\033[0m' % (kf, prozent, ' → /kompakt' if prozent >= 80 else ''), 5),
                  (modus, 9), ('\033[38;5;141m⧉ %d Sub\033[0m' % subs if subs else '', 8)]
-        rechts = [(bot, 9), (_grau('Stufe ' + _stufe.aktuell()), 1)]
+        rechts = [(bot, 9), (darstellung.stufenbalken(_stufe.aktuell(), _stufe.STUFEN), 4)]
         links = [t for t in links if t[0]]
         punkt = _grau(' · ')
         breite_von = lambda gruppe: sicht(punkt.join(t for t, _ in gruppe))

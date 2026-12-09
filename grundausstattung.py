@@ -21,6 +21,14 @@ ARBEITSWEISE = """
 5. Nachpruefen: Nach jeder Aenderung nachsehen, ob sie wirkt. Erst dann ist es "erledigt".
 6. Ehrlich berichten: was geht, was nicht, was du nicht geprueft hast.
 7. Abschliessen: Antworte, sobald du genug weisst. Ein klarer Zwischenstand ist besser als Runde um Runde.
+
+## Skills
+- BENUTZEN: Steht im Katalog [Skills] einer, der zum Auftrag passt, lade ihn zuerst mit skill_laden und folge ihm.
+  Nur den passenden, nicht mehrere auf Vorrat. Bei Kleinigkeiten (eine Frage, ein Befehl) keinen.
+- SCHREIBEN macht die Lernschleife nach der Aufgabe, nicht du mit Dateien. Ein Skill lohnt sich nur, wenn der
+  Nutzer "merk dir, wie das geht" sagt, wenn er dich korrigiert hat, wenn du einen Fehler ueberwunden hast oder
+  ein laengerer Weg wiederkommen wird. Nie fuer Einmaliges.
+- Ein Skill ist KURZ: ein Satz wann, hoechstens sechs Schritte, die echten Fallen, woran man Erfolg erkennt.
 """
 
 START_SKILLS = {
@@ -75,6 +83,22 @@ Die Antwort bezieht sich auf konkrete Stellen, nicht auf Allgemeines."""),
 2. Einen fertigen Entwurf liefern, keine Gliederung.
 3. Nichts erfinden: fehlende Namen, Daten, Preise als [Luecke] markieren.
 4. Nie selbst senden. Erst zeigen, dann auf ein Ja warten."""),
+    'herdr-multiplexer': (
+        'Nutze das, wenn es um Herdr geht: Terminals in Bereichen, Tabs und Panes, mehrere Agenten nebeneinander.',
+        """## Schritte
+1. Pruefen: `test "${HERDR_ENV:-}" = 1`. Nur dann laeufst du in Herdr und darfst es steuern.
+2. Sonst (z. B. Nutzer ist per SSH aus Herdr verbunden): nicht steuern, sondern dem Nutzer den Befehl nennen.
+3. Ansehen: `herdr workspace list`, `herdr pane list`, `herdr agent list`, `herdr pane read <id> --source recent --lines 40`.
+4. Neu daneben: `herdr pane split <id> --direction right|down --no-focus`, dann `herdr pane run <id> <befehl>`.
+5. PIpix in Herdr oeffnen: in einer Pane `ssh -t <benutzer>@<pi-adresse> pipix`.
+
+## Achte auf
+- Nie nur `herdr` zur Erkundung aufrufen (startet die Oberflaeche); Hilfe: `herdr pane`, `herdr agent`.
+- IDs aus der Ausgabe lesen, nie raten. Fremde Panes nur auf ausdruecklichen Wunsch beschreiben oder schliessen.
+- Befehle, die etwas aendern, laufen ueber die Bestaetigung.
+
+## Fertig wenn
+Ein `herdr pane read` zeigt das erwartete Ergebnis, oder der Nutzer hat den passenden Befehl."""),
 }
 
 

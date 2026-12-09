@@ -83,3 +83,7 @@ Werkzeugschritte erscheinen als `⏺ Befehl …` mit eingerücktem Ergebnis, die
 ## Grundausstattung
 
 PIpix bringt vom ersten Start eine feste Arbeitsweise und fünf Start-Skills mit (Fehler lösen, Website erkunden, Inhalte verstehen, große Aufgaben planen, Texte schreiben). Geänderte oder gelöschte Skills bleiben so.
+
+## Anzeige und Skills
+
+Beim Arbeiten zeigt die Statuszeile ein Gesicht passend zur Tätigkeit. Die Denkstufe ist farbig gestaffelt, der Kontext wird ab 70 % orange und ab 80 % rot. Skills sind kurz; gelernt wird nur, was wiederkommt (Korrektur, überwundener Fehler, längerer Weg oder "merk dir, wie das geht"). In Herdr: in einer Pane `ssh -t <benutzer>@<pi-adresse> pipix`.

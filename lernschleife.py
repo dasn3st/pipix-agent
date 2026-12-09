@@ -81,7 +81,7 @@ def lohnt_sich(auftrag, spur, erfolg):
         return 'korrektur'
     if erfolg and fehler and len(spur) >= 2:
         return 'fehler-ueberwunden'
-    if erfolg and len(set(s[0] for s in spur)) >= 2 and len(spur) >= 3:
+    if erfolg and len(set(s[0] for s in spur)) >= 3 and len(spur) >= 5:
         return 'mehrschrittig'
     return ''
 
@@ -112,12 +112,10 @@ Regeln:
 - Allgemein schreiben: Platzhalter wie <ziel-ip>, <thema>, <datei> statt einmaliger Werte.
   Keine Passwoerter, Schluessel, Tokens.
 - Beschreibung = EIN Satz, wann der Skill passt ("Nutze das, wenn ...").
-- Inhalt in Markdown mit genau diesen Abschnitten:
-  ## Wann einsetzen
-  ## Schritte          (nummeriert, mit den konkreten PIpix-Werkzeugen und Befehlen)
-  ## Stolpersteine      (was schiefging / worauf achten)
-  ## Erfolg pruefen
-  Hoechstens 2500 Zeichen.
+- Inhalt in Markdown, KURZ (hoechstens 900 Zeichen), mit genau diesen Abschnitten:
+  ## Schritte    (3 bis 6 nummerierte Zeilen mit den konkreten PIpix-Werkzeugen und Befehlen)
+  ## Achte auf   (hoechstens 3 echte Fallen)
+  ## Fertig wenn (eine Zeile)
 - "lehre": ein kurzer Satz, was PIpix aus dieser Aufgabe mitnimmt (auch bei "nichts").
 
 Antworte NUR mit JSON:
@@ -158,9 +156,9 @@ def anwenden(ergebnis, auftrag='', anlass=''):
         if not alt or alt['quelle'] != 'gelernt':
             aktion = 'neu'                       # installierte Skills fasst PIpix nicht an
     if aktion == 'neu' and skills.finde(name):
-        name = skills.slug(name + '-2')
+        aktion = 'nichts'                        # gibt es schon: keine Zwillinge anlegen
     if aktion in ('neu', 'verbessern'):
-        inhalt = _GEHEIM.sub('[geheim]', inhalt)[:4000]
+        inhalt = _GEHEIM.sub('[geheim]', inhalt)[:1400]
         skills.schreiben(name, beschreibung, inhalt, meta={'metadata-pipix': {
             'quelle': 'lernschleife', 'anlass': anlass, 'stand': time.strftime('%Y-%m-%d %H:%M')}})
     _protokoll({'aktion': aktion, 'name': name if aktion != 'nichts' else '', 'anlass': anlass,

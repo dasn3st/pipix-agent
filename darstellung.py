@@ -196,3 +196,77 @@ def ergebnis(eintrag, breite, farbe=True):
     if not farbe:
         return '  ⎿ ' + text
     return '  %s⎿%s %s%s%s' % (DUNKEL, AUS, DUNKEL if gut else ROT, text, AUS)
+
+
+# --- Statuszeile: Neonfarben ------------------------------------------------
+STUFENFARBE = {'niedrig': 51, 'mittel': 46, 'hoch': 226, 'extrahoch': 208, 'max': 199}
+
+
+def stufenbalken(name, stufen):
+    """'▮▮▮▯▯ hoch': je Stufe eine eigene Neonfarbe."""
+    teile = ''.join('\033[38;5;%dm▮' % STUFENFARBE.get(s, 245) if i <= stufen.index(name) else '\033[38;5;238m▯'
+                    for i, s in enumerate(stufen))
+    return '%s %s\033[1;38;5;%dm%s%s' % (teile, AUS, STUFENFARBE.get(name, 245), name, AUS)
+
+
+def kontextfarbe(prozent):
+    """Neongruen, ab 50 gelb, ab 70 orange, ab 80 rot."""
+    return '1;38;5;196' if prozent >= 80 else '1;38;5;208' if prozent >= 70 else '38;5;226' if prozent >= 50 else '38;5;46'
+
+
+# --- Gesichter: dieselben Stimmungen wie die Tamagotchi auf dem Display ------
+GESICHTER = {
+    'idle': ('(•ᴗ•)', '(-ᴗ-)'),        'happy': ('(^ᴗ^)', '\\(^ᴗ^)/'),     'play': ('(ﾉ•ᴗ•)ﾉ', '(づ•ᴗ•)づ'),
+    'love': ('(♥ᴗ♥)', '(˘ᴗ˘)♥'),       'eating': ('(•ω•)', '(-ω-)'),       'hungry': ('(•﹃•)', '(°﹃°)'),
+    'sad': ('(•︵•)', '(._.)'),          'serious': ('(•̀_•́)', '(•̀ᴗ•́)و'),  'angry': ('(ಠ_ಠ)', '(ง•̀_•́)ง'),
+    'surprised': ('(°o°)', '(⊙_⊙)'),    'confused': ('(・_・?)', '(?_?)'),   'wink': ('(•ᴗ-)', '(-ᴗ•)'),
+    'sleepy': ('(-_-)', '(=_=)'),       'sleeping': ('(-_-) z', '(-_-) zZ'),
+}
+# Taetigkeit -> (Stimmungen im Wechsel, Wort)
+TAETIGKEIT = {
+    'denken':   (('serious', 'confused', 'wink'), 'grübelt'),
+    'schreiben': (('happy', 'wink', 'idle'), 'schreibt'),
+    'suchen':   (('surprised', 'play', 'surprised'), 'stöbert'),
+    'lesen':    (('eating', 'idle', 'eating'), 'liest'),
+    'befehl':   (('serious', 'angry', 'serious'), 'werkelt'),
+    'merken':   (('love', 'wink'), 'merkt sich was'),
+    'fehler':   (('sad', 'confused'), 'hakt kurz'),
+    'warten':   (('hungry', 'idle'), 'wartet'),
+    'zaeh':     (('sleepy', 'sleeping'), 'braucht noch'),
+    'los':      (('idle', 'play'), 'legt los'),
+}
+
+
+def taetigkeit(typ, text, strom, sekunden_still):
+    """Aus dem letzten Protokolleintrag und dem Modellstrom die Taetigkeit ableiten."""
+    if sekunden_still > 45:
+        return 'zaeh'
+    if strom == 'text':
+        return 'schreiben'
+    if strom == 'denk':
+        return 'denken'
+    if typ == 'error' or (typ == 'result' and ' → ✗' in text):
+        return 'fehler'
+    if typ == 'memory':
+        return 'merken'
+    if typ in ('tool', 'exec'):
+        name = text.split('(', 1)[0]
+        if name.startswith('shell') or typ == 'exec':
+            return 'befehl'
+        if re.search(r'suche|recherche|wikipedia|netz|nmap|searchsploit', name):
+            return 'suchen'
+        if re.search(r'lesen|read|list|seite|ansehen|transkript|memos|skill', name):
+            return 'lesen'
+        if re.search(r'merken|gedaechtnis|wissen', name):
+            return 'merken'
+        return 'befehl'
+    if typ in ('think', 'result'):
+        return 'denken'
+    return 'los'
+
+
+def gesicht(art, takt):
+    """Gesicht und Wort; wechselt alle paar Takte durch die Stimmungen."""
+    stimmungen, wort = TAETIGKEIT[art]
+    bilder = [b for s in stimmungen for b in GESICHTER[s]]
+    return bilder[(takt // 4) % len(bilder)], wort
