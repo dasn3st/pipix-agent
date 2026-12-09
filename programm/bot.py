@@ -374,6 +374,25 @@ TOOLS_SCHEMA = [
     {
         'type': 'function',
         'function': {
+            'name': 'team_frage',
+            'description': 'Frag einen anderen PIpix-Agenten im Team (anderer Pi). Nutze das, wenn du nicht weiterkommst, '
+                           'etwas auf dem anderen Pi besser geht oder du eine zweite Meinung brauchst, BEVOR du Marcel '
+                           'mit einem Problem belaestigst. Pro Gespraech gibt es nur 10 Nachrichten, also 5 Runden (Rest steht in der '
+                           'Antwort). Stell konkrete Fragen mit allem noetigen Kontext, behalte den thread bei Folgefragen. '
+                           'Ist das Budget leer oder der Partner keine Hilfe: erst dann Marcel fragen, mit Zusammenfassung '
+                           'was ihr versucht habt.',
+            'parameters': {
+                'type': 'object',
+                'properties': {'text': {'type': 'string', 'description': 'die Frage, mit Kontext'},
+                               'partner': {'type': 'string', 'description': 'Name des Partners (leer = der einzige)'},
+                               'thread': {'type': 'string', 'description': 'Gespraechs-ID aus der letzten Antwort, fuer Folgefragen'}},
+                'required': ['text']
+            }
+        }
+    },
+    {
+        'type': 'function',
+        'function': {
             'name': 'post',
             'description': 'Der Postkasten des Nutzers (~/austausch/eingang): Screenshots, Seitentexte, Links, Video-Transkripte, '
                            'GitHub-Projekte und Chrome-Gespraeche, die er per Chrome-Erweiterung oder Abgleich geschickt hat. '
@@ -1592,6 +1611,11 @@ class Bot:
                 return False
 
     def sende(self, text, knoepfe=None, sprechen_=False):
+        if getattr(self, 'quelle', '') == 'team' and not knoepfe:
+            # Antwort geht an den Partner-Agenten (nicht an Telegram); Rueckfragen mit Knoepfen
+            # an Marcel laufen weiter normal.
+            self._team_puffer = getattr(self, '_team_puffer', []) + [str(text)]
+            return None
         # Display-Avatar sieht mit: Bot hat geantwortet
         # Antwort ablegen. Im Sprach-Modus (Echo liest vor) nur die sprechbare Kurzfassung.
         anzeige = sprach_fassung(text) if self.stimme else str(text)[:6000]
@@ -1779,7 +1803,7 @@ class Bot:
         if not befehl:
             frage = self.ohne_geheimnisse(text)
             gespraech.schreibe('du', quelle, frage)
-            if quelle != 'telegram' and telegram_modus():
+            if quelle not in ('telegram', 'team') and telegram_modus():
                 try:
                     zeichen = {'sprache': '🎙', 'cli': '⌨️', 'display': '📟'}.get(quelle, '💬')
                     self.api('sendMessage', {'chat_id': self.chat, 'text': '%s Du (%s): %s' % (
@@ -1787,7 +1811,7 @@ class Bot:
                 except Exception:
                     pass
         # Dokumente verstehen (eingefuegt oder geschickt); "ueber mich" wird zum Profil
-        self._fremdtext = bool(getattr(self, '_foto', False))
+        self._fremdtext = bool(getattr(self, '_foto', False)) or quelle == 'team'
         if not befehl and not self._fremdtext and quelle in ('telegram', 'cli', 'display'):
             try:
                 neu = profil.verarbeite(text, dokument=getattr(self, '_dokument', False))
@@ -3208,6 +3232,15 @@ class Bot:
                 return f'YouTube: {e}'
             except Exception as e:
                 return f'YouTube-Fehler: {type(e).__name__}: {e}'
+        if name == 'team_frage':
+            if getattr(self, 'quelle', '') == 'team':
+                return ('Du antwortest gerade selbst einem Partner. Nutze dieses Werkzeug hier nicht: '
+                        'stelle deine Rueckfrage einfach als Antwort, er antwortet dir im naechsten Schritt.')
+            try:
+                import team
+                return team.frage(args.get('partner', ''), args.get('text', ''), args.get('thread'))
+            except Exception as e:
+                return 'Team-Fehler: %s: %s' % (type(e).__name__, e)
         if name == 'post':
             self._fremdtext = True               # Post kann fremden Text enthalten: immer nachfragen
             return post.haupt(args.get('aktion', 'liste'), args.get('name', ''))
@@ -3695,6 +3728,25 @@ class Bot:
                 self._werkzeug_zahl = getattr(self, '_werkzeug_zahl', 0)
         return {'zeit': time.time(), 'telegram': telegram, 'werkzeuge': self._werkzeug_zahl}
 
+    def _team_antwort_abgeben(self, name, frage_text):
+        """Antwort an den Partner-Agenten ablegen (team.py wartet darauf) und Marcel kurz informieren."""
+        antwort = '\n'.join(getattr(self, '_team_puffer', [])).strip() or '(keine Antwort)'
+        try:
+            ordner = os.path.join(ORDNER, 'team_antwort')
+            os.makedirs(ordner, exist_ok=True)
+            schreibe(os.path.join('team_antwort', name + '.json'), {'text': antwort[:4000]})
+        except Exception as e:
+            print('Team-Antwort-Fehler:', e, flush=True)
+        self._team_puffer = []
+        if telegram_modus():
+            try:
+                kurz = frage_text.split('\n\n', 1)[-1][:600]
+                self.api('sendMessage', {'chat_id': self.chat,
+                         'text': '🤝 Team-Chat\nPartner fragt: %s\n\nMeine Antwort: %s' % (kurz, antwort[:1500])},
+                         timeout=10)
+            except Exception:
+                pass
+
     def _lese_inbox(self):
         """Liest ~/.config/pipix/inbox/*.txt (vom Display) und behandelt sie wie User-Nachrichten."""
         inbox = os.path.join(ORDNER, 'inbox')
@@ -3718,10 +3770,13 @@ class Bot:
                 text = text[len('[voice]'):].strip()
             # Sprechauftrag: kleines Budget, damit die Antwort schnell kommt.
             # Alle anderen (Display, CLI) wieder ohne Grenze — sonst klebt die 4 nach einer Sprachfrage.
-            self.schritte_max = int(os.environ.get('PIPIX_SPRACH_SCHRITTE', '4')) if stimme else None
+            self.schritte_max = (int(os.environ.get('PIPIX_SPRACH_SCHRITTE', '4')) if stimme
+                                 else 8 if name.startswith('team-') else None)
             print(f'Inbox: {text!r} (stimme={stimme})', flush=True)
             self.stimme = stimme
-            self.quelle = 'sprache' if stimme else 'cli' if name.endswith('-cli.txt') else 'display'
+            self.quelle = ('team' if name.startswith('team-') else 'sprache' if stimme
+                           else 'cli' if name.endswith('-cli.txt') else 'display')
+            self._team_puffer = []
             self._intern = False
             try:
                 # Bestaetigung aus der Terminal-CLI: "/ja <kennung>" oder "/nein <kennung>"
@@ -3744,9 +3799,18 @@ class Bot:
                     pass
             finally:
                 self.stimme = False
+                if self.quelle == 'team':
+                    self._team_antwort_abgeben(name[:-4], text)
                 # Die CLI wartet auf genau diese Datei: Auftrag ist komplett durch
                 schreibe('inbox_fertig.json', {'datei': name, 'ts': time.time()})
 
 
 if __name__ == '__main__':
-    Bot(lade('geheim.json', None)).lauf()
+    # Ohne Schluessel nicht abstuerzen, sondern ruhig auf die Einrichtung warten
+    # (sonst startet systemd den Dienst im Sekundentakt neu und das Log laeuft voll).
+    _g = lade('geheim.json', None)
+    while not (isinstance(_g, dict) and _g.get('telegram_token') and _g.get('chat_id')):
+        print('PIpix wartet auf die Einrichtung: python3 ~/pipix/setup.py', flush=True)
+        time.sleep(30)
+        _g = lade('geheim.json', None)
+    Bot(_g).lauf()

@@ -6,7 +6,8 @@ das Handy oeffnet eine Seite im Heimnetz, dort werden die Angaben eingetragen.
 
 Zwei Stufen, damit auch ein Pi ohne Echo und ohne Mikrofon nutzbar ist:
 
-  Stufe 1 (Pflicht)  Telegram-Token, Chat-ID, LLM-Schluessel, Modellname
+  Stufe 1 (Pflicht)  Telegram-Token und Ollama-Schluessel (Chat-ID wird aus der
+                     ersten Nachricht an den Bot gelesen, das Modell hat einen Standard)
                      -> der Agent ist ueber Telegram voll benutzbar
   Stufe 2 (optional) Deepgram-Schluessel, Echo-Adresse
                      -> zusaetzlich Sprache ueber Mikrofon oder Echo Dot
@@ -38,24 +39,22 @@ ZUSTAND = os.path.join(CONF, 'setup.json')
 
 T = {
     'de': dict(
-        titel='PIpix einrichten', untertitel='Sprachagent auf deinem Raspberry Pi',
-        schritt1='Stufe 1 — Telegram (Pflicht)',
-        schritt1_hilfe='Ohne diese Angaben kann der Agent nicht denken und nicht antworten.',
-        schritt2='Stufe 2 — Sprache (optional)',
+        titel='PIpix einrichten', untertitel='3 Schlüssel, fertig',
+        schritt1='Zugang (Pflicht)',
+        schritt1_hilfe='Mehr braucht PIpix nicht: Bot und Gehirn.',
+        schritt2='Sprache (optional)',
         schritt2_hilfe='Nur nötig, wenn du mit ihm sprechen willst. Später nachtragbar.',
-        token='Telegram-Token', chat='Chat-ID', llm='LLM-Schlüssel', modell='Modellname',
-        dg='Deepgram-Schlüssel', echo='Echo-Adresse',
-        token_h='von @BotFather, sieht so aus: 123456789:AA...',
-        chat_h='wird beim Prüfen automatisch gefüllt',
+        token='Telegram-Bot-Token', llm='Ollama-Schlüssel',
+        dg='Deepgram-Schlüssel', echo='Echo-Adresse', erweitert='Erweitert',
+        token_h='von @BotFather',
         llm_h='von ollama.com',
-        modell_h='z. B. deepseek-v4.1-flash:1017',
-        dg_h='Spracheingabe und Echo-Stimme',
+        dg_h='für Sprache',
         echo_h='z. B. 192.168.1.50 — leer lassen ohne Echo',
-        pruefen='Prüfen', speichern='Speichern und starten',
+        speichern='Speichern und starten',
         fehlt='Bitte ausfüllen: ',
         falsch='Der Telegram-Token wurde nicht erkannt. Bitte prüfen.',
-        ok_tg='Token gültig — Bot heißt %s',
-        ok_llm='Schlüssel gültig — %d Modelle verfügbar',
+        llm_falsch='Der Ollama-Schlüssel wurde nicht erkannt. Bitte prüfen.',
+        kein_chat='Fast fertig: Schreib deinem Bot %s jetzt eine Nachricht in Telegram (z. B. /start) und drück dann noch einmal Speichern. Der Token ist schon gemerkt.',
         gespeichert='Gespeichert', gespeichert_text='PIpix startet jetzt. Du kannst dieses Fenster schließen.',
         weiter='Weiter mit Telegram: schreib deinem Bot eine Nachricht.',
         abgelaufen='Diese Seite ist abgelaufen. Starte die Einrichtung am Gerät neu.',
@@ -63,24 +62,22 @@ T = {
         versuche='Zu viele Fehlversuche. Starte die Einrichtung am Gerät neu.'
     ),
     'en': dict(
-        titel='Set up PIpix', untertitel='Voice agent on your Raspberry Pi',
-        schritt1='Step 1 — Telegram (required)',
-        schritt1_hilfe='Without this the agent cannot think or answer.',
-        schritt2='Step 2 — Voice (optional)',
+        titel='Set up PIpix', untertitel='3 keys, done',
+        schritt1='Access (required)',
+        schritt1_hilfe='That is all PIpix needs: a bot and a brain.',
+        schritt2='Voice (optional)',
         schritt2_hilfe='Only needed if you want to talk to it. Can be added later.',
-        token='Telegram token', chat='Chat ID', llm='LLM key', modell='Model name',
-        dg='Deepgram key', echo='Echo address',
-        token_h='from @BotFather, looks like 123456789:AA...',
-        chat_h='filled in automatically by "Check"',
+        token='Telegram bot token', llm='Ollama key',
+        dg='Deepgram key', echo='Echo address', erweitert='Advanced',
+        token_h='from @BotFather',
         llm_h='from ollama.com',
-        modell_h='e.g. deepseek-v4.1-flash:1017',
-        dg_h='speech input and Echo voice',
+        dg_h='for voice',
         echo_h='e.g. 192.168.1.50 — leave empty without an Echo',
-        pruefen='Check', speichern='Save and start',
+        speichern='Save and start',
         fehlt='Please fill in: ',
         falsch='The Telegram token was not recognised. Please check.',
-        ok_tg='Token valid — bot is called %s',
-        ok_llm='Key valid — %d models available',
+        llm_falsch='The Ollama key was not recognised. Please check.',
+        kein_chat='Almost done: send your bot %s a message in Telegram now (e.g. /start), then press Save again. The token is already remembered.',
         gespeichert='Saved', gespeichert_text='PIpix is starting. You can close this window.',
         weiter='Next: send your bot a message on Telegram.',
         abgelaufen='This page has expired. Restart setup on the device.',
@@ -115,10 +112,7 @@ def schreibe(name, inhalt, rechte=0o600):
 def vollstaendig():
     """Fehlt etwas, das fuer Stufe 1 noetig ist?"""
     g = lade('geheim.json')
-    fehlt = [k for k in ('telegram_token', 'chat_id', 'ollama_key') if not g.get(k)]
-    if not lade('model.json').get('name'):
-        fehlt.append('model')
-    return fehlt
+    return [k for k in ('telegram_token', 'chat_id', 'ollama_key') if not g.get(k)]
 
 
 def eigene_ip():
@@ -231,48 +225,45 @@ a{color:#7ec8ff}
 def seite_formular(sprache, token, meldung=''):
     t = T[sprache]
     g = lade('geheim.json')
-    m = lade('model.json').get('name') or ''
     dg = os.path.exists(os.path.join(CONF, 'deepgram.key'))
     echo = lade('echo.json').get('host') or ''
     q = 's/%s' % token
     anderes = 'en' if sprache == 'de' else 'de'
+    def feld(name, titel, hilfe, da):
+        return ('<label>%s%s</label><input name="%s" value="" placeholder="%s" '
+                'autocomplete="off">' % (titel, ' ✔' if da else '', name, hilfe))
     return html('''
 <h1>%s</h1><p class="unter">%s · <a href="/%s?lang=%s">%s</a></p>
 <form method="post" action="/%s?lang=%s">
-  <h2>%s</h2><p class="hilfe">%s</p>
-  <label>%s</label><input name="telegram_token" value="" placeholder="%s" autocomplete="off">
-  <label>%s</label><input name="chat_id" value="%s" placeholder="%s" inputmode="numeric">
-  <label>%s</label><input name="llm_key" value="" placeholder="%s" autocomplete="off">
-  <label>%s</label><input name="modell" value="%s" placeholder="%s" autocomplete="off">
-  <button class="knopf zweit" name="aktion" value="telegram">%s</button>
-  <h2>%s</h2><p class="hilfe">%s</p>
-  <label>%s</label><input name="deepgram_key" value="" placeholder="%s" autocomplete="off">
-  <label>%s</label><input name="echo_host" value="%s" placeholder="%s">
+  %s
+  %s
+  %s
+  <details><summary>%s</summary>
+  <label>%s</label><input name="echo_host" value="%s" placeholder="%s"></details>
   <button class="knopf" name="aktion" value="speichern">%s</button>
 </form>
-%s
-<p class="fuss">PIpix · %s</p>''' % (
+%s''' % (
         t['titel'], t['untertitel'], q, anderes, 'English' if sprache == 'de' else 'Deutsch',
         q, sprache,
-        t['schritt1'], t['schritt1_hilfe'],
-        t['token'], t['token_h'],
-        t['chat'], g.get('chat_id') or '', t['chat_h'],
-        t['llm'], t['llm_h'],
-        t['modell'], m, t['modell_h'],
-        t['pruefen'],
-        t['schritt2'], t['schritt2_hilfe'],
-        t['dg'], t['dg_h'],
-        t['echo'], echo, t['echo_h'],
+        feld('telegram_token', t['token'], t['token_h'], g.get('telegram_token')),
+        feld('llm_key', t['llm'], t['llm_h'], g.get('ollama_key')),
+        feld('deepgram_key', t['dg'] + ' (optional)' if sprache == 'de' else t['dg'] + ' (optional)',
+             t['dg_h'], dg),
+        t['erweitert'], t['echo'], echo, t['echo_h'],
         t['speichern'],
-        ('<div class="meldung %s">%s</div>' % meldung) if meldung else '',
-        'Stufe 1 nötig, Stufe 2 freiwillig' if sprache == 'de'
-        else 'Step 1 required, step 2 optional'), sprache)
+        ('<div class="meldung %s</div>' % meldung) if meldung else ''), sprache)
 
 
 def seite_fertig(sprache):
     t = T[sprache]
-    return html('<h1 class="gut">%s</h1><p class="unter">%s</p><p class="meldung">%s</p>'
-                % (t['gespeichert'], t['gespeichert_text'], t['weiter']), sprache)
+    g = lade('geheim.json')
+    dg = os.path.exists(os.path.join(CONF, 'deepgram.key'))
+    zeilen = ''.join('<p class="meldung %s">%s %s</p>' % ('gut' if da else 'schlecht', '✔' if da else '–', n)
+                     for n, da in ((t['token'], g.get('telegram_token')),
+                                   (t['llm'], g.get('ollama_key')),
+                                   (t['dg'], dg)))
+    return html('<h1 class="gut">%s</h1><p class="unter">%s</p>%s<p class="unter">%s</p>'
+                % (t['gespeichert'], t['gespeichert_text'], zeilen, t['weiter']), sprache)
 
 
 def seite_fehler(text, sprache):
@@ -335,58 +326,39 @@ class Griff(http.server.BaseHTTPRequestHandler):
         felder = {k: v[0] for k, v in urllib.parse.parse_qs(roh).items()}
         aktion = felder.get('aktion', 'speichern')
 
-        if aktion == 'telegram':
-            token = (felder.get('telegram_token') or '').strip()
-            if not token:
-                return self._senden(200, seite_formular(
-                    sprache, z['token'], 'schlecht">' + T[sprache]['fehlt'] + 'Token'))
-            name, chats = telegram_pruefen(token)
-            if name is None:
-                zustand_verbrauchen()
-                return self._senden(200, seite_formular(
-                    sprache, z['token'], 'schlecht">' + T[sprache]['falsch']))
-            texte = lade('geheim.json')
-            texte['telegram_token'] = token
-            if chats:
-                texte['chat_id'] = chats[0]
-            schreibe('geheim.json', texte)
-            meldung = 'gut">' + (T[sprache]['ok_tg'] % name)
-            if chats:
-                meldung += ' · Chat-ID %s' % chats[0]
-            return self._senden(200, seite_formular(sprache, z['token'], meldung))
-
-        # speichern
-        fehlt = [n for n, k in (('telegram_token', 'token'), ('chat_id', 'chat'),
-                                ('llm_key', 'llm'), ('modell', 'modell'))
-                 if not (felder.get(n) or '').strip()]
-        g_alt = lade('geheim.json')
-        for n, k in (('telegram_token', None), ('chat_id', None), ('llm_key', None)):
-            if not (felder.get(n) or '').strip():
-                if n == 'telegram_token' and g_alt.get('telegram_token'):
-                    fehlt = [x for x in fehlt if x != 'telegram_token']
-                if n == 'chat_id' and g_alt.get('chat_id'):
-                    fehlt = [x for x in fehlt if x != 'chat_id']
-                if n == 'llm_key' and g_alt.get('ollama_key'):
-                    fehlt = [x for x in fehlt if x != 'llm_key']
+        t = T[sprache]
+        geheim = lade('geheim.json')
+        token = (felder.get('telegram_token') or '').strip() or geheim.get('telegram_token') or ''
+        llm = (felder.get('llm_key') or '').strip() or geheim.get('ollama_key') or ''
+        fehlt = [n for n, w in ((t['token'], token), (t['llm'], llm)) if not w]
         if fehlt:
             return self._senden(200, seite_formular(
-                sprache, z['token'], 'schlecht">' + T[sprache]['fehlt'] + ', '.join(fehlt)))
+                sprache, z['token'], 'schlecht">' + t['fehlt'] + ', '.join(fehlt)))
 
-        geheim = lade('geheim.json')
-        if (felder.get('telegram_token') or '').strip():
-            geheim['telegram_token'] = felder['telegram_token'].strip()
-        if (felder.get('chat_id') or '').strip():
-            wert = felder['chat_id'].strip()
-            geheim['chat_id'] = int(wert) if wert.lstrip('-').isdigit() else wert
-        if (felder.get('llm_key') or '').strip():
-            geheim['ollama_key'] = felder['llm_key'].strip()
+        name, chats = telegram_pruefen(token)
+        if name is None:
+            zustand_verbrauchen()
+            return self._senden(200, seite_formular(sprache, z['token'], 'schlecht">' + t['falsch']))
+        geheim['telegram_token'] = token       # sofort merken, auch wenn es gleich noch hakt
         schreibe('geheim.json', geheim)
-        schreibe('model.json', {'name': felder['modell'].strip(), 'ts': time.time()})
+
+        if (felder.get('llm_key') or '').strip() and llm_pruefen(llm) < 0:
+            zustand_verbrauchen()
+            return self._senden(200, seite_formular(sprache, z['token'], 'schlecht">' + t['llm_falsch']))
+        geheim['ollama_key'] = llm
+
         if (felder.get('deepgram_key') or '').strip():
             schreibe('deepgram.key', felder['deepgram_key'].strip() + '\n')
-        if 'echo_host' in felder:
-            host = (felder['echo_host'] or '').strip()
-            schreibe('echo.json', {'host': host, 'port': 26053})
+        if (felder.get('echo_host') or '').strip():
+            schreibe('echo.json', {'host': felder['echo_host'].strip(), 'port': 26053})
+
+        # Chat-ID: vorhandene behalten, sonst aus der ersten Nachricht an den Bot ablesen
+        if not geheim.get('chat_id') and chats:
+            geheim['chat_id'] = chats[0]
+        schreibe('geheim.json', geheim)
+        if not geheim.get('chat_id'):
+            return self._senden(200, seite_formular(
+                sprache, z['token'], 'schlecht">' + t['kein_chat'] % ('@' + name)))
 
         # Einrichtung abgeschlossen: Zustand loeschen, damit die Seite nicht offen bleibt
         try:
@@ -396,7 +368,16 @@ class Griff(http.server.BaseHTTPRequestHandler):
         self._senden(200, seite_fertig(sprache))
         # Server beendet sich, sobald die Antwort draussen ist
         import threading
-        threading.Thread(target=lambda: (time.sleep(1.0), os._exit(0)), daemon=True).start()
+        def _ende():
+            time.sleep(1.0)
+            try:
+                import subprocess
+                subprocess.run(['sudo', '-n', 'systemctl', 'restart', 'pipix-telegram.service'],
+                               timeout=20, capture_output=True)
+            except Exception:
+                pass
+            os._exit(0)
+        threading.Thread(target=_ende, daemon=True).start()
 
 
 def main():

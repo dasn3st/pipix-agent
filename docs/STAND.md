@@ -1,6 +1,6 @@
 # Stand und Fahrplan
 
-Stand: 9. Dezember 2026
+Stand: 10. Dezember 2026
 
 ## Läuft (auf Raspberry Pi 3B+, Kali)
 - Telegram, Terminal, Display, Echo Dot mit gemeinsamem Gespräch
@@ -10,6 +10,18 @@ Stand: 9. Dezember 2026
 - Puls, Terminal-Oberfläche, SSH-Seite
 - WLAN-Wächter: stößt die Verbindung an, wenn kein Netz da ist (läuft, Ausfall noch nicht erprobt)
 - Internes WLAN des Pi 3B+ unter Kali: fehlte nur das Paket `firmware-brcm80211`
+
+## Installationstest auf einem Raspberry Pi 2 (10. Dezember 2026)
+Frische Kali-Installation (32-Bit), PIpix per `install.sh --desktop`, Display 320×480 per SPI. Beobachtet:
+- Der Pi 2 hat kein WLAN. Ein USB-Stick mit RTL8188ETV (`rtl8xxxu`) lief nach dem Verbinden einwandfrei und startet beim Hochfahren mit.
+- Tastaturlayout, Sprache und Zeitzone mussten von Hand auf Deutsch gestellt werden.
+- PIpix-Dienste zusammen: rund 116 MB RAM, davon der Team-Dienst 16 MB.
+- Unterspannung (`throttled=0x50005`), das Netzteil war zu schwach.
+- Chromium und Firefox zeichnen auf dem `fbdev`-Bildschirm nicht richtig (grünes Fenster, Absturz); für PIpix unwichtig, weil die Agenten selbst recherchieren.
+- Die Einrichtungsseite war zu lang und hatte Fehler (Formatierungsfehler, Deepgram-Schlüssel ging verloren, Modellwahl, Chat-ID-Feld). Das ist behoben: drei Schlüssel, Prüfung beim Speichern, Statusliste am Ende.
+- Der Einrichtungsbildschirm blieb stehen und hatte kein Schließen-Kreuz. Er verschwindet jetzt von selbst, und es gibt ein Kreuz.
+- Ohne Schlüssel stürzte der Dienst in einer Schleife ab; er wartet jetzt auf die Einrichtung.
+- Neu aus dem Test: Spitzname, Avatar-Farbe, Team (siehe [Team](TEAM.md)).
 
 ## Belastung auf dem Pi 3B+
 Beobachtet im Betrieb (8. Dezember 2026):
@@ -22,6 +34,8 @@ Beobachtet im Betrieb (8. Dezember 2026):
 Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Karte beschädigen.
 
 ## Gebaut, aber noch nicht ausreichend getestet
+- Team: Kopplung zwischen zwei echten Geräten, Postkasten-Spiegelung mit der Chrome-Erweiterung, Knopf zum Angleichen des Modells
+- Spracheingabe auf dem Pi 2 (dort ist kein Mikrofon angeschlossen)
 - Installation auf einem frischen Gerät, inklusive Display-Skript und ZIP-Paket (bisher nur Probelauf in leeren Ordnern, ohne Paket-Downloads und Einrichtungsseite)
 - Automodus in Telegram mit echten Befehlen
 - Telegram-Sprachnachrichten nach der Fehlerbehebung
@@ -34,8 +48,8 @@ Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Kar
 - Manche Hinweise im System-Prompt gehen von `sudo` ohne Passwort aus
 
 ## Als Nächstes
-1. Komplettdurchlauf von leerer SD-Karte: ein Agent richtet mit `ANLEITUNG-FUER-AGENTEN.md` alles ein, Abweichungen werden notiert (danach auch Raspberry Pi 2, 32-Bit)
-2. Fehler aus dem Test beheben
+1. Komplettdurchlauf von leerer SD-Karte: ein Agent richtet mit `ANLEITUNG-FUER-AGENTEN.md` alles ein, Abweichungen werden notiert (Pi 2 ist von Hand durchgelaufen, siehe oben)
+2. Team mit zwei echten Geräten erproben, Fehler aus den Tests beheben
 3. Landingpage mit Geschichte und Screenshots
 4. Lizenz festlegen, dann öffentlich
 

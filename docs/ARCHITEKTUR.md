@@ -25,7 +25,9 @@ Es gibt **eine** Agent-Instanz. Alle Eingänge landen bei ihr, deshalb ist das G
 | `erinnerung.py`, `gedaechtnis.py` | Langzeitgedächtnis |
 | `subagent.py`, `web.py` | Recherche |
 | `gefahr.py` | was immer nachfragt |
-| `ort.py` | alles, was auf jedem Gerät anders ist |
+| `ort.py` | alles, was auf jedem Gerät anders ist (Name, Spitzname, Avatar-Farbe) |
+| `team.py` | Kopplung, Abgleich, Postkasten-Spiegelung und Mini-Chat mit anderen Geräten, siehe [Team](TEAM.md) |
+| `setup.py` | Einrichtungsseite im Browser (Port 8787, Link 15 Minuten gültig) |
 
 ## Lernschleife
 1. Nach einer Aufgabe prüft PIpix, ob sich Lernen lohnt: mehrere Schritte, ein überwundener Fehler,
@@ -52,7 +54,8 @@ Gespräche und Teile des Gedächtnisses verlassen das Gerät dabei.
 | `geheim.json`, `deepgram.key` | Schlüssel |
 | `anbieter.json` | Anbieter-Kette |
 | `mcp.json` | MCP-Server |
-| `ort.json` | dein Name, optional dein Netz |
+| `ort.json` | dein Name, Spitzname, Avatar-Farbe, optional dein Netz |
+| `team.json`, `team_chat/` | gekoppelte Geräte, Schlüssel, Gesprächsverläufe |
 | `puls.json`, `PULS.md` | Kontrollgang |
 | `echo.json` | Adresse des Echo |
 | `dienste.json` | eigene Dienste für die Statusanzeige |

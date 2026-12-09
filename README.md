@@ -97,7 +97,7 @@ Netzteil nicht sparen: Unterspannung lässt den Pi drosseln und kann die SD-Kart
 
 ## Einrichten
 Du brauchst: Raspberry Pi (getestet 3B+), microSD-Karte (am besten 16 GB oder mehr) mit Kartenleser, ordentliches Netzteil, ein 3,5-Zoll-SPI-Touchdisplay (optional), Internet,
-Telegram-Bot-Token und einen Modell-Schlüssel.
+Telegram-Bot-Token und einen Modell-Schlüssel (Ollama). Mehr brauchst du nicht; ein Deepgram-Schlüssel für bessere Sprache ist optional.
 
 **Weg 1: ein Agent richtet alles ein (empfohlen zum Ausprobieren)**
 1. SD-Karte normal flashen, Pi ins Netz, SSH an.
@@ -127,6 +127,7 @@ Erklärung, Prüfliste und Fehlersuche: [Display einrichten](display/DISPLAY.md)
 - [Aufgabe für den einrichtenden Agenten](ANLEITUNG-FUER-AGENTEN.md)
 - [Bedienung](docs/BEDIENUNG.md)
 - [So funktioniert es](docs/ARCHITEKTUR.md)
+- [Team: mehrere Geräte zusammen](docs/TEAM.md)
 - [Stand und Fahrplan](docs/STAND.md)
 - [Die Geschichte](docs/STORY.md)
 - [Halter drucken](hardware/halter/DRUCKANLEITUNG.md)

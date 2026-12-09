@@ -1,0 +1,13 @@
+[Unit]
+Description=PIpix Team (Kopplung und Abgleich mit anderen Agenten)
+After=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@PFAD@
+ExecStart=/usr/bin/python3 -u @PFAD@/team.py --serve
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

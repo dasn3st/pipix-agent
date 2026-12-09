@@ -23,7 +23,7 @@ fi
 
 sudo_() { if sudo -n true 2>/dev/null; then sudo -n "$@"; else sudo "$@"; fi; }
 
-DIENSTE="pipix-telegram pipix-berichte pipix-display pipix-antouch pipix-echo"
+DIENSTE="pipix-telegram pipix-berichte pipix-team pipix-display pipix-antouch pipix-echo"
 
 vorlage() {   # $1 = Dateiname in systemd/  — Platzhalter fuellen
     sed -e "s|@USER@|$BENUTZER|g" -e "s|@PFAD@|$ZIEL|g" -e "s|@HOME@|$HOME|g" "$SRC/systemd/$1"
@@ -120,7 +120,7 @@ chmod 700 "$CONF"
 
 echo "== 5/6  Dienste =="
 # Ohne Desktop kein Display-Dienst, ohne Echo keine Echo-Bridge
-AKTIV="pipix-telegram pipix-berichte"
+AKTIV="pipix-telegram pipix-berichte pipix-team"
 if systemctl cat display-manager.service >/dev/null 2>&1; then
     AKTIV="$AKTIV pipix-display"
     grep -qi touch /proc/bus/input/devices 2>/dev/null && AKTIV="$AKTIV pipix-antouch"

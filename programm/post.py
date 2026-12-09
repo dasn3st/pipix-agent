@@ -57,6 +57,18 @@ def liste():
     return '\n'.join(zeilen)
 
 
+def _team_melden(namen):
+    """Gelesene Post dem Team melden (im Hintergrund, ohne Team-Dienst passiert nichts)."""
+    if not namen:
+        return
+    try:
+        import threading
+        import team
+        threading.Thread(target=team.post_gelesen_melden, args=(list(namen),), daemon=True).start()
+    except Exception:
+        pass
+
+
 def lesen(name=''):
     """Liest neue Post (eine Datei oder alle), verschiebt sie nach 'gelesen'."""
     dateien = _neu()
@@ -85,6 +97,7 @@ def lesen(name=''):
         else:
             aus.append('\n===== %s =====\n(Bilddatei, jetzt unter %s; mit bild_ansehen ansehen)' % (n, ziel))
         shutil.move(p, ziel)
+    _team_melden([n for n, _ in dateien if n not in rest])
     if rest:
         aus.append('\nNoch ungelesen (zu viel auf einmal): %s. Nochmal post(aktion="lesen") rufen.' % ', '.join(rest))
     return '\n'.join(aus)

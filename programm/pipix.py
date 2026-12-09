@@ -41,6 +41,18 @@ TK_ICON_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'icons_tk
 AVATAR_ZOOM = 4   # 60x54 px * 4 = 240x216, Raender sind durchsichtig
 AVATAR_VERLAUF = ('#af87ff', '#d787ff', '#ff87ff', '#ff87d7')  # Violett -> Pink (wie CLI 141/177/213/212)
 AVATAR_GESICHT = '#121212'
+
+
+def avatar_verlauf(farbton=None):
+    """Vier Stufen oben->unten. None = Markenverlauf; sonst Verlauf rund um den Farbton (0-359)."""
+    if farbton is None:
+        return AVATAR_VERLAUF
+    import colorsys
+    stufen = []
+    for i in range(4):
+        r, g, b = colorsys.hsv_to_rgb(((farbton + (i - 1.5) * 7) % 360) / 360.0, 0.53 + i * 0.02, 1.0)
+        stufen.append('#%02x%02x%02x' % (int(r * 255), int(g * 255), int(b * 255)))
+    return tuple(stufen)
                   # 4 = groesser, 5 = alte Groesse (fuellt die ganze Flaeche).
 
 
@@ -449,6 +461,8 @@ class PIpix:
         a = json.load(open(os.path.join(HIER, 'avatar.json')))
         self.frames, self.anims = a['frames'], a['anims']
         self.bilder = {}
+        self._avatar_farbton = ort.avatar_farbe()
+        self._avatar_vorschau = None
         self.arsenal_bilder = {}
         self.icon_cache = {}
         self.anim, self.pos, self.bis, self.naechste_geste = 'idle', 0, 0, time.time() + 25
@@ -493,11 +507,17 @@ class PIpix:
     def _check_antwort(self):
         """Prueft ob der Bot gerade geantwortet hat — wenn ja, zeige Riesen-Sprechblase.
         Wenn der Bot arbeitet (busy + neuer Activity-Eintrag), zeige Terminal."""
+        # Einrichtung fertig -> den QR-Bildschirm von allein verlassen
+        if self.seite == 'einrichten' and self._konfig_ok():
+            self.zeige('start')
+            self.root.after(2000, self._check_antwort)
+            return
         if self.seite not in ('start', 'terminal', 'antwort'):
             self.root.after(2000, self._check_antwort)
             return
         # Ersteinrichtung hat Vorrang: ohne Schluessel kann der Agent nichts tun
-        if self.seite == 'start' and not self._konfig_ok():
+        if (self.seite == 'start' and not self._konfig_ok()
+                and time.time() > getattr(self, '_einrichten_pause', 0)):
             self.zeige('einrichten')
             self.root.after(3000, self._check_antwort)
             return
@@ -1040,10 +1060,273 @@ class PIpix:
         teile = [rest[i:i + 26] for i in range(0, len(rest), 26)][:3]
         for i, zeile in enumerate(teile):
             self._sans(160, 300 + i * 15, zeile, 10, t['accent'], 'center', tags='e')
-        self._sans(160, 372, 'Stufe 1: Telegram und LLM-Schluessel', 9, t['sub'], 'center', tags='e')
-        self._sans(160, 388, 'Stufe 2: Sprache und Echo (optional)', 9, t['sub'], 'center', tags='e')
+        self._sans(160, 372, 'Telegram, Ollama, Deepgram', 9, t['sub'], 'center', tags='e')
+        self._sans(160, 388, 'Mehr braucht es nicht', 9, t['sub'], 'center', tags='e')
         self._sans(160, 410, 'Frist 15 Minuten', 8, t['muted'], 'center', tags='e')
         self.knopf(20, 428, 280, 30, 'Einrichtung neu starten', self._setup_neu, px=11)
+        self.knopf(268, 6, 44, 34, 'X', self._einrichten_schliessen, px=14)
+
+    # --- Team: Agenten miteinander verbinden -----------------------------
+    def _team_aufruf(self, pfad, daten=None, timeout=3):
+        import urllib.request
+        req = urllib.request.Request('http://127.0.0.1:8790' + pfad, data=json.dumps(daten or {}).encode(),
+                                     method='POST')
+        with urllib.request.urlopen(req, timeout=timeout) as a:
+            return json.load(a)
+
+    def _team_im_hintergrund(self, pfad, daten=None, ergebnis=None, timeout=15):
+        def lauf():
+            try:
+                r = self._team_aufruf(pfad, daten, timeout)
+                if ergebnis:
+                    ergebnis(r)
+            except Exception as e:
+                self._team_fehler = str(e)[:40]
+        threading.Thread(target=lauf, daemon=True).start()
+
+    def _team_start(self):
+        self._team_laeuft = False
+        self._team_tick()
+
+    def _team_tick(self):
+        """Alle 1,5 s den Team-Dienst fragen; Seite neu zeichnen, wenn sich etwas aendert."""
+        if self.seite != 'team':
+            return
+        def holen():
+            try:
+                st = self._team_aufruf('/lokal/stand', timeout=2)
+            except Exception:
+                st = {'phase': 'aus'}
+            sig = json.dumps([st.get('phase'), st.get('sas'), st.get('rest', 0) // 5, st.get('meldung'),
+                              [x['name'] for x in st.get('partner_liste', [])],
+                              getattr(self, '_team_funde', None) is not None,
+                              st.get('ja_ich'), st.get('ja_partner')])
+            self._team_stand = st
+            if sig != getattr(self, '_team_sig', None):
+                self._team_sig = sig
+                self.root.after(10, lambda: self.seite == 'team' and self.zeige('team'))
+        threading.Thread(target=holen, daemon=True).start()
+        self.root.after(1500, self._team_tick)
+
+    def seite_team(self):
+        t = thema(self.s['nacht'])
+        st = getattr(self, '_team_stand', None) or {'phase': 'ruhig', 'partner_liste': []}
+        phase = st.get('phase', 'ruhig')
+        self._sans(160, 30, 'TEAM', 15, t['text'], 'center', tags='f')
+        self._sans(160, 50, 'Ich bin: ' + str(st.get('ich') or ort.spitzname() or '-'), 9, t['accent'],
+                   'center', tags='f')
+        zurueck = lambda: self.zeige('menue')
+
+        if phase == 'aus':
+            self._sans(160, 160, 'Team-Dienst laeuft nicht', 12, t['text'], 'center', tags='f')
+            self._sans(160, 185, 'sudo systemctl start pipix-team', 8, t['muted'], 'center', tags='f')
+        elif phase == 'offen':
+            self._sans(160, 120, 'Warte auf den anderen Pi ...', 12, t['text'], 'center', tags='f')
+            self._sans(160, 150, 'Dort: Team -> Partner suchen', 9, t['muted'], 'center', tags='f')
+            self._sans(160, 190, 'noch %d s' % st.get('rest', 0), 11, t['accent'], 'center', tags='f')
+            self.knopf(20, 380, 280, 34, 'Abbrechen',
+                       lambda: (self._team_im_hintergrund('/lokal/abbrechen'), None)[1], px=12)
+            self.knopf(20, 428, 280, 30, 'Zurueck zum Maschinenraum', zurueck, px=11)
+            return
+        elif phase == 'vergleich':
+            z = st.get('sas', '')
+            self._sans(160, 105, 'Verbinde mit ' + str(st.get('partner') or '?'), 11, t['text'], 'center', tags='f')
+            self._sans(160, 190, z[:3] + '  ' + z[3:], 34, t['accent'], 'center', tags='f')
+            self._sans(160, 240, 'Zeigt der andere Pi dieselbe Zahl?', 10, t['sub'], 'center', tags='f')
+            if st.get('ja_ich'):
+                self._sans(160, 300, 'Warte auf den Partner ...', 11, t['muted'], 'center', tags='f')
+            else:
+                self.knopf(20, 280, 135, 44, 'Ja, gleich',
+                           lambda: self._team_im_hintergrund('/lokal/bestaetigen', {'ja': True}), px=13)
+                self.knopf(165, 280, 135, 44, 'Nein',
+                           lambda: self._team_im_hintergrund('/lokal/bestaetigen', {'ja': False}), px=13)
+            if st.get('meldung'):
+                self._sans(160, 350, st['meldung'], 9, t['muted'], 'center', tags='f')
+            self.knopf(20, 428, 280, 30, 'Zurueck zum Maschinenraum', zurueck, px=11)
+            return
+        elif phase == 'fertig':
+            self._sans(160, 130, 'Verbunden', 16, t['accent'], 'center', tags='f')
+            self._sans(160, 160, str(st.get('meldung') or ''), 10, t['text'], 'center', tags='f')
+            self._sans(160, 190, 'Sie gleichen jetzt ihr Gedaechtnis ab.', 9, t['muted'], 'center', tags='f')
+
+        # Partnerliste (Ruhe, fertig, aus)
+        y = 85
+        liste = st.get('partner_liste') or []
+        if not liste and phase in ('ruhig', 'fertig'):
+            self._sans(160, 105, 'Noch kein Partner verbunden.', 10, t['muted'], 'center', tags='f')
+        for x in liste[:4]:
+            wann = x.get('zuletzt') or 0
+            if wann:
+                m = int((time.time() - wann) / 60)
+                txt = 'abgeglichen vor %d min' % m if m < 120 else 'abgeglichen vor %d h' % (m // 60)
+            else:
+                txt = 'noch nicht abgeglichen'
+            self._sans(24, y, '\u25cf ' + str(x['name'])[:22], 11, t['text'], 'w', tags='f')
+            self._sans(40, y + 15, x.get('host', '') + ' \u00b7 ' + txt, 8, t['muted'], 'w', tags='f')
+            y += 40
+
+        if phase in ('ruhig', 'fertig', 'aus'):
+            funde = getattr(self, '_team_funde', None)
+            if funde is not None:
+                self._sans(160, 270, 'Gefunden:' if funde else 'Kein Pi mit offener Kopplung gefunden.',
+                           9, t['sub'], 'center', tags='f')
+                for i, f in enumerate(funde[:3]):
+                    self.knopf(20, 285 + i * 36, 280, 32, str(f['name'])[:24],
+                               lambda f=f: self._team_verbinden(f), px=11)
+            if funde is None:
+                self.knopf(20, 342, 135, 30, 'Verbinden', self._team_oeffnen, px=10)
+                self.knopf(165, 342, 135, 30, 'Gespraeche', lambda: self.zeige('team_chat'), px=10)
+            if funde is None:
+                self.knopf(20, 376, 135, 30, 'Partner suchen', self._team_suchen, px=10)
+                self.knopf(165, 376, 135, 30, 'Jetzt abgleichen', self._team_abgleichen, px=10)
+            self.knopf(20, 428, 280, 30, 'Zurueck zum Maschinenraum', zurueck, px=11)
+
+    def seite_team_chat(self):
+        """Mitlesen: was die Agenten untereinander besprochen haben (neuestes Gespraech)."""
+        t = thema(self.s['nacht'])
+        self._sans(160, 30, 'GESPRAECHE', 15, t['text'], 'center', tags='f')
+        try:
+            liste = self._team_aufruf('/lokal/gespraeche').get('liste', [])
+        except Exception:
+            liste = []
+        if not liste:
+            self._sans(160, 160, 'Noch keine Gespraeche.', 11, t['muted'], 'center', tags='f')
+        else:
+            g = liste[0]
+            self._sans(160, 56, '%s \u00b7 %d Nachrichten' % (str(g.get('partner', ''))[:18],
+                                                           len(g.get('msgs', []))), 9, t['accent'], 'center', tags='f')
+            y = 80
+            for m in (g.get('msgs') or [])[-6:]:
+                wer = 'ICH' if m.get('von') == 'ich' else str(m.get('von'))[:10].upper()
+                self._sans(14, y, wer, 8, t['accent'] if m.get('von') == 'ich' else t['sub'], 'w', tags='f')
+                y += 13
+                text = ' '.join(str(m.get('text', '')).split())[:110]
+                for zeile in [text[i:i + 44] for i in range(0, len(text), 44)][:3]:
+                    self._sans(14, y, zeile, 9, t['text'], 'w', tags='f')
+                    y += 13
+                y += 7
+                if y > 400:
+                    break
+        self.knopf(20, 428, 280, 30, 'Zurueck zum Team', lambda: self.zeige('team'), px=11)
+
+    def _team_oeffnen(self):
+        self._team_funde = None
+        self._team_im_hintergrund('/lokal/oeffnen')
+
+    def _team_suchen(self):
+        self._hinweis('Suche im Heimnetz ...')
+
+        def fertig(r):
+            self._team_funde = r.get('funde', [])
+            self._team_sig = None
+        self._team_im_hintergrund('/lokal/suchen', ergebnis=fertig, timeout=20)
+
+    def _team_verbinden(self, f):
+        self._team_funde = None
+
+        def fertig(r):
+            self._team_sig = None
+        self._team_im_hintergrund('/lokal/verbinden', {'host': f['host'], 'port': f.get('port', 8790)},
+                                  ergebnis=fertig, timeout=15)
+
+    def _team_abgleichen(self):
+        self._hinweis('Abgleich laeuft ...')
+        self._team_im_hintergrund('/lokal/abgleich', timeout=60)
+
+    def seite_farbe(self):
+        """Farbpicker: dem Avatar dieses Geraets einen Farbton geben (mehrere Pis auseinanderhalten)."""
+        t = thema(self.s['nacht'])
+        self._sans(160, 30, 'AVATAR-FARBE', 15, t['text'], 'center', tags='f')
+        self._sans(160, 52, 'Tippe oder ziehe auf den Farbbalken', 9, t['muted'], 'center', tags='f')
+        start = self._avatar_farbton
+        self._farbwahl = start
+        vorschau = self.c.create_image(160, 160, image=None, tags='f')
+        balken_y, balken_h, x0, breite = 290, 44, 20, 280
+
+        def zeigen():
+            self._avatar_vorschau = -1 if self._farbwahl is None else self._farbwahl
+            self.bilder.clear()
+            self.c.itemconfigure(vorschau, image=self.bild(self.anims['idle']['frames'][0]))
+            marke = 0 if self._farbwahl is None else int(x0 + self._farbwahl / 360.0 * breite)
+            self.c.coords(zeiger, marke, balken_y - 5, marke, balken_y + balken_h + 5)
+            self.c.itemconfigure(zeiger, state='hidden' if self._farbwahl is None else 'normal')
+            self.c.itemconfigure(name_zeile, text='Standard (Violett-Rosa)' if self._farbwahl is None
+                                 else 'Eigener Farbton')
+
+        for i in range(56):
+            r, g, b = __import__('colorsys').hsv_to_rgb(i / 56.0, 0.55, 1.0)
+            self.c.create_rectangle(x0 + i * breite / 56.0, balken_y, x0 + (i + 1) * breite / 56.0 + 1,
+                                    balken_y + balken_h, outline='',
+                                    fill='#%02x%02x%02x' % (int(r * 255), int(g * 255), int(b * 255)),
+                                    tags=('f', 'farbbalken'))
+        zeiger = self.c.create_line(0, 0, 0, 0, fill=t['text'], width=3, tags='f')
+        name_zeile = self._sans(160, 272, '', 10, t['sub'], 'center', tags='f')
+
+        def waehlen(e):
+            self._farbwahl = int(max(0, min(359, (e.x - x0) * 360.0 / breite)))
+            zeigen()
+        self.c.tag_bind('farbbalken', '<Button-1>', waehlen)
+        self.c.tag_bind('farbbalken', '<B1-Motion>', waehlen)
+
+        def standard():
+            self._farbwahl = None
+            zeigen()
+
+        def speichern():
+            ort.avatar_farbe_setzen(self._farbwahl)
+            self._avatar_farbton, self._avatar_vorschau = self._farbwahl, None
+            self.bilder.clear()
+            self.zeige('menue')
+
+        def abbrechen():
+            self._avatar_vorschau = None
+            self.bilder.clear()
+            self.zeige('menue')
+        self.knopf(20, 350, 135, 34, 'Standard', standard, px=11)
+        self.knopf(165, 350, 135, 34, 'Speichern', speichern, px=11)
+        self.knopf(20, 394, 280, 30, 'Abbrechen', abbrechen, px=11)
+        zeigen()
+
+    def seite_spitzname(self):
+        """Dem Geraet einen Namen geben, der oben neben der Uhr steht (bei mehreren Pis)."""
+        t = thema(self.s['nacht'])
+        self._sans(160, 34, 'SPITZNAME', 15, t['text'], 'center', tags='f')
+        self._sans(160, 56, 'Steht oben neben der Uhrzeit', 9, t['muted'], 'center', tags='f')
+        self._sans(160, 120, 'Aktuell: ' + (ort.spitzname() or '-'), 11, t['sub'], 'center', tags='f')
+        eintrag = tk.Entry(self.root, font=('DejaVu Sans', 16), justify='center')
+        eintrag.insert(0, ort.spitzname())
+        self.spitz_eintrag = eintrag
+        self.c.create_window(160, 175, window=eintrag, width=280, height=40, tags='f')
+        eintrag.focus_set()
+        eintrag.select_range(0, 'end')
+        self._tastatur_an()
+
+        def speichern():
+            ort.spitzname_setzen(eintrag.get())
+            fertig()
+
+        def fertig():
+            self._tastatur_aus()
+            try:
+                eintrag.destroy()
+            except Exception:
+                pass
+            self.zeige('menue')
+        self.knopf(20, 232, 280, 36, 'Speichern', speichern, px=13)
+        self.knopf(20, 276, 280, 30, 'Abbrechen', fertig, px=11)
+        self._sans(160, 330, 'Maximal 14 Zeichen. Leer = kein Name.', 8, t['muted'], 'center', tags='f')
+
+    def _tastatur_an(self):
+        if shutil.which('onboard') and sh('pgrep', '-x', 'onboard')[0] != 0:
+            subprocess.Popen(['onboard'], start_new_session=True)
+
+    def _tastatur_aus(self):
+        sh('pkill', '-x', 'onboard')
+
+    def _einrichten_schliessen(self):
+        """Kreuz: Einrichtung jetzt weglegen, kommt nach 15 Minuten wieder, wenn noch nichts da ist."""
+        self._einrichten_pause = time.time() + 900
+        self.zeige('start')
 
     def _setup_neu(self):
         try:
@@ -1355,6 +1638,13 @@ class PIpix:
         """Seite aufbauen. Ein Fehler darf nie eine leere (weisse) Flaeche hinterlassen:
         dann wird die Startseite gezeichnet und der Fehler protokolliert."""
         self.seite = seite
+        e = getattr(self, 'spitz_eintrag', None)
+        if e is not None:        # Eingabefeld der Spitznamen-Seite nie stehen lassen
+            self.spitz_eintrag = None
+            try:
+                e.destroy()
+            except Exception:
+                pass
         try:
             self.c.delete('all')
             # Der Canvas ist jetzt leer: alle gemerkten Item-Nummern sind ungueltig.
@@ -1365,6 +1655,9 @@ class PIpix:
             self.qr_bild = self.fern_bild = None
             self.c.configure(bg=self.farben()['bg'])
             getattr(self, 'seite_' + seite)()
+            if seite == 'team' and not getattr(self, '_team_laeuft', False):
+                self._team_laeuft = True
+                self.root.after(100, self._team_start)
         except Exception as e:
             import traceback
             print('SEITEN-FEHLER in %r: %s' % (seite, e), flush=True)
@@ -2069,6 +2362,9 @@ class PIpix:
         self.kopf_knoepfe = {}
         self.uhr = self._sans(12, 18, '', 24, t['text'], 'w')
         self.datum = self._sans(308, 18, '', 9, t['muted'], 'e')
+        _sn = ort.spitzname()
+        if _sn:
+            self._sans(178, 18, _sn, 11, t['accent'], 'center')
         stand = self._stand_holen()
         self._band(stand)
         self._arsenal_reihe(stand)
@@ -2111,11 +2407,13 @@ class PIpix:
             ruhe = self.frames[self.anims['idle']['frames'][0]]
             reihen = [p // 60 for p, v in enumerate(ruhe) if v != '0']
             oben, hoehe = min(reihen), max(reihen) - min(reihen) + 1
+            verlauf = avatar_verlauf(self._avatar_farbton if getattr(self, '_avatar_vorschau', None) is None
+                                     else (None if self._avatar_vorschau == -1 else self._avatar_vorschau))
             for p, v in enumerate(daten):
                 if v != '0':
-                    stufe_nr = max(0, min(len(AVATAR_VERLAUF) - 1,
-                                          (p // 60 - oben) * len(AVATAR_VERLAUF) // hoehe))
-                    img.put(AVATAR_GESICHT if v == '2' else AVATAR_VERLAUF[stufe_nr], (p % 60, p // 60))
+                    stufe_nr = max(0, min(len(verlauf) - 1,
+                                          (p // 60 - oben) * len(verlauf) // hoehe))
+                    img.put(AVATAR_GESICHT if v == '2' else verlauf[stufe_nr], (p % 60, p // 60))
             self.bilder[n] = img.zoom(AVATAR_ZOOM)
         return self.bilder[n]
 
@@ -2441,10 +2739,10 @@ class PIpix:
             self._hinweis('VPN-Fehler: %s' % str(e)[:50])
 
     def seite_menue(self):
-        """Maschinenraum in drei Seiten: Schnellzugriff, System, Schalter."""
+        """Maschinenraum in vier Seiten: Schnellzugriff, System, Schalter, Aussehen."""
         t = thema(self.s['nacht'])
         seite = int(getattr(self, 'menue_seite', 1))
-        if seite not in (1, 2, 3):
+        if seite not in (1, 2, 3, 4):
             seite = 1
         seiten = {
             1: [('Sprich mit PIpix', 'sprache', lambda: self.zeige('voice')),
@@ -2468,17 +2766,18 @@ class PIpix:
                 ('Tag/Nacht', 'mond' if self.s['nacht'] else 'sonne', self.nacht),
                 ('Denkstufe ' + _stufe_aktuell().upper(), 'modelle', self._stufe_wechsel)],
             3: [('VPN ' + ('AN' if self._vpn_aktiv() else 'AUS'), 'system', self._vpn_schalten),
-                ('Denkstufe ' + _stufe_aktuell().upper(), 'modelle', self._stufe_wechsel),
+                ('Spitzname', 'gehirn', lambda: self.zeige('spitzname')),
                 ('Subagenten ' + ('AN' if _subagenten_an() else 'AUS') + ' \u00b7 %d'
                  % _subagenten_parallel(), 'modelle', lambda: self.zeige('subagenten')),
                 ('Kontext ' + _kontext_kurz().replace('K ', '') + '  \u21ba', 'system',
                  self._kontext_reset),
                 ('Plaene %d' % _plaene_anzahl(), 'wecker_liste', self._plaene_zeigen),
-                ('Tag/Nacht', 'mond' if self.s['nacht'] else 'sonne', self.nacht),
+                ('Team', 'web', lambda: self.zeige('team')),
                 ('Einrichten (QR)', 'gehirn', self._einrichten_oeffnen),
                 ('Fernbedienung', 'web', self._fern_oeffnen),
                 ('Vault %d' % _vault_anzahl(), 'memos', lambda: self.zeige('vault')),
                 ('SSH', 'terminal', lambda: self.zeige('ssh'))],
+            4: [('Avatar-Farbe', 'gehirn', lambda: self.zeige('farbe'))],
         }
         # Kopf
         self._karte(8, 5, 48, 48, fill=t['panel'], outline=t['border'], width=1, tags='mk_back')
@@ -2489,13 +2788,13 @@ class PIpix:
                         lambda e: self.root.after(10, lambda: self.zeige('start')))
         self._sans(68, 16, 'MASCHINENRAUM', 13, t['text'], 'w')
         self._sans(68, 32, 'FUNKTIONEN & EINSTELLUNGEN', 7, t['muted'], 'w')
-        for i in range(3):
+        for i in range(4):
             x = 288 - i * 14
             self.c.create_oval(x, 22 if i == 0 else 25, x + 12 if i == 0 else x + 8,
                                34, outline='',
                                fill=t['accent'] if seite == i + 1 else t['panel2'])
         self.c.create_line(0, 58, 320, 58, fill=t['border'])
-        untertitel = {1: 'SCHNELLZUGRIFF', 2: 'SYSTEM & WARTUNG', 3: 'SCHALTER'}[seite]
+        untertitel = {1: 'SCHNELLZUGRIFF', 2: 'SYSTEM & WARTUNG', 3: 'SCHALTER', 4: 'AUSSEHEN'}[seite]
         self._sans(8, 70, untertitel, 8, t['muted'], 'w')
         self._sans(312, 70, '56 PX', 8, t['muted'], 'e')
         for pos, (label, icon, aktion) in enumerate(seiten[seite]):
@@ -2503,11 +2802,11 @@ class PIpix:
         # Seitensteuerung
         self._karte(8, 422, 78, 50, fill=t['panel'], outline=t['border'], width=1, tags='pg_prev')
         self._sans(47, 447, '\u2039 ZURUECK', 9, t['text'], 'center', tags='pg_prev')
-        self._sans(160, 447, 'SEITE %d / 3' % seite, 9, t['muted'], 'center')
+        self._sans(160, 447, 'SEITE %d / 4' % seite, 9, t['muted'], 'center')
         self._karte(234, 422, 78, 50, fill=t['panel'],
-                    outline=t['accent'] if seite < 3 else t['border'], width=2, tags='pg_next')
-        self._sans(273, 447, 'WEITER \u203a' if seite < 3 else 'FERTIG',
-                   9, t['accent'] if seite < 3 else t['text'], 'center', tags='pg_next')
+                    outline=t['accent'] if seite < 4 else t['border'], width=2, tags='pg_next')
+        self._sans(273, 447, 'WEITER \u203a' if seite < 4 else 'FERTIG',
+                   9, t['accent'] if seite < 4 else t['text'], 'center', tags='pg_next')
 
         def zurueck():
             if seite > 1:
@@ -2517,7 +2816,7 @@ class PIpix:
                 self.zeige('start')
 
         def weiter():
-            if seite < 3:
+            if seite < 4:
                 self.menue_seite = seite + 1
                 self.zeige('menue')
             else:

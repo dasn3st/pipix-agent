@@ -50,6 +50,40 @@ def name():
     return str(_konfig().get('name') or '').strip() or 'Chef'
 
 
+def spitzname():
+    """Name dieses Geraets (z. B. "Kueche"), erscheint oben am Display. Leer = keiner."""
+    return str(_konfig().get('spitzname') or '').strip()[:14]
+
+
+def spitzname_setzen(wert):
+    os.makedirs(ORDNER, exist_ok=True)
+    d = _konfig()
+    d['spitzname'] = str(wert).strip()[:14]
+    with open(DATEI, 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False)
+
+
+def avatar_farbe():
+    """Farbton 0-359 fuer den Avatar dieses Geraets; None = Standard (Violett-Rosa)."""
+    v = _konfig().get('avatar_farbe')
+    try:
+        return int(v) % 360 if v is not None and str(v) != '' else None
+    except (TypeError, ValueError):
+        return None
+
+
+def avatar_farbe_setzen(farbton):
+    """Farbton 0-359 speichern; None = zurueck zum Standard."""
+    os.makedirs(ORDNER, exist_ok=True)
+    d = _konfig()
+    if farbton is None:
+        d.pop('avatar_farbe', None)
+    else:
+        d['avatar_farbe'] = int(farbton) % 360
+    with open(DATEI, 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False)
+
+
 def dienste():
     """Dienste fuer die Statusanzeige. Eigene in ~/.config/pipix/dienste.json: ["mein-dienst", ...]"""
     liste = ['ssh', 'bluetooth', 'NetworkManager', 'pipix-telegram', 'pipix-display']
@@ -152,5 +186,7 @@ if __name__ == '__main__':
         d['name'] = sys.argv[2].strip()[:40]
         with open(DATEI, 'w', encoding='utf-8') as f:
             json.dump(d, f, ensure_ascii=False)
+    if len(sys.argv) == 3 and sys.argv[1] == '--spitzname':
+        spitzname_setzen(sys.argv[2])
     print('Benutzer: %s\nName:     %s\nOrdner:   %s\nHeimnetz: %s\nGeraet:   %s, %s'
           % ((benutzer(), name(), HIER, netz_text()) + geraet()))

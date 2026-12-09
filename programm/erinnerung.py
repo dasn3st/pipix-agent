@@ -31,7 +31,7 @@ ORDNER = os.path.expanduser('~/.config/pipix')
 DB = os.path.join(ORDNER, 'erinnerung.db')
 ALT_DB = os.path.join(ORDNER, 'gedaechtnis.db')
 
-QUELLEN = ('memo', 'frage', 'telegram', 'display', 'system', 'migration', 'user')
+QUELLEN = ('memo', 'frage', 'telegram', 'display', 'system', 'migration', 'user', 'team')
 ARTEN = ('episode', 'notiz', 'ereignis', 'fakt')
 
 

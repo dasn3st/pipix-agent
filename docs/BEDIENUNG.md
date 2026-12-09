@@ -41,8 +41,12 @@ Per SSH anmelden, dann `pipix`. Ein `/` öffnet das Menü mit Befehlen und Skill
 | `/telegram an\|aus` | Antworten auch ans Handy |
 
 ## Display
-Der Avatar zeigt die letzte Antwort. Der untere Block öffnet den **Maschinenraum** mit Sprache, Memos,
+Der Avatar zeigt die letzte Antwort. Der untere Block öffnet den **Maschinenraum** (4 Seiten) mit Sprache, Memos,
 Wecker, WLAN, Diensten, Schaltern und der SSH-Seite.
+- **Spitzname** (Seite 3): steht oben neben der Uhr, damit du mehrere Geräte auseinanderhältst.
+- **Avatar-Farbe** (Seite 4): Farbbalken antippen oder ziehen, die Vorschau ändert sich sofort. „Standard“ bringt den Violett-Rosa-Verlauf zurück. So erkennst du mehrere Geräte auf einen Blick.
+- **Team** (Seite 3): Geräte koppeln, Gespräche mitlesen, siehe [Team](TEAM.md).
+- **Einrichten (QR)**: öffnet die Einrichtungsseite erneut. Die Einrichtung schließt sich von selbst, sobald alles eingetragen ist; das Kreuz legt sie 15 Minuten weg.
 
 ## Echo Dot
 Ansprechen wie gewohnt. Benötigt einen Echo Dot mit ESPHome-Firmware; das Umflashen ist nicht Teil
@@ -98,6 +102,7 @@ Die Reiter „GitHub" (Steckbrief + README, mit fertiger Prüf-Aufgabe für PIpi
 ## Postkasten
 
 Das Werkzeug `post` zeigt nur neue Post aus `~/austausch/eingang` und sortiert Gelesenes nach `~/austausch/gelesen`.
+Mit mehreren gekoppelten Geräten liegt die Post bei allen, siehe [Team](TEAM.md).
 
 ## Mehrere Nachrichten
 
