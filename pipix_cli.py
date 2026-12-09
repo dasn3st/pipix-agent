@@ -289,6 +289,7 @@ def _warte(datei, gesendet, still, taste):
     i = 0
     mit = Mitschrift()
     zuletzt, zuletzt_um, zeichen_alt = ('', ''), time.time(), 0
+    phase, rate, takt_um = 0.0, 0.0, time.time()          # Figur flippt so schnell wie die Schrift
     while True:
         # 1) Fortschritt
         if not still:
@@ -338,11 +339,16 @@ def _warte(datei, gesendet, still, taste):
                 status = 'wird gleich abgeholt'
             else:
                 status = 'arbeitet'
-            if mit.zeichen != zeichen_alt:
-                zeichen_alt, zuletzt_um = mit.zeichen, time.time()
+            jetzt = time.time()
+            dt, takt_um = max(0.05, jetzt - takt_um), jetzt
+            neu = mit.zeichen - zeichen_alt
+            rate = 0.6 * rate + 0.4 * (neu / dt)           # geglaettet, damit es nicht zappelt
+            phase += darstellung.flipptempo(rate) * min(dt, 0.5)
+            if neu:
+                zeichen_alt, zuletzt_um = mit.zeichen, jetzt
             art = 'warten' if liegt else darstellung.taetigkeit(
                 zuletzt[0], zuletzt[1], mit.art, time.time() - zuletzt_um)
-            bild, wort = darstellung.gesicht(art, i)
+            bild, wort = darstellung.gesicht(art, int(phase) * 4)
             if mit.schwanz():
                 rest = '%ds · %s' % (dauer, mit.schwanz())
             else:

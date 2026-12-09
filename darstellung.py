@@ -274,6 +274,11 @@ def taetigkeit(typ, text, strom, sekunden_still):
     return 'los'
 
 
+def flipptempo(zeichen_je_sekunde):
+    """Bilder pro Sekunde: ruhig 1,5, bei schnell durchratternder Schrift bis 10."""
+    return 1.5 + min(8.5, max(0.0, zeichen_je_sekunde) / 45.0)
+
+
 def gesicht(art, takt):
     """Gesicht und Wort; wechselt alle paar Takte durch die Stimmungen."""
     stimmungen, wort = TAETIGKEIT[art]
