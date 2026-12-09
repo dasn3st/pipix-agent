@@ -147,6 +147,44 @@ def sammeln():
     }
 
 
+# Papierfaser: Rauschen als eingebettetes SVG, kein Bild aus dem Netz
+FASER = ("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E"
+         "%3Cfilter id='f'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.7 .55' numOctaves='5' "
+         "stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E"
+         "%3CfeComponentTransfer%3E%3CfeFuncR type='linear' slope='3.2' intercept='-1.25'/%3E%3CfeFuncG type='linear' slope='3.2' intercept='-1.25'/%3E%3CfeFuncB type='linear' slope='3.2' intercept='-1.25'/%3E%3CfeFuncA type='linear' slope='0' intercept='1'/%3E%3C/feComponentTransfer%3E"
+         "%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23f)'/%3E%3C/svg%3E")
+
+# Der Schimmer liegt ueber allem, faengt aber keine Klicks ab
+LICHT_CSS = """
+.papier,.faserlicht,.schimmer{position:fixed;inset:0;pointer-events:none;mix-blend-mode:screen}
+.papier{background:url("FASER");opacity:.07;z-index:5}
+.faserlicht,.schimmer{opacity:0;transition:opacity .5s;z-index:6}
+.faserlicht{background:url("FASER");
+ -webkit-mask-image:radial-gradient(230px circle at var(--x,50%) var(--y,30%),#000,transparent 72%);
+ mask-image:radial-gradient(230px circle at var(--x,50%) var(--y,30%),#000,transparent 72%)}
+.schimmer{background:radial-gradient(300px circle at var(--x,50%) var(--y,30%),
+ rgba(175,135,255,.26),rgba(255,135,215,.13) 42%,transparent 72%)}
+body.maus .faserlicht{opacity:.38}
+body.maus .schimmer{opacity:1}
+""".replace('FASER', FASER)
+
+LICHT_HTML = """<div class="papier"></div><div class="faserlicht"></div><div class="schimmer"></div>
+<script>
+if (matchMedia('(hover:hover)').matches) {
+  var warte = false, x = 0, y = 0, w = document.documentElement.style, b = document.body;
+  addEventListener('mousemove', function (e) {
+    x = e.clientX; y = e.clientY;
+    if (warte) return;
+    warte = true;
+    requestAnimationFrame(function () {
+      w.setProperty('--x', x + 'px'); w.setProperty('--y', y + 'px');
+      b.classList.add('maus'); warte = false;
+    });
+  });
+  document.addEventListener('mouseleave', function () { b.classList.remove('maus'); });
+}
+</script>"""
+
 CSS = """
 :root{--bg:#000;--blatt:#0b0b0b;--linie:#2b2b2b;--text:#ededed;--leise:#9a9a9a;--stark:#fff;--matt:#c4c4c4}
 img,.logo{filter:grayscale(1) contrast(1.05);transition:filter .35s}
@@ -211,7 +249,7 @@ def seite_html(d, t):
     jahr, woche, wtag = heute.isocalendar()
     teile = ['<!doctype html><html lang="de"><head><meta charset="utf-8">'
              '<meta name="viewport" content="width=device-width,initial-scale=1">'
-             '<title>PIpix Kurier</title><style>%s</style></head><body><div class="zeitung">' % CSS,
+             '<title>PIpix Kurier</title><style>%s</style></head><body><div class="zeitung">' % (CSS + LICHT_CSS),
              '<header><div class="dach"><span>%s, %s</span><span>Ausgabe KW %d / %d</span></div>'
              '<h1>%sPIpix Kurier</h1><div class="dach" style="justify-content:center">Dein Gedächtnis, frisch gedruckt'
              '</div></header>' % (TAGE[wtag - 1], heute.strftime('%d.%m.%Y'), woche, jahr, logo())]
@@ -287,7 +325,7 @@ def seite_html(d, t):
         teile.append('</div></div>')
 
     teile.append('<footer><a href="gedaechtnis-wissen.html">Alles Wissen</a>'
-                 '<a href="gedaechtnis-aufgaben.html">Alle Aufgaben</a></footer></div></body></html>')
+                 '<a href="gedaechtnis-aufgaben.html">Alle Aufgaben</a></footer></div>' + LICHT_HTML + '</body></html>')
     return ''.join(teile)
 
 
@@ -316,7 +354,7 @@ def drucken(saeubern=lambda s: s):
     """Neue Ausgabe, falls sich etwas geaendert hat. Rueckgabe: True, wenn gedruckt."""
     d = sammeln()
     kennung = '%d-W%02d' % datetime.date.today().isocalendar()[:2]
-    marke = hashlib.sha256((json.dumps(d, sort_keys=True, default=str) + CSS
+    marke = hashlib.sha256((json.dumps(d, sort_keys=True, default=str) + CSS + LICHT_CSS + LICHT_HTML
                             + logo() + datetime.date.today().isoformat()).encode()).hexdigest()
     try:
         with open(STAND) as f:
