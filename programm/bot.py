@@ -376,10 +376,10 @@ TOOLS_SCHEMA = [
         'function': {
             'name': 'team_frage',
             'description': 'Frag einen anderen PIpix-Agenten im Team (anderer Pi). Nutze das, wenn du nicht weiterkommst, '
-                           'etwas auf dem anderen Pi besser geht oder du eine zweite Meinung brauchst, BEVOR du Marcel '
+                           'etwas auf dem anderen Pi besser geht oder du eine zweite Meinung brauchst, BEVOR du den Menschen '
                            'mit einem Problem belaestigst. Pro Gespraech gibt es nur 10 Nachrichten, also 5 Runden (Rest steht in der '
                            'Antwort). Stell konkrete Fragen mit allem noetigen Kontext, behalte den thread bei Folgefragen. '
-                           'Ist das Budget leer oder der Partner keine Hilfe: erst dann Marcel fragen, mit Zusammenfassung '
+                           'Ist das Budget leer oder der Partner keine Hilfe: erst dann den Menschen fragen, mit Zusammenfassung '
                            'was ihr versucht habt.',
             'parameters': {
                 'type': 'object',
@@ -1613,7 +1613,7 @@ class Bot:
     def sende(self, text, knoepfe=None, sprechen_=False):
         if getattr(self, 'quelle', '') == 'team' and not knoepfe:
             # Antwort geht an den Partner-Agenten (nicht an Telegram); Rueckfragen mit Knoepfen
-            # an Marcel laufen weiter normal.
+            # an den Menschen laufen weiter normal.
             self._team_puffer = getattr(self, '_team_puffer', []) + [str(text)]
             return None
         # Display-Avatar sieht mit: Bot hat geantwortet
@@ -3729,7 +3729,7 @@ class Bot:
         return {'zeit': time.time(), 'telegram': telegram, 'werkzeuge': self._werkzeug_zahl}
 
     def _team_antwort_abgeben(self, name, frage_text):
-        """Antwort an den Partner-Agenten ablegen (team.py wartet darauf) und Marcel kurz informieren."""
+        """Antwort an den Partner-Agenten ablegen (team.py wartet darauf) und den Menschen kurz informieren."""
         antwort = '\n'.join(getattr(self, '_team_puffer', [])).strip() or '(keine Antwort)'
         try:
             ordner = os.path.join(ORDNER, 'team_antwort')

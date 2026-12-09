@@ -123,11 +123,12 @@ Erklärung, Prüfliste und Fehlersuche: [Display einrichten](display/DISPLAY.md)
 
 ## Dokumentation
 - [Installation](INSTALLATION.md)
+- [Einrichtung: drei Schlüssel](docs/EINRICHTUNG.md)
 - [Display einrichten (hochkant, mit Touch)](display/DISPLAY.md)
 - [Aufgabe für den einrichtenden Agenten](ANLEITUNG-FUER-AGENTEN.md)
 - [Bedienung](docs/BEDIENUNG.md)
 - [So funktioniert es](docs/ARCHITEKTUR.md)
-- [Team: mehrere Geräte zusammen](docs/TEAM.md)
+- [Team: mehrere Geräte zusammen](docs/TEAM.md) und [Team-Protokoll](docs/TEAM-PROTOKOLL.md)
 - [Stand und Fahrplan](docs/STAND.md)
 - [Die Geschichte](docs/STORY.md)
 - [Halter drucken](hardware/halter/DRUCKANLEITUNG.md)

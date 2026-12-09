@@ -27,7 +27,7 @@ Frage nach: Adresse des Pi, Benutzername. Mehr nicht.
 5. **PIpix installieren.** `sh install.sh --desktop`. Ziel: am Ende "Fertig installiert" und
    `systemctl is-active pipix-telegram pipix-display` gibt zweimal `active`.
 6. **Schlüssel eintragen (der Mensch).** Das Installationsskript zeigt eine Adresse. Der Mensch öffnet sie auf Handy oder
-   Rechner im selben Netz und trägt Telegram-Token und Modell-Schlüssel selbst ein. Du fragst sie nicht ab. Danach:
+   Rechner im selben Netz und trägt Telegram-Token und Ollama-Schlüssel (Deepgram optional) selbst ein; Chat-ID und Modell sind nicht nötig. Ablauf: docs/EINRICHTUNG.md. Du fragst sie nicht ab. Danach:
    `sudo systemctl restart pipix-telegram`.
 7. **Touch kalibrieren (der Mensch).** `DISPLAY=:0 python3 ~/pipix/kalibrieren.py`. Der Mensch tippt vier rote Kreuze an und dann `OK`.
    Danach `sh display/display-einrichten.sh --pruefen`: die Matrix steht nicht mehr auf `1 0 0 0 1 0 0 0 1`.
