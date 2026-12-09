@@ -65,7 +65,8 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .rahmen{margin-top:2.2rem;border:1px solid var(--linie);border-radius:14px;overflow:hidden;background:#0b0b0b;box-shadow:0 30px 80px -30px rgba(150,110,255,.25)}
 .rahmen img{display:block;width:100%;height:auto}
 .schirm{width:min(100%,300px);border-radius:18px}
-.breit{width:min(100%,min(900px,64vw))}
+.breit{width:min(100%,min(980px,64vw))}
+.rahmen video{display:block;width:100%;height:auto}
 .geraet h2{margin-bottom:1.2rem}
 
 @media (max-width:800px){
