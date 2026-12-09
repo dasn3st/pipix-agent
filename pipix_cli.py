@@ -23,6 +23,8 @@ import time
 
 HIER = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HIER)
+import eingabe  # noqa: E402  (eigene Eingabezeile mit Menue)
+sys.path.insert(0, HIER)
 
 ORDNER = os.path.expanduser('~/.config/pipix')
 INBOX = os.path.join(ORDNER, 'inbox')
@@ -525,10 +527,117 @@ def b_planmodus(arg):
     modus_setzen('normal' if MODUS['name'] == 'plan' and not arg else 'plan')
 
 
+VORLAGEN = [
+    ('openrouter', 'https://openrouter.ai/api/v1/chat/completions'),
+    ('groq', 'https://api.groq.com/openai/v1/chat/completions'),
+    ('deepseek', 'https://api.deepseek.com/v1/chat/completions'),
+    ('mistral', 'https://api.mistral.ai/v1/chat/completions'),
+    ('openai', 'https://api.openai.com/v1/chat/completions'),
+    ('ollama-lokal', 'http://127.0.0.1:11434/v1/chat/completions'),
+    ('lm-studio', 'http://127.0.0.1:1234/v1/chat/completions'),
+    ('eigene-adresse', ''),
+]
+
+
+def _modelle_holen(url, schluessel):
+    """Modellnamen eines Anbieters im OpenAI-Format (/models). Leer, wenn er keine nennt."""
+    import urllib.request
+    kopf = {'User-Agent': 'pipix'}
+    if schluessel:
+        kopf['Authorization'] = 'Bearer ' + schluessel
+    try:
+        anfrage = urllib.request.Request(url.replace('/chat/completions', '/models'), headers=kopf)
+        with urllib.request.urlopen(anfrage, timeout=20) as r:
+            daten = json.loads(r.read(4000000))
+        return sorted(str(m['id']) for m in daten.get('data', []) if m.get('id'))
+    except Exception as e:
+        print(gelb('Modell-Liste nicht abrufbar (%s).' % type(e).__name__))
+        return []
+
+
+def _modell_waehlen(modelle_da):
+    filt = ''
+    while True:
+        treffer = [m for m in modelle_da if filt in m.lower()]
+        for nr, m in enumerate(treffer[:15], 1):
+            print('  %2d  %s' % (nr, m))
+        if len(treffer) > 15:
+            print(dunkel('  … %d weitere. Tipp einen Teil des Namens, um zu filtern.' % (len(treffer) - 15)))
+        w = input('Modell (Nummer, Teilname oder voller Name): ').strip()
+        if not w:
+            return ''
+        if w.isdigit() and 1 <= int(w) <= min(15, len(treffer)):
+            return treffer[int(w) - 1]
+        if w in modelle_da or not modelle_da:
+            return w
+        if any(w.lower() in m.lower() for m in modelle_da):
+            filt = w.lower()
+            continue
+        return w
+
+
+def anbieter_neu():
+    """Gefuehrt: Dienst waehlen, Schluessel verdeckt eingeben, Modell waehlen, testen."""
+    import anbieter
+    import getpass
+    print(fett('Neuen Anbieter dazuholen') + dunkel('  (leer lassen = abbrechen)'))
+    for nr, (name, url) in enumerate(VORLAGEN, 1):
+        print('  %d  %-15s %s' % (nr, name, dunkel(url)))
+    w = input('Nummer: ').strip()
+    if not (w.isdigit() and 1 <= int(w) <= len(VORLAGEN)):
+        return print(dunkel('Abgebrochen.'))
+    name, url = VORLAGEN[int(w) - 1]
+    if not url:
+        name = '-'.join(input('Name: ').split())
+        url = input('Adresse (…/v1/chat/completions): ').strip()
+        if not name or not url.startswith(('http://', 'https://')):
+            return print(dunkel('Abgebrochen.'))
+    daten = anbieter.lade()
+    vorhandene = [a.get('name') for a in daten['kette']]
+    basis, n = name, 2
+    while name in vorhandene:
+        name, n = '%s-%d' % (basis, n), n + 1
+    schluessel = getpass.getpass('API-Schluessel (unsichtbar, ohne Schluessel einfach Enter): ').strip()
+    if schluessel and url.startswith('http://') and not url.startswith(('http://127.', 'http://localhost')):
+        if input(gelb('Ohne https geht der Schluessel offen durchs Netz. Trotzdem? [j/N] ')).strip().lower() != 'j':
+            return print(dunkel('Abgebrochen.'))
+    modell = _modell_waehlen(_modelle_holen(url, schluessel))
+    if not modell:
+        return print(dunkel('Abgebrochen.'))
+    neu = {'name': name, 'format': 'openai', 'url': url, 'modell': modell, 'aktiv': True}
+    if schluessel:
+        neu['key'] = schluessel
+    vorne = input('Als [e]rsatz hinten anstellen oder als [h]auptanbieter nach vorn? [E/h] ').strip().lower() == 'h'
+    daten['kette'].insert(0 if vorne else len(daten['kette']), neu)
+    anbieter.speichere(daten)
+    print(gruen('✓ %s gespeichert (%s).' % (name, 'Hauptanbieter' if vorne else 'Ersatz')))
+    print(dunkel('Kurzer Test …'))
+    for wer, ok, info in anbieter.testen():
+        if wer == name:
+            print((gruen('✓ ') if ok else rot('✗ ')) + dunkel(info))
+
+
 def b_anbieter(arg):
     """Modell-Anbieter mit Ersatzkette: anzeigen, testen, an/aus, Lernmodell."""
     import anbieter
     teile = arg.split()
+    if teile and teile[0] in ('neu', 'add', 'hinzufuegen'):
+        try:
+            return anbieter_neu()
+        except (KeyboardInterrupt, EOFError):
+            return print(dunkel('\nAbgebrochen.'))
+    if len(teile) == 2 and teile[0] == 'weg':
+        daten = anbieter.lade()
+        rest = [a for a in daten['kette'] if a.get('name') != teile[1]]
+        if len(rest) == len(daten['kette']):
+            return print(rot('Unbekannt: %s' % teile[1]))
+        if not rest:
+            return print(rot('Das ist der letzte Anbieter, den lasse ich drin.'))
+        if input(gelb('%s samt Schluessel entfernen? [j/N] ' % teile[1])).strip().lower() not in ('j', 'ja'):
+            return print(dunkel('Bleibt.'))
+        daten['kette'] = rest
+        anbieter.speichere(daten)
+        return print(gruen('%s entfernt.' % teile[1]))
     if teile and teile[0] == 'test':
         print(dunkel('Frage jeden aktiven Anbieter kurz an …'))
         for name, ok, info in anbieter.testen():
@@ -548,10 +657,10 @@ def b_anbieter(arg):
         anbieter.speichere(daten)
         print(gruen('Lernmodell: %s' % (daten['lernmodell'] or 'wie eingestellt')))
     elif teile:
-        return print(dunkel('Benutzung: /anbieter [test | an <name> | aus <name> | lernmodell <modell|aus>]'))
+        return print(dunkel('Benutzung: /anbieter [neu | test | an <name> | aus <name> | weg <name> | lernmodell <modell|aus>]'))
     print(fett('Anbieter-Kette') + dunkel('  (der erste erreichbare antwortet, Ausfall → naechster)'))
     print(anbieter.beschreibung())
-    print(dunkel('Datei: %s  (neue Anbieter dort eintragen, Format: ollama oder openai)' % anbieter.DATEI))
+    print(dunkel('Neuen dazuholen: /anbieter neu   ·   Datei: %s' % anbieter.DATEI))
 
 
 def b_skill(arg):
@@ -790,7 +899,7 @@ EIGENE = {
     '/status': (b_status, 'Modell, Stufe, Kontext, System, Dienste'),
     '/log': (b_log, '[n]  letzte Aktivitaeten'),
     '/token': (b_token, 'Tokenverbrauch heute'),
-    '/anbieter': (b_anbieter, '[test|an|aus|lernmodell]  Modell-Anbieter mit Ersatzkette'),
+    '/anbieter': (b_anbieter, '[neu|test|an|aus|weg|lernmodell]  Modell-Anbieter'),
     '/skill': (b_skill, '[zeigen|installieren|weg|grossputz]  SKILL.md-Skills'),
     '/gelernt': (b_gelernt, '[tage]  was die Lernschleife gelernt hat'),
     '/verlauf': (b_verlauf, '[n]  gemeinsames Gespraech (Telegram, Sprache, CLI, Display)'),
@@ -824,7 +933,7 @@ def b_hilfe(_arg=''):
     print(fett('\nAn den Bot:'))
     for k, h in BOT_BEFEHLE.items():
         print('  %-14s %s' % (cyan(k), h))
-    print(dunkel('\n  Shift+Tab = Modus wechseln (normal → auto → plan) · Pfeil hoch = Verlauf · '
+    print(dunkel('\n  Shift+Tab = Modus wechseln (normal → auto → plan) · ↑↓ = Menue bzw. Verlauf · '
                  'Tab = ergaenzen\n  Ctrl+C im Auftrag = abbrechen · /quit = beenden'))
 
 
@@ -1016,22 +1125,14 @@ class Dock:
                 pass
             self.zeichnen(nur_wenn_neu=True)
 
-    def _takt(self, sek):
-        """Schnell takten, waehrend getippt wird (Menue), sonst gemaechlich."""
-        try:
-            import signal
-            signal.setitimer(signal.ITIMER_REAL, sek, sek)
-        except Exception:
-            pass
-
     def _menue(self, weg=False):
         """Befehlsmenue direkt ueber dem Dock; der Verlauf rueckt dafuer nach oben."""
         if not self.an or not (self.in_eingabe or weg):
             return
         zeilen = []
         if not weg:
-            import readline
-            zeilen = menue_zeilen(readline.get_line_buffer(), self.spalten, min(11, self.oben() - 2))
+            eintraege, fuss, wahl = EDITOR.menue()
+            zeilen = menue_zeilen(eintraege, fuss, wahl, self.spalten, min(11, self.oben() - 2))
         if zeilen == self._menue_stand:
             return
         unten = self.oben() + 1
@@ -1115,12 +1216,15 @@ class Dock:
         self.zeichnen()
         sys.stdout.write('\033[%d;1H\033[2K' % (self.zeilen - 2))
         sys.stdout.flush()
-        self._takt(0.15)
+
+    def eingabe_malen(self):
+        """Menue und Eingabezeile; der Cursor bleibt in der Zeile."""
+        self._menue()
+        EDITOR.zeile_malen(self.zeilen - 2, self.spalten)
 
     def nach_eingabe(self):
         if not self.an or not self.in_eingabe:
             return
-        self._takt(2.0)
         self._menue(weg=True)
         self.in_eingabe = False
         self.zeichnen()
@@ -1129,13 +1233,8 @@ class Dock:
         sys.stdout.flush()
 
     def _eingabe_neu(self):
-        try:
-            import readline
-            puffer = readline.get_line_buffer()
-        except Exception:
-            puffer = ''
-        sys.stdout.write('\033[%d;1H\033[2K%s%s' % (self.zeilen - 2, PROMPT_SICHTBAR, puffer))
-        sys.stdout.flush()
+        self._menue_stand = None            # nach Groessenwechsel sicher neu malen
+        self.eingabe_malen()
 
     def groesse_neu(self):
         """SIGWINCH: nie verschachtelt zeichnen. Kommt waehrenddessen noch eine Aenderung,
@@ -1229,12 +1328,72 @@ UNTER = {
     '/effort': lambda: ['low', 'medium', 'high', 'xhigh', 'max'],
     '/modus': lambda: MODI, '/befunde': lambda: ['kritisch', 'hoch', 'mittel', 'info'],
     '/sub': lambda: ['an', 'aus', 'niedrig', 'mittel', 'hoch', 'extrem'],
-    '/anbieter': lambda: ['test', 'an', 'aus', 'lernmodell'],
+    '/anbieter': lambda: ['neu', 'test', 'an', 'aus', 'weg', 'lernmodell'],
     '/skill': lambda: ['zeigen', 'installieren', 'weg', 'grossputz'],
     '/puls': lambda: ['jetzt', 'werte', 'liste', 'an', 'aus', 'alle', 'ruhe'],
     '/mcp': lambda: ['test', 'hinzufuegen', 'weg', 'an', 'aus', 'vertrauen', 'misstrauen'],
     '/telegram': lambda: ['an', 'aus'], '/kontext': lambda: ['neu'], '/auto': lambda: ['an', 'aus'],
 }
+# Bei diesen Befehlen steht zuerst "(anzeigen)" = Befehl ohne Zusatz
+MIT_ANZEIGE = ('/anbieter', '/skill', '/puls', '/mcp', '/telegram', '/kontext', '/auto', '/sub', '/befunde')
+# Beim Waehlen aus dem Menue erst uebernehmen, zweites Enter fuehrt aus
+NACHFRAGEN = ('/aus', '/neustart', '/vergiss', '/memo_loeschen', '/clear', '/neu', '/bot-neustart')
+# Brauchen noch freien Text
+MIT_TEXT = ('/merke', '/suche', '/sag', '/plan')
+
+HILFE_WERT = {
+    ('/anbieter', 'neu'): 'Anbieter mit API-Schluessel dazuholen', ('/anbieter', 'test'): 'alle kurz anfragen',
+    ('/anbieter', 'lernmodell'): 'billiges Modell fuers Lernen', ('/skill', 'installieren'): 'git-URL oder Ordner',
+    ('/skill', 'grossputz'): 'alte Mitschnitte zu Skills verdichten', ('/mcp', 'hinzufuegen'): '<name> <befehl|url>',
+}
+
+_skill_merker = [0.0, []]
+
+
+def skill_liste():
+    """[(befehlsname, skillname, beschreibung)], 10 s gemerkt (Dateien lesen ist auf dem Pi teuer)."""
+    if time.time() - _skill_merker[0] > 10:
+        try:
+            import skills
+            _skill_merker[1] = [('/' + '-'.join(sk['name'].split()).lower(), sk['name'], sk['beschreibung'])
+                                for sk in skills.liste()]
+        except Exception:
+            _skill_merker[1] = []
+        _skill_merker[0] = time.time()
+    return _skill_merker[1]
+
+
+def _anbieter_namen():
+    import anbieter
+    return [a.get('name', '') for a in anbieter.kette(nur_aktive=False)]
+
+
+def _mcp_namen():
+    import mcp            # nur die Namen: in der Datei koennen Schluessel stehen
+    return list((lies_json(mcp.DATEI, {}) or {}).get('mcpServers') or {})
+
+
+def _zweite_stufe(befehl, wert):
+    """Auswahl nach '/befehl wert ' — None: es gibt keine."""
+    try:
+        if befehl == '/skill' and wert in ('zeigen', 'weg'):
+            return [sk[1] for sk in skill_liste()]
+        if befehl == '/anbieter' and wert in ('an', 'aus', 'weg'):
+            return _anbieter_namen()
+        if befehl == '/anbieter' and wert == 'lernmodell':
+            return ['aus'] + modelle()
+        if befehl == '/mcp' and wert in ('test', 'weg', 'an', 'aus', 'vertrauen', 'misstrauen'):
+            return _mcp_namen()
+    except Exception:
+        return []
+    return None
+
+
+def _braucht_mehr(befehl, wert):
+    return ((befehl == '/skill' and wert in ('zeigen', 'weg', 'installieren'))
+            or (befehl == '/anbieter' and wert in ('an', 'aus', 'weg', 'lernmodell'))
+            or (befehl == '/mcp' and wert in ('hinzufuegen', 'weg', 'an', 'aus', 'vertrauen', 'misstrauen'))
+            or (befehl == '/puls' and wert in ('alle', 'ruhe')))
 
 
 def _aktueller_wert(befehl):
@@ -1251,46 +1410,99 @@ def _aktueller_wert(befehl):
     return None
 
 
-def menue_zeilen(puffer, breite, maximal):
-    """Befehlsmenue zum Getippten: '/' zeigt Befehle, '/stufe ' die Auswahl."""
-    if not puffer.startswith('/') or maximal < 2:
-        return []
-    kopf, leer, rest = puffer.partition(' ')
-    kopf = kopf.lower()
-    if not leer:
+def _eintrag(wert, name, hilfe='', aktiv=False, weiter=False):
+    return {'wert': wert, 'name': name, 'hilfe': hilfe, 'aktiv': aktiv, 'weiter': weiter}
+
+
+def menue_eintraege(puffer):
+    """(eintraege, fusszeile) zum Getippten: '/' Befehle und Skills, danach die Auswahl."""
+    if not puffer.startswith('/'):
+        return [], ''
+    teile = puffer.split(' ')
+    kopf = teile[0].lower()
+    befehl = ALIASE.get(kopf, kopf)
+    if len(teile) == 1:
         namen = list(EIGENE) + [k for k in BOT_BEFEHLE if k not in EIGENE]
-        treffer = [k for k in namen if k.startswith(kopf)]
-        if not treffer:
-            treffer = [a for a in ALIASE if a.startswith(kopf)]
-        eintraege = []
+        treffer = [k for k in namen if k.startswith(kopf)] or [a for a in ALIASE if a.startswith(kopf)]
+        treffer.sort(key=lambda k: k != kopf)          # genau Getipptes zuerst
+        aus = []
         for k in treffer:
             ziel = ALIASE.get(k, k)
             hilfe = EIGENE[ziel][1] if ziel in EIGENE else BOT_BEFEHLE.get(ziel, '')
-            eintraege.append((k, hilfe, False))
-        fuss = 'Tab ergaenzt · Enter fuehrt aus'
-    else:
-        befehl = ALIASE.get(kopf, kopf)
+            if ziel in UNTER or ziel in MIT_TEXT:
+                aus.append(_eintrag(k + ' ', k, hilfe, weiter=True))
+            else:
+                aus.append(_eintrag(k, k, hilfe, weiter=ziel in NACHFRAGEN))
+        for k, name, beschr in skill_liste():
+            if (k.startswith(kopf) or kopf[1:] and kopf[1:] in name.lower()) and k not in namen and k not in ALIASE:
+                aus.append(_eintrag(k + ' ', k, 'Skill · ' + beschr, weiter=True))
+        return aus, '↑↓ waehlen · Enter nehmen · Tab ergaenzen · Esc zu'
+
+    rest = teile[-1].lower()
+    if len(teile) == 2:
         liste = UNTER.get(kopf) or UNTER.get(befehl)
-        if not liste or ' ' in rest:
-            return []
+        if not liste:
+            return [], ''
         jetzt = _aktueller_wert(befehl)
-        eintraege = [(w, 'aktiv' if w == jetzt else '', w == jetzt)
-                     for w in liste() if w.lower().startswith(rest.lower())]
-        fuss = kopf + ' <wert> · Tab ergaenzt'
-    if not eintraege:
+        aus = []
+        if befehl in MIT_ANZEIGE and not rest:
+            aus.append(_eintrag(kopf, '(anzeigen)', kopf + ' ohne Zusatz'))
+        for w in liste():
+            if w.lower().startswith(rest) or (befehl == '/modell' and rest in w.lower()):
+                mehr = _braucht_mehr(befehl, w)
+                aus.append(_eintrag('%s %s%s' % (kopf, w, ' ' if mehr else ''), w,
+                                    'aktiv' if w == jetzt else HILFE_WERT.get((befehl, w), ''), w == jetzt, mehr))
+        return aus, '↑↓ waehlen · Enter nehmen · Esc zu'
+    if len(teile) == 3:
+        liste = _zweite_stufe(befehl, teile[1].lower())
+        if not liste:
+            return [], ''
+        return ([_eintrag('%s %s %s' % (kopf, teile[1], w), w) for w in liste if rest in w.lower()],
+                '↑↓ waehlen · Enter nehmen · Esc zu')
+    return [], ''
+
+
+def menue_zeilen(eintraege, fuss, wahl, breite, maximal):
+    """Sichtbarer Ausschnitt rund um die Auswahl, die gewaehlte Zeile hervorgehoben."""
+    if not eintraege or maximal < 2:
         return []
     platz = maximal - 1
+    anfang = max(0, min(wahl - platz // 2, len(eintraege) - platz))
     if len(eintraege) > platz:
-        fuss = '+%d weitere, einfach weitertippen · %s' % (len(eintraege) - platz, fuss)
-        eintraege = eintraege[:platz]
+        fuss = '%d/%d · %s' % (wahl + 1, len(eintraege), fuss)
     zeilen = []
-    for name, hilfe, aktiv in eintraege:
-        spalte = max(16, len(name) + 2)
-        text = hilfe[:max(0, breite - spalte - 4)]
-        zeilen.append('  \033[38;5;%dm%s%-*s\033[0m%s' % (
-            114 if aktiv else 141, '● ' if aktiv else '', spalte - (2 if aktiv else 0), name, _grau(text)))
+    for i in range(anfang, min(anfang + platz, len(eintraege))):
+        e = eintraege[i]
+        name = ('● ' if e['aktiv'] else '') + e['name']
+        spalte = max(18, len(name) + 2)
+        text = e['hilfe'][:max(0, breite - spalte - 4)]
+        if i == wahl:
+            inhalt = ('❯ %-*s%s' % (spalte, name, text))[:breite - 1]
+            zeilen.append('\033[1;38;5;231;48;5;97m%-*s\033[0m' % (breite - 1, inhalt))
+        else:
+            zeilen.append('  \033[38;5;%dm%-*s\033[0m%s' % (114 if e['aktiv'] else 141, spalte, name, _grau(text)))
     zeilen.append(_grau(('  ' + fuss)[:breite - 1]))
     return zeilen
+
+
+def _historie():
+    try:
+        import readline
+        return [readline.get_history_item(i) for i in range(1, readline.get_current_history_length() + 1)]
+    except Exception:
+        return []
+
+
+def _historie_merken(zeile):
+    try:
+        import readline
+        if zeile and (not _historie() or _historie()[-1] != zeile):
+            readline.add_history(zeile)
+    except Exception:
+        pass
+
+
+EDITOR = eingabe.Editor(menue_eintraege, _historie, '/@modus')
 
 
 def readline_einrichten():
@@ -1612,6 +1824,12 @@ def befehl_ausfuehren(zeile):
         return
     if kopf == '/':
         return b_hilfe()
+    if kopf not in BOT_BEFEHLE:
+        for befehlsname, name, _beschr in skill_liste():
+            if befehlsname == kopf:
+                if not arg:
+                    return print(dunkel('Skill %s: schreib dahinter, was er tun soll.' % name))
+                return auftrag('Nutze den Skill "%s" (zuerst laden) fuer diesen Auftrag: %s' % (name, arg))
     auftrag(zeile)      # Bot-Befehl (/merke, /suche, ...) oder unbekannt -> der Bot antwortet
 
 
@@ -1647,7 +1865,13 @@ def main():
     while True:
         try:
             LEISTE.vor_eingabe()
-            zeile = input(PROMPT if LEISTE.an else prompt_text()).strip()
+            if LEISTE.an:
+                zeile = EDITOR.lesen(LEISTE.eingabe_malen).strip()
+                if not zeile.startswith(MODUS_MARKE):
+                    _historie_merken(zeile)
+                EDITOR.neu('')
+            else:
+                zeile = input(prompt_text()).strip()
             LEISTE.nach_eingabe()
             ctrl_c = 0
             if zeile.startswith(MODUS_MARKE):      # Shift+Tab
@@ -1655,13 +1879,17 @@ def main():
                 MODUS['name'] = MODI[(MODI.index(MODUS['name']) + 1) % len(MODI)]
                 if not LEISTE.an and sys.stdout.isatty():   # die Markierungszeile ueberschreiben
                     sys.stdout.write('\033[1A\r\033[K')
-                zeile_vorbelegen(rest)
+                if LEISTE.an:
+                    EDITOR.neu(rest)
+                else:
+                    zeile_vorbelegen(rest)
                 continue
         except EOFError:
             LEISTE.nach_eingabe()
             print(dunkel('Tschuess.'))
             return 0
         except KeyboardInterrupt:
+            EDITOR.neu('')
             LEISTE.nach_eingabe()
             ctrl_c += 1
             if ctrl_c >= 2:
