@@ -50,4 +50,4 @@ dieses Projekts.
 
 ## Neuer Chat ohne Wissensverlust
 
-`/neu` oder `/clear` (CLI und Telegram) verdichtet das Gespräch erst zu einer Markdown-Übergabe. Der neue Chat kann darin nachschlagen. Eine Kopie liegt im Vault (Display, Reiter MARKDOWN). Nach Wochenende werden die Übergaben einer Woche automatisch zu einem Wochenbündel gestaucht; die Originale bleiben im Archiv. `/uebergabe` zeigt die letzte, `/uebergabe woche` das letzte Bündel, `/neu leer` fängt ohne Übergabe an.
+`/neu` oder `/clear` (CLI und Telegram) verdichtet das Gespräch erst zu einer Markdown-Übergabe. Der neue Chat kann darin nachschlagen. Im Vault liegt sie als Paar: eine gestaltete Seite (SEITEN) und die Markdown (MARKDOWN). Nach Wochenende werden die Übergaben einer Woche automatisch zu einem Wochenbündel gestaucht; die Originale bleiben im Archiv. `/uebergabe` zeigt die letzte, `/uebergabe woche` das letzte Bündel, `/neu leer` fängt ohne Übergabe an.

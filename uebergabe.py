@@ -8,7 +8,7 @@ Dateien (nur fuer den Besitzer lesbar):
   ~/.config/pipix/uebergaben/stand.json              bis wohin schon zusammengefasst ist
   ~/.config/pipix/uebergaben/wochen/JJJJ-Wnn.md      Wochenbuendel (entsteht nach Wochenende)
   ~/.config/pipix/uebergaben/archiv/                 gebuendelte Originale, wird nie geloescht
-  ~/.config/pipix/berichte/*-uebergabe.md            Kopie im Vault (Display, Reiter MARKDOWN)
+  ~/.config/pipix/berichte/*.html + *.md             Paar im Vault (Display: SEITEN und MARKDOWN)
 """
 import datetime
 import json
@@ -25,6 +25,7 @@ MAX_ZEICHEN = 24000
 WOCHEN = os.path.join(ORDNER, 'wochen')
 ARCHIV = os.path.join(ORDNER, 'archiv')
 VAULT = os.path.expanduser('~/.config/pipix/berichte')
+UNTERTITEL = {'uebergabe': 'Wo wir stehen und wie es weitergeht', 'wochenbuendel': 'Die Woche auf einen Blick'}
 DATEINAME = re.compile(r'^(\d{4}-\d{2}-\d{2})_\d{6}\.md$')
 
 WOCHEN_PROMPT = """Stauche diese Uebergaben der Kalenderwoche %s zu EINEM Wochenbuendel zusammen.
@@ -46,7 +47,7 @@ Der neue Chat kennt NUR diesen Text. Antworte ausschliesslich mit Markdown in ge
 ## Worum es gerade geht
 ## Stand
 ## Entscheidungen und Vorlieben
-## Offen / naechste Schritte
+## Offen / nächste Schritte
 ## Fakten zum Weiterarbeiten
 
 Regeln: kurze Stichpunkte, hoechstens 350 Woerter. Konkrete Namen, Zahlen, Pfade und Befehle behalten.
@@ -88,6 +89,24 @@ def system_zusatz():
 
 
 def _in_den_vault(art, text):
+    """Wie alles im Vault als Paar: Seite (HTML) zum Stoebern und Markdown daneben."""
+    zeilen = text.strip().split('\n')
+    titel = art
+    if zeilen and zeilen[0].startswith('# '):
+        titel = zeilen.pop(0)[2:].strip()
+    titel = titel.replace('Uebergabe', 'Übergabe').replace('buendel', 'bündel')
+    inhalt = '\n'.join(zeilen).strip()
+    try:
+        import bericht
+        # mit_bildern=False: fuer Privates wird nichts aus dem Netz geholt
+        e = bericht.bauen(titel, inhalt, untertitel=UNTERTITEL.get(art.split('-')[0], ''),
+                          ordner=VAULT, mit_bildern=False,
+                          rubrik='Wochenbündel' if art.startswith('wochen') else 'Übergabe')
+        for pfad in (e['md'], e['html']):
+            os.chmod(pfad, 0o600)
+        return
+    except Exception as fehler:
+        print('Vault-Seite fehlgeschlagen:', type(fehler).__name__, flush=True)
     try:
         os.makedirs(VAULT, exist_ok=True)
         _schreibe(os.path.join(VAULT, '%s-%s.md' % (time.strftime('%Y%m%d-%H%M'), art)), text)

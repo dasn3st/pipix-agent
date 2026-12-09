@@ -985,7 +985,7 @@ def _videos_finden(md, videos):
 
 # ------------------------------------------------------------------ Bauen
 def bauen(titel, inhalt, untertitel='', videos=None, quellen=None, bilder=None,
-          ordner=None, mit_bildern=True, kauf=None, video_text=None):
+          ordner=None, mit_bildern=True, kauf=None, video_text=None, rubrik=None):
     """Markdown ablegen und die HTML-Fassung dazu erzeugen.
 
     bilder: Liste von Links oder (Link, Beschriftung). Fehlen sie, werden die
@@ -1064,6 +1064,13 @@ def bauen(titel, inhalt, untertitel='', videos=None, quellen=None, bilder=None,
     }
     for k, v in ersetzungen.items():
         seite = seite.replace('%%' + k + '%%', v)
+
+    if rubrik:          # eigene Rubrik statt "Recherche", ohne leere Quellen-/Video-Zaehler
+        r = html.escape(rubrik)
+        seite = seite.replace('PIpix Recherche</div>', 'PIpix %s</div>' % r)
+        seite = seite.replace('<span class="strich"></span>Recherche ·', '<span class="strich"></span>%s ·' % r)
+        for leer in ('<div class="chip"><b>0</b> Quellen</div>', '<div class="chip"><b>0</b> Videos</div>'):
+            seite = seite.replace(leer, '')
 
     kopf_md = '# %s\n\n' % titel
     if untertitel:
