@@ -71,3 +71,7 @@ Zu wissen: Hermes arbeitet mit **seinen eigenen Werkzeugen auf seinem Rechner**,
 - **Über mich:** Steht „über mich“ dabei (Überschrift, Dateiname oder dein Satz dazu), wird der Text dein Profil und begleitet jedes Gespräch. `/profil` zeigt es, `/profil weg` legt es ab.
 - **Fotos:** einfach schicken, gern mit Frage dazu.
 - **Zurück:** „Schick mir die Datei …“ und PIpix schickt sie dir in den Chat. Zugangsdaten und versteckte Dateien verschickt er nicht.
+
+## Was du im Terminal siehst
+
+Werkzeugschritte erscheinen als `⏺ Befehl …` mit eingerücktem Ergebnis, die Antwort läuft beim Entstehen mit und wird gesetzt (Tabellen, Listen, Code). Der Gedankengang läuft unten in der Statuszeile durch; `/denken an` zeigt ihn ausführlich. Esc bricht ab.

@@ -23,7 +23,9 @@ import time
 
 HIER = os.path.dirname(os.path.realpath(__file__))
 sys.path.insert(0, HIER)
+import darstellung  # noqa: E402  (Markdown setzen, Werkzeugschritte)
 import eingabe  # noqa: E402  (eigene Eingabezeile mit Menue)
+import live  # noqa: E402  (Antwort mitlesen, waehrend sie entsteht)
 sys.path.insert(0, HIER)
 
 ORDNER = os.path.expanduser('~/.config/pipix')
@@ -157,20 +159,94 @@ def zeige_antwort(text):
     text = str(text or '').strip()
     if not text:
         return
-    b = breite() - 4
     print()
-    for absatz in text.split('\n'):
-        if not absatz.strip():
-            print(gruen('│'))
-            continue
-        ueberschrift = absatz.lstrip().startswith('#')
-        for teil in textwrap.wrap(absatz, b, replace_whitespace=False, drop_whitespace=True) or ['']:
-            teil = re.sub(r'\*\*(.+?)\*\*', lambda m: fett(m.group(1)), teil)
-            print(gruen('│ ') + (fett(teil.lstrip('# ')) if ueberschrift else teil))
+    for z in darstellung.antwort(text, breite(), FARBE):
+        print(z)
     print()
+
+
+def denken_sichtbar():
+    return os.path.exists(os.path.join(ORDNER, 'denken_an'))
+
+
+class Mitschrift:
+    """Zeigt Denken und Antwort Zeile fuer Zeile, waehrend sie entstehen."""
+
+    def __init__(self):
+        self.leser = live.Leser()
+        self.art, self.rest, self.antwort, self.gezeigt = None, '', '', []
+        self.zeichen, self.satz, self.denk_start = 0, None, 0.0
+
+    def schwanz(self):
+        """Das gerade Entstehende (laeuft in der Statuszeile durch)."""
+        if self.art == 'denk' and not denken_sichtbar():
+            rest = self.antwort
+        else:
+            rest = self.rest
+        return ' '.join(rest.split())[-max(10, breite() - 34):]
+
+    def _zeile(self, z):
+        zeile_leeren()
+        if self.art == 'text':
+            for a in self.satz.zeile(z):
+                print(a)
+        elif denken_sichtbar() and z.strip():
+            for teil in textwrap.wrap(z, breite() - 4):
+                print(dunkel('  ┊ ' + teil))
+
+    def _abschluss(self):
+        if self.art == 'text':
+            if self.rest:
+                self._zeile(self.rest)
+            zeile_leeren()
+            for a in self.satz.fertig():
+                print(a)
+            print()
+            self.gezeigt.append(' '.join(self.antwort.split()))
+        elif self.art == 'denk':
+            if denken_sichtbar() and self.rest:
+                self._zeile(self.rest)
+            zeile_leeren()
+            print(dunkel('✻ nachgedacht · %d s' % max(1, round(time.time() - self.denk_start))))
+        self.art, self.rest, self.antwort = None, '', ''
+
+    def lesen(self):
+        for art, s in self.leser.neu():
+            if art == 'ende':
+                self._abschluss()
+                continue
+            if art != self.art:
+                self._abschluss()
+                self.art = art
+                if art == 'text':
+                    self.satz = darstellung.Satz(breite(), FARBE)
+                    print()
+                else:
+                    self.denk_start = time.time()
+            self.zeichen += len(s)
+            if art == 'denk':
+                self.antwort = (self.antwort + s)[-400:]
+                if not denken_sichtbar():
+                    continue
+            else:
+                self.antwort += s
+            self.rest += s
+            while '\n' in self.rest:
+                z, self.rest = self.rest.split('\n', 1)
+                self._zeile(z)
+
+    def schon_gezeigt(self, text):
+        return ' '.join(str(text or '').split()) in self.gezeigt
 
 
 def zeige_aktivitaet(e):
+    typ, roh = e.get('typ'), str(e.get('text') or '')
+    if typ == 'tool':
+        return print(darstellung.werkzeug(roh, breite(), FARBE))
+    if typ == 'result' and ' → ' in roh:
+        return print(darstellung.ergebnis(roh, breite(), FARBE))
+    if typ == 'think' and roh.startswith(('Auftrag:', 'Abbruch', 'Abgebrochen')):
+        return
     farbe, sym = SYMBOL.get(e.get('typ'), (dunkel, '·'))
     text = str(e.get('text') or '').replace('\n', ' ')
     rest = breite() - 6
@@ -212,11 +288,15 @@ def _warte(datei, gesendet, still, taste):
     gezeigt = set()
     rad = '⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏'
     i = 0
+    mit = Mitschrift()
     while True:
         # 1) Fortschritt
         if not still:
+            mit.lesen()
             for e in aktivitaet_seit(letzte_ts):
                 letzte_ts = max(letzte_ts, float(e.get('ts', 0)))
+                if e.get('typ') == 'cloud':          # steht unten schon: Modell und "arbeitet"
+                    continue
                 zeile_leeren()
                 zeige_aktivitaet(e)
         # 2) Antworten (jede sende() des Bots landet in state.json)
@@ -228,7 +308,10 @@ def _warte(datei, gesendet, still, taste):
             if not st.get('busy') and text and text not in gezeigt and not ist_rueckfrage(text, gesendet):
                 gezeigt.add(text)
                 zeile_leeren()
-                zeige_antwort(text)
+                if not still:
+                    mit.lesen()
+                if not mit.schon_gezeigt(text):
+                    zeige_antwort(text)
         # 3) Fertig?
         f = lies_json(FERTIG, {}) or {}
         if f.get('datei') == datei:
@@ -238,7 +321,10 @@ def _warte(datei, gesendet, still, taste):
             text = str(st.get('text') or '').strip()
             if (float(st.get('ts', 0)) > gesendet and text and text not in gezeigt
                     and not st.get('busy') and not ist_rueckfrage(text, gesendet)):
-                zeige_antwort(text)
+                if not still:
+                    mit.lesen()
+                if not mit.schon_gezeigt(text):
+                    zeige_antwort(text)
             return True
         # 4) Statuszeile (und unten die Leiste, alle 2 s)
         LEISTE.zeichnen(alle_sek=2.0)
@@ -252,10 +338,15 @@ def _warte(datei, gesendet, still, taste):
             else:
                 status = 'arbeitet'
             zeile_leeren()
-            sys.stdout.write(dunkel('%s %s · %ds · Esc = abbrechen' % (rad[i % len(rad)], status, dauer)))
+            if mit.schwanz():
+                zeile = '%s %ds · %s' % (rad[i % len(rad)], dauer, mit.schwanz())
+            else:
+                zeile = '%s %s · %ds%s · Esc = abbrechen' % (
+                    rad[i % len(rad)], status, dauer, ' · ↓ %d Zeichen' % mit.zeichen if mit.zeichen else '')
+            sys.stdout.write(dunkel(zeile[:breite() - 1]))
             sys.stdout.flush()
             i += 1
-        if taste.warten(0.3):
+        if taste.warten(0.1):
             raise KeyboardInterrupt
 
 
@@ -809,6 +900,18 @@ def b_profil(arg):
     print(t[:3000])
 
 
+def b_denken(arg):
+    """Gedankengang ausfuehrlich mitlaufen lassen (sonst nur in der Statuszeile)."""
+    pfad = os.path.join(ORDNER, 'denken_an')
+    an = {'an': True, 'aus': False}.get(arg.strip().lower(), not denken_sichtbar())
+    if an:
+        os.makedirs(ORDNER, exist_ok=True)
+        open(pfad, 'w').close()
+    elif os.path.exists(pfad):
+        os.remove(pfad)
+    print('Gedankengang ' + ('wird ausfuehrlich mitgezeigt.' if an else 'laeuft nur noch unten in der Statuszeile.'))
+
+
 def b_puls(arg):
     """Der stille Kontrollgang: Status, an/aus, Takt, Ruhezeit, jetzt pruefen."""
     import puls
@@ -997,6 +1100,7 @@ EIGENE = {
     '/verlauf': (b_verlauf, '[n]  gemeinsames Gespraech (Telegram, Sprache, CLI, Display)'),
     '/puls': (b_puls, '[jetzt|werte|liste|an|aus|alle|ruhe]  stiller Kontrollgang'),
     '/mcp': (b_mcp, '[test|hinzufuegen|weg|an|aus|vertrauen]  MCP-Server anbinden'),
+    '/denken': (b_denken, '[an|aus]  Gedankengang ausfuehrlich mitlesen'),
     '/profil': (b_profil, '[weg]  was PIpix ueber dich weiss'),
     '/plugins': (b_plugins, '[name]  GitHub, Gmail, Drive, Tabellen an/aus'),
     '/kurier': (b_kurier, 'deine Zeitung: Link zur aktuellen Ausgabe'),
@@ -1431,6 +1535,7 @@ UNTER = {
     '/mcp': lambda: ['test', 'hinzufuegen', 'weg', 'an', 'aus', 'vertrauen', 'misstrauen'],
     '/plugins': lambda: [n for n, _an, _da in plugin_stand()],
     '/profil': lambda: ['weg'],
+    '/denken': lambda: ['an', 'aus'],
     '/telegram': lambda: ['an', 'aus'], '/kontext': lambda: ['neu'], '/auto': lambda: ['an', 'aus'],
 }
 # Bei diesen Befehlen steht zuerst "(anzeigen)" = Befehl ohne Zusatz
@@ -2023,7 +2128,12 @@ def main():
             continue
         LEISTE.nur_kopf = False
         if LEISTE.an:                              # eigene Eingabe in den Verlauf, wie bei Claude Code
-            print('\033[38;5;252;48;5;237m ❯ %s \033[0m' % zeile)
+            if '\n' in zeile:           # grosse Eingabe kompakt zeigen
+                erste = next((z.strip() for z in zeile.split('\n') if z.strip()), '')
+                print('\033[38;5;252;48;5;237m ❯ ⇡ %d Zeilen · %.1f KB eingelesen \033[0m %s' % (
+                    zeile.count('\n') + 1, len(zeile.encode()) / 1024, dunkel(erste[:40])))
+            else:
+                print('\033[38;5;252;48;5;237m ❯ %s \033[0m' % zeile)
         LEISTE.arbeitet = True
         LEISTE.zeichnen()
         try:

@@ -772,6 +772,11 @@ SPRACH_MAX = int(os.environ.get('PIPIX_SPRACH_MAX', '340'))
 PROOF_AN = os.environ.get('PIPIX_PROOF', '1') != '0'
 VERBESSERN_AN = os.environ.get('PIPIX_VERBESSERN', '1') != '0'
 
+CLI_ZUSATZ = ('\n\n## Antworten im Terminal\n'
+              'Du antwortest in einem Terminal, das Markdown sauber setzt. Sag zuerst das Ergebnis in ein bis zwei '
+              'Saetzen. Dann nur, was der Nutzer braucht: kurze Absaetze, Stichpunkte fuer Aufzaehlungen, eine '
+              'Tabelle nur fuer Vergleiche, Befehle in Codebloecken. Keine Floskeln, keine Wiederholung der Frage, '
+              'keine Emojis in Reihen. Am Ende hoechstens ein naechster Schritt oder eine Rueckfrage.')
 SPRACH_ZUSATZ = """
 
 SPRACH-MODUS — deine Antwort wird VORGELESEN:
@@ -2126,7 +2131,7 @@ class Bot:
         return (ort.anpassen(SYSTEM) + ('\n\n' + block if block else '')
                 + ('\n' + lern if lern else '')
                 + self._skill_katalog() + uebergabe.system_zusatz() + profil.system_zusatz()
-                + (SPRACH_ZUSATZ if self.stimme else '')
+                + (SPRACH_ZUSATZ if self.stimme else CLI_ZUSATZ if getattr(self, 'quelle', '') == 'cli' else '')
                 + ('' if self.stimme else stufe.prompt_zusatz()))
 
     def _kontext_aktualisieren(self):
@@ -2497,7 +2502,7 @@ class Bot:
                      + gedaechtnis.kontext(self.auftrag)
                      + self._skill_katalog() + uebergabe.system_zusatz() + profil.system_zusatz()
                      + ('\n' + lernen.kontext_block() if lernen.kontext_block() else '')
-                     + (SPRACH_ZUSATZ if self.stimme else '')
+                     + (SPRACH_ZUSATZ if self.stimme else CLI_ZUSATZ if getattr(self, 'quelle', '') == 'cli' else '')
                      # Sprachauftraege bekommen KEINE Denkstufen-Anweisung:
                      # "mindestens 6 Quellen" wuerde jede Sprechantwort zur Recherche machen.
                      + ('' if self.stimme else stufe.prompt_zusatz())}] + self.verlauf
@@ -2535,6 +2540,8 @@ class Bot:
                 # Nur selbst Getipptes darf an einen fremden Agenten (Hermes) — nie Sprache, Puls oder Plan
                 if getattr(self, 'quelle', '') in ('telegram', 'cli', 'display') and not getattr(self, '_intern', False):
                     anfrage['_direkt'] = True
+                if getattr(self, 'quelle', '') == 'cli' and not getattr(self, '_intern', False):
+                    anfrage['_live'] = True      # das Terminal liest beim Entstehen mit
                 if self.stimme:
                     anfrage['think'] = False      # Sprache: direkt antworten, nicht gruebeln
                 body = json.dumps(anfrage).encode()

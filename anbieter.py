@@ -37,6 +37,8 @@ import time
 import urllib.error
 import urllib.request
 
+import live
+
 ORDNER = os.path.expanduser('~/.config/pipix')
 DATEI = os.environ.get('PIPIX_ANBIETER') or os.path.join(ORDNER, 'anbieter.json')
 STATUS = os.path.join(ORDNER, 'anbieter_status.json')
@@ -232,7 +234,59 @@ def _post(url, daten, kopf, frist):
     return ergebnis.get('daten') or {}
 
 
-def _einmal(a, anfrage, frist, standard_key=''):
+def _post_strom(url, daten, kopf, frist, mit):
+    """Wie _post, aber Haeppchen fuer Haeppchen (Ollama-Format). mit(art, text) bekommt sie sofort.
+    Rueckgabe wie eine ungestroemte Antwort."""
+    ergebnis, stand = {}, {'zuletzt': time.time()}
+
+    def arbeite():
+        try:
+            denken, inhalt, aufrufe, letzte = [], [], [], {}
+            with urllib.request.urlopen(urllib.request.Request(url, daten, kopf), timeout=frist) as r:
+                for zeile in r:
+                    if not zeile.strip():
+                        continue
+                    d = json.loads(zeile)
+                    if d.get('error'):
+                        raise RuntimeError(str(d['error'])[:200])
+                    stand['zuletzt'] = time.time()
+                    m = d.get('message') or {}
+                    if m.get('thinking'):
+                        denken.append(m['thinking'])
+                        mit('denk', m['thinking'])
+                    if m.get('content'):
+                        inhalt.append(m['content'])
+                        mit('text', m['content'])
+                    aufrufe.extend(m.get('tool_calls') or [])
+                    letzte = d
+                    if d.get('done'):
+                        break
+            if not letzte.get('done'):
+                raise RuntimeError('Antwort brach ab')
+            nachricht = {'role': 'assistant', 'content': ''.join(inhalt)}
+            if denken:
+                nachricht['thinking'] = ''.join(denken)
+            if aufrufe:
+                nachricht['tool_calls'] = aufrufe
+            ergebnis['daten'] = dict(letzte, message=nachricht)
+        except urllib.error.HTTPError as e:
+            ergebnis['fehler'] = RuntimeError('HTTP %s' % e.code)
+            ergebnis['fehler'].code = e.code
+        except Exception as e:
+            ergebnis['fehler'] = e
+
+    faden = threading.Thread(target=arbeite, daemon=True)
+    faden.start()
+    while faden.is_alive():
+        faden.join(1.0)
+        if time.time() - stand['zuletzt'] > frist:      # Frist gilt fuer Stille, nicht fuer lange Antworten
+            raise TimeoutError('keine Antwort seit %d s' % frist)
+    if 'fehler' in ergebnis:
+        raise ergebnis['fehler']
+    return ergebnis.get('daten') or {}
+
+
+def _einmal(a, anfrage, frist, standard_key='', mit_live=False):
     modell = a.get('modell') or anfrage.get('model')
     key = _schluessel(a, standard_key)
     kopf = {'Content-Type': 'application/json'}
@@ -245,8 +299,15 @@ def _einmal(a, anfrage, frist, standard_key=''):
     else:
         neu = dict(anfrage)
         neu['model'] = modell
-        neu['stream'] = False
-        antwort = _post(a.get('url') or OLLAMA_URL, json.dumps(neu).encode(), kopf, frist)
+        neu['stream'] = bool(mit_live)
+        if mit_live:
+            mit = live.Schreiber()
+            try:
+                antwort = _post_strom(a.get('url') or OLLAMA_URL, json.dumps(neu).encode(), kopf, frist, mit)
+            finally:
+                mit.ende()
+        else:
+            antwort = _post(a.get('url') or OLLAMA_URL, json.dumps(neu).encode(), kopf, frist)
         if not isinstance(antwort.get('message'), dict):
             raise RuntimeError('Antwort ohne message: %s' % str(antwort)[:120])
     antwort['_anbieter'] = a.get('name', '?')
@@ -274,6 +335,7 @@ def anfrage(body, frist=150, standard_key=''):
     Wirft den letzten Fehler, wenn alle Anbieter versagen."""
     anfrage_ = json.loads(body) if isinstance(body, (bytes, str)) else dict(body)
     direkt = anfrage_.pop('_direkt', False)
+    mit_live = anfrage_.pop('_live', False)
     ziel = next((a for a in waehlbare() if a['modell'] == anfrage_.get('model')), None)
     if ziel and direkt:               # eigene Frage an den gewaehlten Agenten, kein Ersatz
         try:
@@ -299,7 +361,7 @@ def anfrage(body, frist=150, standard_key=''):
         if i and rest < 20:
             rest = min(frist, 60)     # Ersatz bekommt noch eine faire Chance
         try:
-            antwort = _einmal(a, anfrage_, max(10, rest), standard_key)
+            antwort = _einmal(a, anfrage_, max(10, rest), standard_key, mit_live)
             with _sperre_lock:
                 _gesperrt.pop(a.get('name'), None)
             _status(aktiv=a.get('name'), modell=antwort.get('_modell'), ersatz=bool(i),
