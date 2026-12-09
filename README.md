@@ -50,8 +50,19 @@ Gebrauchte Teile gibt es für wenig Geld. Mehr in der [Geschichte](docs/STORY.md
 
 <img src="docs/bilder/seite-faehigkeiten.jpg" alt="Fähigkeiten von PIpix" width="100%">
 
+## SD-Karte flashen
+1. **Betriebssystem holen:** getestet ist Kali Linux für den Raspberry Pi (kali.org/get-kali, Bereich „ARM“). Raspberry Pi OS und Armbian sollten gehen, sind aber ungetestet.
+2. **Flash-Programm:** der kostenlose „Raspberry Pi Imager“ (raspberrypi.com/software) für Mac, Windows und Linux.
+3. Karte einlegen, Imager starten, Pi-Modell und Betriebssystem wählen. Ein heruntergeladenes Image wählst du über „Eigenes Image“.
+4. **Die richtige Speicherkarte wählen.** Beim Schreiben wird alles auf ihr gelöscht.
+5. Wenn der Imager sie anbietet: Rechnername, Benutzer mit Passwort, WLAN und SSH einschalten.
+6. Schreiben lassen, Karte auswerfen, in den Pi stecken, Strom dran, beim ersten Start Geduld haben.
+7. Per SSH anmelden und PIpix installieren (siehe unten).
+
+Netzteil nicht sparen: Unterspannung lässt den Pi drosseln und kann die SD-Karte beschädigen.
+
 ## Einrichten
-Du brauchst: Raspberry Pi (getestet 3B+), SD-Karte, ein 3,5-Zoll-SPI-Touchdisplay (optional), Internet,
+Du brauchst: Raspberry Pi (getestet 3B+), microSD-Karte (am besten 16 GB oder mehr) mit Kartenleser, ordentliches Netzteil, ein 3,5-Zoll-SPI-Touchdisplay (optional), Internet,
 Telegram-Bot-Token und einen Modell-Schlüssel.
 
 **Weg 1: ein Agent richtet alles ein (empfohlen zum Ausprobieren)**
@@ -85,6 +96,9 @@ Erklärung, Prüfliste und Fehlersuche: [Display einrichten](display/DISPLAY.md)
 - [Stand und Fahrplan](docs/STAND.md)
 - [Die Geschichte](docs/STORY.md)
 - [Halter drucken](hardware/halter/DRUCKANLEITUNG.md)
+
+## Deine Daten
+Schlüssel, Gespräch, Gedächtnis, Skills und Einstellungen liegen auf deinem Pi in `~/.config/pipix/`. Nur Modellanbieter, Telegram und optional die Spracherkennung bekommen Anfragen, und damit auch Teile des Gesprächs.
 
 ## Hinweis
 PIpix kann Befehle auf deinem Gerät ausführen und enthält Werkzeuge zur Sicherheitsprüfung.
