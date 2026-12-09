@@ -320,3 +320,9 @@ if (fenster) {
   if (ruhig) return;
   new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? v.play().catch(() => {}) : v.pause()), { threshold: 0.3 }).observe(v);
 })();
+
+/* Terminal-Video: spielt nur im Bild, bei wenig Bewegung nur das Standbild */
+(() => {
+  const v = document.getElementById('tvideo'); if (!v || ruhig) return;
+  new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { v.preload = 'auto'; v.play().catch(() => {}); } else v.pause(); }), { threshold: 0.4 }).observe(v);
+})();
