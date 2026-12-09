@@ -122,7 +122,8 @@ def sammeln():
 
 
 CSS = """
-:root{--bg:#0e0b14;--blatt:#17121f;--linie:#322846;--text:#f1ecf7;--leise:#a99dbc;--lila:#af87ff;--pink:#ff87d7}
+:root{--bg:#000;--blatt:#0b0b0b;--linie:#2b2b2b;--text:#ededed;--leise:#9a9a9a;--stark:#fff;--matt:#c4c4c4}
+img{filter:grayscale(1) contrast(1.05)}
 *{box-sizing:border-box;margin:0;padding:0}
 body{background:var(--bg);color:var(--text);font:16px/1.55 -apple-system,Segoe UI,Roboto,sans-serif;padding:18px}
 .zeitung{max-width:1120px;margin:0 auto}
@@ -130,15 +131,15 @@ h1,h2,h3{font-family:Georgia,'Times New Roman',serif;line-height:1.15}
 a{color:inherit;text-decoration:none}
 header{text-align:center;border-bottom:4px double var(--linie);padding:10px 0 16px}
 header h1{font-size:clamp(40px,9vw,92px);letter-spacing:-.02em;
- background:linear-gradient(90deg,var(--lila),var(--pink));-webkit-background-clip:text;background-clip:text;color:transparent}
+ color:var(--stark)}
 .dach{display:flex;justify-content:space-between;color:var(--leise);font-size:12px;letter-spacing:.18em;text-transform:uppercase}
-.rubrik{color:var(--pink);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px}
+.rubrik{color:var(--matt);font-size:12px;letter-spacing:.2em;text-transform:uppercase;font-weight:700;margin-bottom:8px}
 .kacheln{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:18px 0}
-.kachel{background:var(--blatt);border:1px solid var(--linie);border-radius:14px;padding:14px;text-align:center}
-.kachel b{display:block;font:700 40px/1 Georgia,serif;color:var(--lila)}
+.kachel{background:var(--blatt);border:1px solid var(--linie);border-radius:2px;padding:14px;text-align:center}
+.kachel b{display:block;font:700 40px/1 Georgia,serif;color:var(--stark)}
 .kachel span{color:var(--leise);font-size:13px}
 .reihe{display:grid;grid-template-columns:repeat(12,1fr);gap:16px;margin-top:16px}
-.block{background:var(--blatt);border:1px solid var(--linie);border-radius:16px;padding:20px;min-width:0;overflow-wrap:anywhere}
+.block{background:var(--blatt);border:1px solid var(--linie);border-radius:2px;padding:20px;min-width:0;overflow-wrap:anywhere}
 .s8{grid-column:span 8}.s6{grid-column:span 6}.s4{grid-column:span 4}.s12{grid-column:span 12}
 .auf h2{font-size:clamp(26px,4vw,44px);margin-bottom:14px}
 .spalten{columns:2 260px;column-gap:28px;column-rule:1px solid var(--linie)}
@@ -147,28 +148,28 @@ h3{font-size:19px;margin-bottom:6px}
 ul{list-style:none}
 li{padding:6px 0 6px 18px;position:relative;border-bottom:1px solid var(--linie)}
 li:last-child{border:0}
-li::before{content:'';position:absolute;left:0;top:14px;width:7px;height:7px;border-radius:2px;background:var(--pink)}
+li::before{content:'';position:absolute;left:0;top:14px;width:7px;height:7px;border-radius:2px;background:var(--matt)}
 .balken{display:flex;align-items:flex-end;gap:10px;height:150px}
 .balken div{flex:1;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:100%;font-size:12px;color:var(--leise)}
-.balken i{display:block;width:100%;border-radius:6px 6px 0 0;background:linear-gradient(var(--pink),var(--lila));min-height:3px}
+.balken i{display:block;width:100%;border-radius:0;background:linear-gradient(var(--stark),#6a6a6a);min-height:3px}
 .ring{width:150px;height:150px;border-radius:50%;margin:4px auto 10px;display:grid;place-items:center}
 .ring span{width:106px;height:106px;border-radius:50%;background:var(--blatt);display:grid;place-items:center;font:700 28px Georgia,serif}
 .mitte{text-align:center;color:var(--leise);font-size:13px}
-.zeit{border-left:2px solid var(--lila);margin-left:6px;padding-left:18px}
+.zeit{border-left:2px solid var(--stark);margin-left:6px;padding-left:18px}
 .zeit div{position:relative;padding-bottom:14px}
-.zeit div::before{content:'';position:absolute;left:-25px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--pink)}
-.zeit b{display:block;color:var(--lila);font-size:13px}
-.artikel{display:block;border:1px solid var(--linie);border-radius:14px;overflow:hidden;background:var(--blatt)}
+.zeit div::before{content:'';position:absolute;left:-25px;top:6px;width:12px;height:12px;border-radius:50%;background:var(--matt)}
+.zeit b{display:block;color:var(--stark);font-size:13px}
+.artikel{display:block;border:1px solid var(--linie);border-radius:2px;overflow:hidden;background:var(--blatt)}
 .artikel img{width:100%;height:150px;object-fit:cover;display:block}
 .artikel div{padding:14px}
-.artikel small{color:var(--pink)}
+.artikel small{color:var(--matt)}
 .artikel p,.wissen p{color:var(--leise);font-size:14px;margin-top:6px}
 .karten{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:16px;margin-top:12px}
-.video img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:10px;display:block}
+.video img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:2px;display:block}
 .video b{display:block;font-size:14px;margin-top:6px}
 .abschnitt{margin-top:26px;border-top:4px double var(--linie);padding-top:14px}
 footer{text-align:center;color:var(--leise);font-size:13px;padding:26px 0}
-footer a{color:var(--lila);margin:0 8px}
+footer a{color:var(--stark);margin:0 8px}
 @media(max-width:760px){.s8,.s6,.s4{grid-column:span 12}body{padding:10px}}
 """
 
@@ -207,7 +208,7 @@ def seite_html(d, t):
     summe = d['offen'] + d['erledigt']
     anteil = round(100 * d['erledigt'] / summe) if summe else 0
     teile.append('<aside class="block s4"><div class="rubrik">Bilanz</div>'
-                 '<div class="ring" style="background:conic-gradient(var(--pink) 0 %d%%,var(--linie) 0)">'
+                 '<div class="ring" style="background:conic-gradient(var(--matt) 0 %d%%,var(--linie) 0)">'
                  '<span>%d%%</span></div><div class="mitte">%d erledigt, %d offen</div>' % (
                      anteil, anteil, d['erledigt'], d['offen']))
     hoch = max([n for _, n in d['woche']] + [1])
