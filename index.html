@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PIpix Agent – persönlicher KI-Agent auf einem alten Raspberry Pi</title>
+<meta name="description" content="PIpix ist ein persönlicher KI-Agent, der auf einem alten Raspberry Pi 3B+ läuft: Telegram, Terminal, Display und Echo-Sprachsteuerung.">
+<meta name="theme-color" content="#000000">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%23121212'/%3E%3Ccircle cx='16' cy='17' r='9' fill='%23d98cff'/%3E%3Cpath d='M9 15l5 3v-1zm14 0l-5 3v-1z' fill='%23000'/%3E%3C/svg%3E">
+<link rel="alternate" type="text/markdown" href="install.md" title="Installationsanleitung für KI-Agenten">
+<link rel="stylesheet" href="style.css">
+<link rel="preload" href="assets/pipix.glb" as="fetch" crossorigin>
+</head>
+<body>
+<canvas id="buehne" aria-hidden="true"></canvas>
+
+<header class="kopf">
+  <a class="marke" href="#start" aria-label="PIpix Agent">PIpix</a>
+  <nav aria-label="Abschnitte">
+    <a href="#faehigkeiten">Fähigkeiten</a>
+    <a href="#display">Display</a>
+    <a href="#wenig">Läuft auf wenig</a>
+  </nav>
+</header>
+
+<main>
+  <section id="start" class="abschnitt hero" data-pose="0">
+    <div class="spalte">
+      <p class="klein">Persönlicher KI-Agent</p>
+      <h1>PIpix<span> Agent</span></h1>
+      <p class="lead">Ein persönlicher KI-Agent, der auf einem alten <strong>Raspberry&nbsp;Pi&nbsp;3B+</strong> läuft. Du erreichst ihn per Telegram, im Terminal, auf dem Display und mit Echo-Sprachsteuerung.</p>
+      <ul class="kanaele" aria-label="Zugänge">
+        <li>Telegram</li><li>Terminal</li><li>Display</li><li>Echo-Sprache</li>
+      </ul>
+      <div class="befehl">
+        <p class="klein">Installieren? Gib deinem Agenten diesen Satz</p>
+        <div class="zeile">
+          <code id="satz" translate="no">Installiere PIpix auf meinem Raspberry Pi: <span id="adresse">[Adresse dieser Seite]/install.md</span></code>
+          <button type="button" id="kopieren">Kopieren</button>
+        </div>
+      </div>
+    </div>
+    <a class="runter" href="#faehigkeiten" aria-label="Weiter nach unten"><i></i></a>
+  </section>
+
+  <section id="faehigkeiten" class="abschnitt rechts" data-pose="1">
+    <div class="spalte">
+      <p class="klein">Fähigkeiten</p>
+      <h2>Kann mehr, als man einem alten Pi zutraut.</h2>
+      <ol class="liste">
+        <li><b>Webseiten &amp; YouTube</b><span>Liest Seiten und Videos und fasst sie für dich zusammen.</span></li>
+        <li><b>Gedächtnis</b><span>Merkt sich, was dir wichtig ist, und weiß es beim nächsten Mal noch.</span></li>
+        <li><b>Lernt Skills</b><span>Bringt sich neue Fähigkeiten bei und behält sie.</span></li>
+        <li><b>Wecker &amp; Pläne</b><span>Erinnert dich rechtzeitig und hält Vorhaben im Blick.</span></li>
+        <li><b>Post-Ordner &amp; Chrome-Erweiterung</b><span>Schick ihm eine Seite, einen Screenshot oder einen Link, er arbeitet jede Post genau einmal ab.</span></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="display" class="abschnitt links" data-pose="2">
+    <div class="spalte geraet">
+      <p class="klein">Das Display</p>
+      <h2>Der Pi zeigt, was er gerade tut.</h2>
+      <p class="lead">Auf dem kleinen Bildschirm siehst du Uhrzeit, Werkzeuge, Level, Temperatur und Auslastung. Er lebt, lernt dazu und sagt dir, wie es ihm geht.</p>
+      <figure class="rahmen schirm" id="schirm"><img src="assets/display.png" width="320" height="480" alt="Das Display von PIpix: Uhrzeit, Werkzeuge, Level, Temperatur und Auslastung" loading="lazy" decoding="async"></figure>
+    </div>
+  </section>
+
+  <section id="terminal" class="abschnitt links" data-pose="3">
+    <div class="spalte breit">
+      <p class="klein">Das Terminal</p>
+      <h2>Im Terminal begrüßt er dich mit seinem Status.</h2>
+      <figure class="rahmen"><img src="assets/terminal.png" width="1408" height="172" alt="PIpix im Terminal: Telegram verbunden, Skills, Werkzeuge, Temperatur und freier Arbeitsspeicher" loading="lazy" decoding="async"></figure>
+    </div>
+  </section>
+
+  <section id="wenig" class="abschnitt links" data-pose="4">
+    <div class="spalte">
+      <p class="klein">Läuft auf wenig</p>
+      <h2>Wenig Hardware. Viel Agent.</h2>
+      <dl class="zahlen">
+        <div><dt>964&nbsp;MB</dt><dd>Arbeitsspeicher</dd></div>
+        <div><dt>32-Bit</dt><dd>System</dd></div>
+        <div><dt>3B+</dt><dd>Raspberry Pi</dd></div>
+      </dl>
+      <p class="lead">PIpix ist sparsam gebaut: wenig Speicher, wenig Ballast. Genau deshalb passt er auf ein Gerät, das sonst in der Schublade liegt.</p>
+    </div>
+  </section>
+
+  <section id="ende" class="abschnitt mitte" data-pose="5">
+    <div class="spalte">
+      <h2>Hallo, ich bin PIpix.</h2>
+      <p class="lead">Ein kleiner Agent auf einem kleinen Rechner.</p>
+      <div class="fenster" id="fenster" aria-label="Installation im Terminal">
+        <div class="fenster-in">
+          <div class="leiste"><i></i><i></i><i></i><span>Terminal</span></div>
+          <pre id="ausgabe" aria-live="off"></pre>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="fuss">
+  <span>PIpix Agent</span>
+  <span>Privates Projekt · gebaut auf einem Raspberry Pi 3B+</span>
+</footer>
+
+<script type="importmap">{"imports":{"three":"./vendor/three.module.min.js"}}</script>
+<script type="module" src="main.js"></script>
+</body>
+</html>
