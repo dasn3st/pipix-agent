@@ -57,3 +57,9 @@ dieses Projekts.
 ## PIpix Kurier
 
 Deine Zeitung zum Gedächtnis: Aufmacher, Zahlenkacheln, Bilanz-Ring, Wochenbalken, Fahrplan, Recherchen und Videos. Sie wird automatisch neu gedruckt, wenn sich etwas ändert, und liegt im Vault (`kurier.html` + `kurier.md`). `/kurier` in `pipix` zeigt den Link fürs Handy.
+
+## Hermes Agent als Modell
+
+Auf dem Hermes-Rechner: SSH-Server an, in `~/.hermes/.env` `API_SERVER_ENABLED=true` und `API_SERVER_KEY=…`, dann `hermes gateway`. Auf dem Pi: `sh ~/pipix/hermes-anbinden.sh`. Danach in `pipix` mit `/modell` den Namen `hermes-agent` wählen.
+
+Zu wissen: Hermes arbeitet mit **seinen eigenen Werkzeugen auf seinem Rechner**, die Rückfragen von PIpix gelten dort nicht. Nur Getipptes (CLI, Telegram, Display) geht an Hermes; Sprache, Puls, Pläne und Hintergrundarbeit nutzen weiter das normale Modell.

@@ -353,7 +353,13 @@ def modus_setzen(name):
 # --------------------------------------------------------------------------
 def modelle():
     d = lies_json(os.path.join(ORDNER, 'modelle.json'), {}) or {}
-    return [m.get('name') for m in d.get('modelle', []) if m.get('name') and not m.get('retired')]
+    aus = [m.get('name') for m in d.get('modelle', []) if m.get('name') and not m.get('retired')]
+    try:
+        import anbieter
+        aus += [a['modell'] for a in anbieter.waehlbare() if a['modell'] not in aus]
+    except Exception:
+        pass
+    return aus
 
 
 def modell_aktiv():

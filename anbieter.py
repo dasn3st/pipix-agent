@@ -79,7 +79,27 @@ def speichere(daten):
 
 
 def kette(nur_aktive=True):
-    return [a for a in lade()['kette'] if isinstance(a, dict) and (a.get('aktiv', True) or not nur_aktive)]
+    """nur_aktive=True: die Ersatzkette. Eintraege mit "nur_gewaehlt" gehoeren nicht dazu."""
+    return [a for a in lade()['kette'] if isinstance(a, dict)
+            and (not nur_aktive or (a.get('aktiv', True) and not a.get('nur_gewaehlt')))]
+
+
+def waehlbare():
+    """Anbieter, die nur antworten, wenn man ihr Modell ausdruecklich waehlt (z. B. ein Hermes Agent)."""
+    return [a for a in lade()['kette'] if isinstance(a, dict) and a.get('nur_gewaehlt')
+            and a.get('aktiv', True) and a.get('modell')]
+
+
+FREMDER_AGENT = ('Du wirst ueber PIpix angesprochen, einen kleinen Assistenten auf einem Raspberry Pi. '
+                 'Antworte kurz und auf Deutsch. Frage nach, bevor du etwas loeschst oder veraenderst.')
+
+
+def schlank(anfrage_):
+    """Fuer einen fremden Agenten: ohne PIpix-Systemtext und -Werkzeuge, nur das Gespraech."""
+    gespraech_ = [{'role': m['role'], 'content': m['content']} for m in anfrage_.get('messages') or []
+                  if m.get('role') in ('user', 'assistant') and m.get('content')]
+    return {'model': anfrage_.get('model'), 'stream': False,
+            'messages': [{'role': 'system', 'content': FREMDER_AGENT}] + gespraech_}
 
 
 def lernmodell():
@@ -253,6 +273,20 @@ def anfrage(body, frist=150, standard_key=''):
     Gibt die Antwort im Ollama-Format zurueck (plus '_anbieter', '_modell').
     Wirft den letzten Fehler, wenn alle Anbieter versagen."""
     anfrage_ = json.loads(body) if isinstance(body, (bytes, str)) else dict(body)
+    direkt = anfrage_.pop('_direkt', False)
+    ziel = next((a for a in waehlbare() if a['modell'] == anfrage_.get('model')), None)
+    if ziel and direkt:               # eigene Frage an den gewaehlten Agenten, kein Ersatz
+        try:
+            antwort = _einmal(ziel, schlank(anfrage_), max(frist, 300), '')
+        except Exception as e:
+            _status(aktiv=None, fehler={ziel.get('name', '?'): '%s: %s' % (type(e).__name__, str(e)[:160])})
+            fehler_ = RuntimeError('%s nicht erreichbar: %s' % (ziel.get('name'), type(e).__name__))
+            fehler_.code = '%s nicht erreichbar' % ziel.get('name')
+            raise fehler_
+        _status(aktiv=ziel.get('name'), modell=antwort.get('_modell'), ersatz=False, fehler={})
+        return antwort
+    if ziel:                          # Hintergrundarbeit geht nie an den fremden Agenten
+        anfrage_['model'] = ziel.get('sonst') or 'deepseek-v4.1-flash'
     liste = kette()
     start, fehler = time.time(), []
     jetzt = time.time()
@@ -314,7 +348,7 @@ def beschreibung():
 
 def testen():
     aus = []
-    for a in kette():
+    for a in kette() + waehlbare():
         t0 = time.time()
         try:
             antwort = _einmal(a, {'model': _aktuelles_modell(), 'stream': False,

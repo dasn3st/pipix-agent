@@ -30,7 +30,7 @@ vorlage() {   # $1 = Dateiname in systemd/  — Platzhalter fuellen
 
 kopiere() {
     mkdir -p "$ZIEL"
-    for f in "$HIER"/*.py "$HIER"/*.json "$HIER"/install.sh "$HIER"/wlan-waechter.sh; do
+    for f in "$HIER"/*.py "$HIER"/*.json "$HIER"/install.sh "$HIER"/wlan-waechter.sh "$HIER"/hermes-anbinden.sh; do
         [ -e "$f" ] || continue
         [ "$f" -ef "$ZIEL/$(basename "$f")" ] || cp -f "$f" "$ZIEL/"
     done

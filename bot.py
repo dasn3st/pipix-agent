@@ -740,6 +740,11 @@ def modelle_aktualisieren():
         # Bekannte retired Modelle markieren (Stand: Sep 2026)
         retired = {'deepseek-v4-flash:0731'}
         eintraege = [{'name': m, 'retired': m in retired} for m in liste]
+        try:
+            import anbieter
+            eintraege += [{'name': a['modell'], 'retired': False} for a in anbieter.waehlbare()]
+        except Exception:
+            pass
         os.makedirs(ORDNER, exist_ok=True)
         with open(MODELLE_JSON, 'w') as f:
             json.dump({'modelle': eintraege, 'aktives': aktuelles_modell(), 'ts': time.time()}, f)
@@ -2388,6 +2393,9 @@ class Bot:
                     'messages': messages,
                     'tools': tools_schema(),
                 }
+                # Nur selbst Getipptes darf an einen fremden Agenten (Hermes) — nie Sprache, Puls oder Plan
+                if getattr(self, 'quelle', '') in ('telegram', 'cli', 'display') and not getattr(self, '_intern', False):
+                    anfrage['_direkt'] = True
                 if self.stimme:
                     anfrage['think'] = False      # Sprache: direkt antworten, nicht gruebeln
                 body = json.dumps(anfrage).encode()

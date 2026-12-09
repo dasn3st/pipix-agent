@@ -7,7 +7,7 @@ ZIEL=${1:-$HOME}
 NAME=pipix-$(date +%Y%m%d)
 TMP=$(mktemp -d)
 mkdir -p "$TMP/$NAME"
-cp install.sh paket.sh wlan-waechter.sh avatar.json "$TMP/$NAME/"
+cp install.sh paket.sh wlan-waechter.sh hermes-anbinden.sh avatar.json "$TMP/$NAME/"
 for f in *.py; do
     case "$f" in test_*|stress*|benchmark.py|dreimal.py|zwei_laeufe.py|rauchtest.py|pruefung.py|sprachtest.py) continue;; esac
     cp "$f" "$TMP/$NAME/"
