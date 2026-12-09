@@ -296,3 +296,9 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .gh-kopf:hover,.gh-kopf:focus-visible{color:#fff}
 .kopf nav a.nur-handy{display:none}
 @media (max-width:800px){.gh-kopf{display:none}.kopf nav a.nur-handy{display:inline-flex}}
+@media (min-width:801px){
+  .kopf{justify-content:flex-start}
+  .kopf nav{margin:0 auto}
+  .sprache{margin-left:0}
+  .gh-kopf{margin-left:.8rem}
+}
