@@ -2,7 +2,7 @@
 const EN = [
   ['title', 'PIpix Agent – a personal AI agent on an old Raspberry Pi'],
   ['nav a:nth-child(1)', 'Skills'], ['nav a:nth-child(2)', 'Display'], ['nav a:nth-child(3)', 'Build'], ['nav a:nth-child(4)', 'Runs on little'],
-  ['#start .klein', 'Personal AI agent'],
+  ['#start .klein', 'Personal AI agent · like a Tamagotchi'],
   ['#start .lead', 'A personal AI agent that runs on an old <strong>Raspberry&nbsp;Pi&nbsp;3B+</strong>. Reach it via Telegram, the terminal, the display and Echo voice control.'],
   ['.kanaele li:nth-child(4)', 'Echo voice'],
   ['.befehl .klein', 'Want to install it? Give your agent this sentence'],
@@ -13,7 +13,7 @@ const EN = [
   ['.liste li:nth-child(4) b', 'Alarms & plans'], ['.liste li:nth-child(4) span', 'Reminds you in time and keeps your plans in view.'],
   ['.liste li:nth-child(5) b', 'Inbox folder & Chrome extension'], ['.liste li:nth-child(5) span', 'Send it a page, a screenshot or a link, and it works through each item exactly once.'],
   ['#display .klein', 'The display'], ['#display h2', 'The Pi shows what it is doing.'],
-  ['#display .lead', 'The small screen shows the time, tools, level, temperature and load. It lives, learns and tells you how it feels.'],
+  ['#display .lead', 'Your desk Tamagotchi: the small screen shows the time, tools, level, temperature and load. It lives, learns and tells you how it feels.'],
   ['.tag[data-teil="0"] span', 'from 2016 · ear & voice'], ['.tag[data-teil="1"] span', 'from 2018 · the brain'],
   ['.tag[data-teil="2"] b', 'Touch display'], ['.tag[data-teil="2"] span', 'older model · the screen'],
   ['.bau-text > .klein', 'The build'],
