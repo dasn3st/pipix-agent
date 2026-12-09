@@ -167,3 +167,12 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 @media (prefers-reduced-motion:reduce){.cta{animation:none;transition:none}}
 .schritte li:last-child{height:auto}
 @media (max-width:800px){.cta{font-size:.92rem;padding:.95em 1.4em;bottom:5vh}.schritte{height:13rem}}
+
+.tags{position:absolute;inset:0;z-index:2;pointer-events:none}
+.tag{position:absolute;right:var(--rand);top:0;display:flex;flex-direction:column;align-items:flex-end;text-align:right;opacity:0;transition:opacity .5s ease;padding-right:0;will-change:transform,opacity}
+.tag b{font-size:1rem;font-weight:700;color:#fff}
+.tag span{font-size:.82rem;color:#cfc6e4;margin-top:.15rem}
+.tag::before{content:"";position:absolute;right:calc(100% + 0px);top:0;width:0}
+.tag.an{opacity:1}
+.preis{margin-top:.9rem;font-size:.9rem;color:var(--violett)}
+@media (max-width:800px){.tag{right:1rem}.tag b{font-size:.85rem}.tag span{font-size:.72rem}}

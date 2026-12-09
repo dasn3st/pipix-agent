@@ -71,6 +71,7 @@ if (sec && canvas) {
     return Math.min(1, Math.max(0, -r.top / total));
   }
 
+  const etiketten = [...sec.querySelectorAll('.tag')];
   let letzterSchritt = -1, t0 = performance.now(), l = 0, an = false;
   function zeichne(jetzt = performance.now()) {
     an = false; if (!bereit || !sichtbar) return;
@@ -104,6 +105,18 @@ if (sec && canvas) {
     cam.position.set(0, zustand.mitte + dist * 0.12, dist);
     cam.lookAt(-seite, zustand.mitte + (breit ? 0 : zustand.hoehe * 0.06), 0);
     renderer.render(scene, cam);
+    // Beschriftungen an den Teilen: Hoehe folgt dem Teil, nur im zerlegten Zustand sichtbar
+    if (etiketten.length) {
+      const h = canvas.clientHeight, off = canvas.offsetTop;
+      [[0, 3], [1, 60], [2, 70]].forEach(([i, z0], n) => {
+        const T = teile[i]; if (!T) return;
+        const v = new THREE.Vector3(0, 0, z0); T.g.localToWorld(v); v.project(cam);
+        const y = off + (1 - v.y) * 0.5 * h;
+        const sichtbarT = i === 0 ? 1 : sm((u - T.an) / (T.ende - T.an || 1));
+        const zeigen = sichtbarT > 0.92 && zu < 0.12;
+        const el = etiketten[n]; el.style.transform = `translateY(${y.toFixed(1)}px) translateY(-50%)`; el.classList.toggle('an', zeigen);
+      });
+    }
 
     const s = u < 0.55 ? 0 : u < 1.45 ? 1 : u < 2.35 ? 2 : 3;
     if (s !== letzterSchritt) { letzterSchritt = s; schritte.forEach((li, i) => li.classList.toggle('an', i === s)); sec.querySelector('.bau-stage').classList.toggle('zeig', s === 3); if (zaehler) zaehler.textContent = `0${s + 1} / 04`; }
