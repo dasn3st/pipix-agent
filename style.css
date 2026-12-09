@@ -331,3 +331,6 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .augen{transform:translate(-50%,-50%)!important}
 .augen{left:47%!important}
 @media (max-width:800px){.augen{left:50%!important}}
+/* Augen: ganz vorne in der Szene, von nichts verdeckt; weiter links */
+.augen{z-index:4!important;left:40%!important}
+@media (max-width:800px){.augen{left:50%!important}}
