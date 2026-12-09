@@ -1,3 +1,5 @@
+<img src="docs/bilder/terminal.png" alt="PIpix Agent im Terminal" width="100%">
+
 # PIpix Agent
 
 <img src="docs/bilder/seite-start.jpg" alt="PIpix Agent: Maskottchen und Startseite" width="100%">
@@ -14,11 +16,7 @@ der immer erreichbar ist, dazulernt und dir selbst gehört.
 > Die Einrichtung von einer leeren SD-Karte ist vorbereitet, aber noch **nicht** durchgespielt. Siehe [Stand](docs/STAND.md).
 
 ## So sieht er aus
-Im Terminal, mit dem Kopf in der Kopfzeile:
-
-<img src="docs/bilder/terminal.png" alt="PIpix Agent im Terminal" width="100%">
-
-Und auf dem 3,5-Zoll-Display am Pi:
+Auf dem 3,5-Zoll-Display am Pi:
 
 <img src="docs/bilder/seite-display.jpg" alt="Der Pi zeigt, was er gerade tut" width="100%">
 
