@@ -4,15 +4,36 @@ Das ist der Teil, an dem die meisten scheitern. Den Pi aufsetzen geht schnell, a
 SPI-Display hochkant, scharf und mit funktionierendem Touch braucht fünf Dinge, die zusammenpassen.
 Alles hier ist so von einem laufenden PIpix-Pi abgelesen (Pi 3 B+, Kali, Kernel 6.12, 32 Bit).
 
+## Der schnelle Weg: Kali flashen, Karte vorbereiten, starten
+**Bestätigt:** Kali 2026.3 (32 Bit, Kernel 6.12) auf einem Raspberry Pi 2 B mit 3,5-Zoll-SPI-Display. Frisch geflasht, nichts von Hand
+installiert: Das Display zeigt hochkant den Desktop. *Touch-Kalibrierung: siehe unten, noch offen.*
+
+1. Kali-Image schreiben (Link und Prüfsumme in der [README](../README.md)). Karte **im Rechner lassen**.
+2. Boot-Partition vorbereiten, am Mac zum Beispiel:
+   ```sh
+   sh display/sd-karte-vorbereiten.sh /Volumes/BOOT
+   ```
+   Das Skript trägt in `config.txt` SPI und das Overlay `piscreen` ein, schaltet den HDMI-Treiber ab und legt ein
+   Einrichtungsskript samt `bootcmd`-Eintrag in `user-data` ab. Sicherungen: `config.txt.bak`, `user-data.bak`.
+3. Karte auswerfen, in den Pi stecken, Strom an. Der erste Start dauert mehrere Minuten (Kali richtet sich ein, startet eventuell neu).
+4. Das Einrichtungsskript erkennt das SPI-Display (`fb_ili9486`), richtet X mit `fbdev` darauf ein, stellt Autologin ein und startet den Desktop.
+   Es braucht dafür kein Internet. Was dabei passiert, steht im `pipix-display-setup.log` auf der Boot-Partition.
+5. Touch kalibrieren: `python3 ~/pipix/kalibrieren.py` (nach der PIpix-Installation).
+
+Ohne Mac/Linux-Rechner geht dasselbe von Hand: die Zeilen aus `sd-karte-vorbereiten.sh` in `config.txt` eintragen, den Ordner
+`display/sd-karte/` als `pipix-display` auf die Boot-Partition kopieren und in `user-data` den `bootcmd`-Block ergänzen.
+
+**Wichtig bei jedem Weg:** ein Netzteil mit mindestens 2,5 A und ein kurzes, dickes Kabel (siehe Fehlersuche unten).
+
 ## Kali oder Raspberry Pi OS?
-Das Skript erkennt den Unterschied selbst. Von Hand sieht er so aus:
+Die Skripte erkennen den Unterschied selbst. Von Hand sieht er so aus:
 
 | | Kali (getestet: 2026.3, 32 Bit, Kernel 6.12.34) | Raspberry Pi OS (Trixie, 32 Bit, Kernel 6.12) |
 |---|---|---|
-| Overlay | `tft35a:rotate=0` | `piscreen,speed=16000000,rotate=0` (`tft35a` gibt es dort nicht) |
-| SPI-Display ist | `/dev/fb0` | **`/dev/fb1`** (`fb0` ist das HDMI-Bild) |
-| HDMI-Treiber | aus | `dtoverlay=vc4-kms-v3d` in `config.txt` **auskommentieren**, sonst bleibt das Display schwarz |
-| Desktop | X11 (Xfce) | **X11 statt Wayland**: `sudo raspi-config nonint do_wayland W1` |
+| Overlay | `piscreen,speed=16000000,rotate=0` (das frische Image bringt `tft35a` **nicht** mit; `tft35a:rotate=0` nur, wenn das Overlay vorhanden ist) | `piscreen,speed=16000000,rotate=0` |
+| SPI-Display ist | `/dev/fb1`, wenn HDMI-KMS aus ist (`fb0` ist dann das HDMI-Bild); mit `tft35a` ohne KMS oft `fb0` | **`/dev/fb1`** (`fb0` ist das HDMI-Bild) |
+| HDMI-Treiber | `dtoverlay=vc4-kms-v3d` in `config.txt` **auskommentieren**, sonst bleibt das Display schwarz | genauso |
+| Desktop | X11 (Xfce), nichts umzustellen | **X11 statt Wayland**: `sudo raspi-config nonint do_wayland W1` |
 
 Beides nutzt denselben Treiber (`fb_ili9486`, Touch `ADS7846`). Pi OS ist noch nicht so lange getestet wie Kali: Treiber und Touch laufen, der Desktop auf dem Display ist noch in Prüfung.
 
@@ -28,8 +49,8 @@ Beides nutzt denselben Treiber (`fb_ili9486`, Touch `ADS7846`). Pi OS ist noch n
 | # | Was | Wo | Wert |
 |---|-----|----|------|
 | 1 | SPI einschalten | `/boot/firmware/config.txt` | `dtparam=spi=on` |
-| 2 | Treiber für Bild **und** Touch laden | `/boot/firmware/config.txt` | `dtoverlay=tft35a:rotate=0` (Kali) oder `dtoverlay=piscreen,speed=16000000,rotate=0` (Pi OS) |
-| 3 | X soll aufs SPI-Display zeichnen | `/etc/X11/xorg.conf.d/99-pipix-fbdev.conf` | Treiber `fbdev`, Gerät `/dev/fb0` (Kali) oder `/dev/fb1` (Pi OS) |
+| 2 | Treiber für Bild **und** Touch laden | `/boot/firmware/config.txt` | `dtoverlay=piscreen,speed=16000000,rotate=0` (oder `tft35a:rotate=0`, falls vorhanden) |
+| 3 | X soll aufs SPI-Display zeichnen | `/etc/X11/xorg.conf.d/99-pipix-fbdev.conf` | Treiber `fbdev`, Gerät: das Framebuffer von `fb_ili9486` (meist `/dev/fb1`) |
 | 4 | Touch an die Bildfläche anpassen | `/etc/X11/xorg.conf.d/99-pipix-touch.conf` | `CalibrationMatrix` (aus der Kalibrierung) |
 | 5 | Ohne Tastatur anmelden | `/etc/lightdm/lightdm.conf.d/50-pipix.conf` | `autologin-user=<name>` |
 
@@ -81,7 +102,7 @@ Das Skript lässt sich beliebig oft wiederholen. Eine schon vorhandene Kalibrier
   `cat /sys/class/graphics/fb*/name` zeigt, welche Nummer `fb_ili9486` hat. Dann `sh display/display-einrichten.sh`
   noch einmal ausführen (nach dem Neustart erkennt es die Nummer selbst). Unter Pi OS außerdem prüfen, dass
   `vc4-kms-v3d` in `config.txt` auskommentiert ist und der Desktop auf X11 steht (nicht Wayland).
-- **`tft35a.dtbo` nicht gefunden / kein Treffer in `dmesg`:** Auf Pi OS gibt es dieses Overlay nicht. Nimm `piscreen` (siehe Tabelle oben).
+- **`tft35a.dtbo` nicht gefunden / kein Treffer in `dmesg`:** Das Overlay gibt es auf frischem Kali und auf Pi OS nicht. Nimm `piscreen` (siehe Tabelle oben).
 - **WLAN geht ständig an und aus, `dmesg` meldet „Undervoltage detected":** Das Netzteil reicht nicht.
   `vcgencmd get_throttled` sollte `0x0` zeigen. Nimm mindestens 2,5 A und ein kurzes, dickes Kabel. Ein USB-WLAN-Stick
   und das Display ziehen zusätzlich Strom.
