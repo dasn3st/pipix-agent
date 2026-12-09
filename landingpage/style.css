@@ -182,3 +182,16 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .sprache button.an{background:var(--violett);color:#000}
 .sprache button:focus-visible{outline:2px solid #fff}
 @media (max-width:800px){.sprache{margin-left:.6rem}}
+
+.zeit{list-style:none;margin-top:2.2rem;padding:0 0 0 1.6rem;position:relative;max-width:34rem}
+.zeit::before{content:"";position:absolute;left:5px;top:.6rem;bottom:.6rem;width:2px;background:linear-gradient(#3a2f66,var(--violett) 45%,#3a2f66)}
+.zeit li{position:relative;display:grid;gap:.15rem;padding:0 0 1.5rem}
+.zeit li:last-child{padding-bottom:0}
+.zeit i{position:absolute;left:-1.6rem;top:.45rem;width:12px;height:12px;border-radius:50%;background:#000;border:2px solid #6a54b0}
+.zeit b{font-size:1.05rem;color:#fff}
+.zeit em{font-style:normal;font-size:.8rem;letter-spacing:.06em;color:var(--violett)}
+.zeit span{font-size:.92rem;color:#c9c1dc;max-width:30em}
+.zeit .wir i{background:var(--violett);border-color:#fff;box-shadow:0 0 14px 3px rgba(176,140,255,.8)}
+.zeit .wir b{font-size:1.25rem}
+.zeit u{text-decoration:none;justify-self:start;margin-top:.5rem;padding:.25em .8em;border:1px solid rgba(176,140,255,.6);border-radius:99px;font-size:.75rem;font-weight:700;letter-spacing:.06em;color:#fff;background:rgba(176,140,255,.12);box-shadow:0 0 18px rgba(150,100,255,.4)}
+@media (max-width:800px){.zeit{margin-top:1.6rem}.zeit span{font-size:.85rem}}

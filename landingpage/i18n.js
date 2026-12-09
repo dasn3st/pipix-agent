@@ -26,6 +26,10 @@ const EN = [
   ['#wenig .klein', 'Runs on little'], ['#wenig h2', 'Little hardware. Lots of agent.'],
   ['.zahlen div:nth-child(1) dd', 'Memory'], ['.zahlen div:nth-child(2) dd', 'System'],
   ['#wenig .lead', 'PIpix is built lean: little memory, little ballast. That is exactly why it fits on a device that would otherwise sit in a drawer.'],
+  ['.zeit li:nth-child(1) em', '2016 · microcontroller'], ['.zeit li:nth-child(1) span', 'Tiny, no real operating system. Far too small for big agents.'],
+  ['.zeit li:nth-child(2) em', '2018 · 964&nbsp;MB, 32-bit'], ['.zeit li:nth-child(2) span', 'Too big for the ESP32, too small for the new big agents, which simply will not install here. This is where PIpix lives.'],
+  ['.zeit li:nth-child(2) u', "Frankenstein's brother"],
+  ['.zeit li:nth-child(3) em', '2019 / 2023 · up to 16&nbsp;GB, 64-bit'], ['.zeit li:nth-child(3) span', 'The big agents run here without complaint.'],
   ['#ende h2', 'Hi, I am PIpix.'], ['#ende .lead', 'Built from junk. Trash talker on the mic.'],
   ['.fuss span:nth-child(2)', 'Private project · built on a Raspberry Pi 3B+'],
 ];
