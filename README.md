@@ -11,12 +11,15 @@ Ein alter Raspberry Pi, ein billiger Bildschirm, ein ausrangierter Echo Dot — 
 der immer erreichbar ist, dazulernt und dir selbst gehört.
 
 > **Status: in Arbeit.** Läuft täglich auf einem Raspberry Pi 3B+ mit Kali.
-> Die Installation auf einem frischen Gerät ist noch **nicht** getestet. Siehe [Stand](docs/STAND.md).
+> Die Einrichtung von einer leeren SD-Karte ist vorbereitet, aber noch **nicht** durchgespielt. Siehe [Stand](docs/STAND.md).
 
 ## So sieht er aus
 Oben der Kopf im Terminal, hier das 3,5-Zoll-Display am Pi:
 
 <img src="docs/bilder/display.png" alt="PIpix auf dem 3,5-Zoll-Display" width="320">
+
+Kurze Clips: [Terminal](docs/video/terminal.mp4) · [Display mit bewegtem Kopf](docs/video/display.mp4)
+(nachgestellt aus echten Antworten und Animationsdaten, keine Bildschirmaufnahme)
 
 ## Der Halter zum Drucken
 Der Pi sitzt mit Display schräg auf dem Echo Dot 2, ohne Schrauben (Version 3, Prototyp).
@@ -43,16 +46,36 @@ Gebrauchte Teile gibt es für wenig Geld. Mehr in der [Geschichte](docs/STORY.md
 | **Sicherheit prüfen** | Netz- und Web-Checks im eigenen Heimnetz |
 | **Vorsicht** | Verändernde Befehle fragen nach, Gefährliches auch im Automodus |
 
-## Schnellstart
+## Einrichten
+Du brauchst: Raspberry Pi (getestet 3B+), SD-Karte, ein 3,5-Zoll-SPI-Touchdisplay (optional), Internet,
+Telegram-Bot-Token und einen Modell-Schlüssel.
+
+**Weg 1: ein Agent richtet alles ein (empfohlen zum Ausprobieren)**
+1. SD-Karte normal flashen, Pi ins Netz, SSH an.
+2. [`pipix-paket.zip`](zip-bauen.sh) bauen (`sh zip-bauen.sh`) und auf den Pi kopieren.
+3. Deinem Agenten sagen: *„Lies `ANLEITUNG-FUER-AGENTEN.md` und richte den Pi ein, bis alles läuft.“*
+   Schlüssel und Touch-Kreuze machst du selbst, der Agent fragt sie nicht im Chat ab.
+
+**Weg 2: von Hand**
 ```sh
 git clone <dieses-repo> pipix-quelle
 cd pipix-quelle
-sh install.sh
+sh display/display-einrichten.sh   # nur mit Touchdisplay; danach: sudo reboot
+sh install.sh --desktop
+python3 ~/pipix/kalibrieren.py     # Touch: vier Kreuze antippen
 ```
-Voraussetzungen und Einrichtung: [Installation](INSTALLATION.md)
+Voraussetzungen im Detail: [Installation](INSTALLATION.md)
+
+## Das Touchdisplay
+Der schwierigste Teil: 3,5-Zoll-SPI-Display (ILI9486, Touch ADS7846) hochkant, 320×480, mit Touch.
+Fünf Bausteine müssen zusammenpassen: SPI an, Overlay `tft35a:rotate=0`, X mit `fbdev` auf `/dev/fb0`,
+Touch-Kalibrierung, automatische Anmeldung. Ein Skript setzt alles und prüft es.
+Erklärung, Prüfliste und Fehlersuche: [Display einrichten](display/DISPLAY.md)
 
 ## Dokumentation
 - [Installation](INSTALLATION.md)
+- [Display einrichten (hochkant, mit Touch)](display/DISPLAY.md)
+- [Aufgabe für den einrichtenden Agenten](ANLEITUNG-FUER-AGENTEN.md)
 - [Bedienung](docs/BEDIENUNG.md)
 - [So funktioniert es](docs/ARCHITEKTUR.md)
 - [Stand und Fahrplan](docs/STAND.md)

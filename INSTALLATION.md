@@ -21,7 +21,7 @@ sh install.sh
 Am Ende erscheint eine Adresse. Oeffne sie im Handy oder Rechner im selben Netz und trage die Schluessel ein.
 Mit Desktop-Autostart fuer ein Display: `sh install.sh --desktop`.
 
-Ein Touchdisplay muss vorher selbst laufen (Treiber und Kalibrierung sind je nach Modell verschieden).
+Mit 3,5-Zoll-SPI-Touchdisplay zuerst `sh display/display-einrichten.sh` und neu starten, danach `python3 ~/pipix/kalibrieren.py`. Details: [Display einrichten](display/DISPLAY.md). Andere Displaymodelle brauchen ein anderes Overlay.
 
 ## Benutzen
 - **Telegram:** deinem Bot schreiben. `/hilfe` zeigt die Befehle, `/auto an` fragt seltener nach.
