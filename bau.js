@@ -111,7 +111,8 @@ if (sec && canvas) {
       [[0, 3], [1, 60], [2, 70]].forEach(([i, z0], n) => {
         const T = teile[i]; if (!T) return;
         const v = new THREE.Vector3(0, 0, z0); T.g.localToWorld(v); v.project(cam);
-        const y = off + (1 - v.y) * 0.5 * h;
+        const zf = innerWidth > 800 ? 0.8 : 1; // .tags ist per CSS-zoom verkleinert
+        const y = (off + (1 - v.y) * 0.5 * h) / zf;
         const sichtbarT = i === 0 ? 1 : sm((u - T.an) / (T.ende - T.an || 1));
         const zeigen = sichtbarT > 0.92 && zu < 0.12;
         const el = etiketten[n]; el.style.transform = `translateY(${y.toFixed(1)}px) translateY(-50%)`; el.classList.toggle('an', zeigen);
