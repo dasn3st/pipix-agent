@@ -92,3 +92,5 @@ Erklärung, Prüfliste und Fehlersuche: [Display einrichten](display/DISPLAY.md)
 PIpix kann Befehle auf deinem Gerät ausführen und enthält Werkzeuge zur Sicherheitsprüfung.
 Nur an eigenen Geräten und im eigenen Netz verwenden.
 Die eingebaute Gefahrenliste fängt nicht jeden denkbaren Befehl ab.
+
+<img src="docs/bilder/seite-hallo.jpg" alt="Hallo, ich bin PIpix." width="100%">
