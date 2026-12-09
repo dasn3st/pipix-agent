@@ -228,3 +228,8 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 
 .vorab{margin:1.1rem 0 0;padding-left:.9rem;border-left:2px solid var(--violett);font-size:.92rem;color:#cfc6e4;max-width:34em}
 .vorab b{color:#fff}
+/* Button kleiner: ca. halbe Flaeche */
+.cta{font-size:.78rem;padding:.62em 1.05em;gap:.55em;box-shadow:0 0 0 1px rgba(176,140,255,.5),0 0 16px 2px rgba(150,100,255,.7),0 0 44px 8px rgba(130,80,255,.4)}
+@keyframes cta-puls{50%{box-shadow:0 0 0 1px rgba(176,140,255,.6),0 0 22px 4px rgba(160,110,255,.95),0 0 60px 12px rgba(130,80,255,.55)}}
+.cta:hover,.cta:focus-visible{box-shadow:0 0 0 2px #fff,0 0 24px 4px rgba(170,120,255,.95),0 0 70px 14px rgba(140,90,255,.6)}
+@media (max-width:800px){.cta{font-size:.78rem;padding:.7em 1.1em;bottom:4vh}}
