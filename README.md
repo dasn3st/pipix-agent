@@ -140,4 +140,6 @@ Nur an eigenen Geräten und im eigenen Netz verwenden.
 Die eingebaute Gefahrenliste fängt nicht jeden denkbaren Befehl ab.
 
 
+<img src="docs/bilder/halter-seite.jpg" alt="Der Halter von der Seite: Pi mit Display schräg auf dem Echo Dot" width="100%">
+
 <img src="docs/bilder/terminal-start.jpg" alt="PIpix im Terminal direkt nach dem Start" width="100%">
