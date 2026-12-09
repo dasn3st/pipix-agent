@@ -20,8 +20,6 @@ Im Terminal, mit dem Kopf in der Kopfzeile:
 
 Und auf dem 3,5-Zoll-Display am Pi:
 
-<img src="docs/bilder/display.png" alt="PIpix auf dem 3,5-Zoll-Display" width="320">
-
 <img src="docs/bilder/seite-display.jpg" alt="Der Pi zeigt, was er gerade tut" width="100%">
 
 Kurze Clips: [Terminal](docs/video/terminal.mp4) · [Display mit bewegtem Kopf](docs/video/display.mp4)
@@ -31,8 +29,6 @@ Kurze Clips: [Terminal](docs/video/terminal.mp4) · [Display mit bewegtem Kopf](
 Der Pi sitzt mit Display schräg auf dem Echo Dot 2, ohne Schrauben (Version 3, Prototyp).
 
 <img src="docs/bilder/seite-aufbau.jpg" alt="Der Aufbau: Display, Pi und Halter" width="100%">
-
-<img src="hardware/halter/review/EchoPi_Vorschau.png" alt="3D-Vorschau des Halters auf dem Echo Dot" width="100%">
 
 Druckdatei: [STL](hardware/halter/exports/EchoPi_Schale_5mm_v3_ohne_Noppen.stl) ·
 [Druckanleitung](hardware/halter/DRUCKANLEITUNG.md) (erst den Testring drucken)
