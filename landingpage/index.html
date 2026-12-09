@@ -159,6 +159,29 @@
     <div class="spalte">
             <h2>Hallo, ich bin PIpix.</h2>
       <p class="lead">Aus Schrott gebaut. Trashtalker am Mic.</p>
+      <div class="kasten start-hilfe" id="los">
+        <h3>Los geht’s: das brauchst du.</h3>
+        <ul class="braucht">
+          <li><b>Raspberry Pi</b> Getestet ist der 3B+. Ältere und neuere sollten gehen.</li>
+          <li><b>microSD-Karte</b> Am besten 16&nbsp;GB oder mehr, dazu ein Kartenleser am Rechner.</li>
+          <li><b>Netzteil</b> Ein ordentliches. Zu schwache lassen den Pi drosseln und können die Karte beschädigen.</li>
+          <li><b>WLAN oder Kabel</b> Der Pi braucht Internet.</li>
+          <li><b>Telegram-Bot</b> Einen Token holst du kostenlos bei @BotFather.</li>
+          <li><b>Modell-Schlüssel</b> Für ein Sprachmodell, getestet mit Ollama Cloud. Weitere Anbieter trägst du später ein.</li>
+          <li><b>Optional</b> Echo Dot mit ESPHome, Touch-Display, gedruckte Schale, Deepgram für bessere Sprache.</li>
+        </ul>
+        <h3>Der Weg: SD-Karte flashen.</h3>
+        <ol class="weg">
+          <li><b>Betriebssystem holen.</b> Getestet ist Kali Linux für den Raspberry Pi (kali.org/get-kali, Bereich „ARM“). Raspberry Pi OS (raspberrypi.com/software) und Armbian sollten gehen, sind aber ungetestet.</li>
+          <li><b>Flash-Programm laden.</b> Der „Raspberry Pi Imager“ gibt es kostenlos für Mac, Windows und Linux auf raspberrypi.com/software.</li>
+          <li><b>Karte einlegen und Imager starten.</b> Pi-Modell wählen, dann das Betriebssystem. Ein heruntergeladenes Kali-Image wählst du über „Eigenes Image“.</li>
+          <li><b>Speicherkarte wählen.</b> Prüfe genau, dass es die richtige ist: Beim Schreiben wird alles auf ihr gelöscht.</li>
+          <li><b>Einstellungen setzen,</b> sofern der Imager sie anbietet: Rechnername, Benutzer mit Passwort, WLAN und SSH einschalten. Das spart später Tipparbeit.</li>
+          <li><b>Schreiben lassen.</b> Das dauert ein paar Minuten. Danach die Karte sicher auswerfen.</li>
+          <li><b>Karte in den Pi, Strom dran.</b> Beim ersten Start etwas Geduld geben. Dann meldest du dich per SSH an.</li>
+          <li><b>PIpix installieren.</b> Gib deinem Agenten den Satz vom Seitenanfang oder starte auf dem Pi <code>sh install.sh</code>. Am Ende erscheint eine Adresse, über die du Telegram-Token und Schlüssel einträgst.</li>
+        </ol>
+      </div>
       <div class="kasten daten">
         <h3>Deine Daten bleiben bei dir.</h3>
         <p>Schlüssel, Gespräch, Gedächtnis, Skills und Einstellungen liegen auf deinem Pi, nicht im Programmordner. Nur Modellanbieter, Telegram und optional die Spracherkennung bekommen Anfragen, und damit auch Teile des Gesprächs.</p>
