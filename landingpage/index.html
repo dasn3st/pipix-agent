@@ -81,6 +81,14 @@
         <p>Es ist immer derselbe Chat: Was du in Telegram schreibst, steht auch im Terminal und auf dem Pi. Weil der Verlauf überall gleich ist, wird er richtig nützlich.</p>
         <p class="stimme">Und per Sprache über den Echo Dot. Gewöhnungsbedürftig, aber es funktioniert.</p>
       </div>
+      <div class="kasten bedienung">
+        <h3>So bedienst du ihn.</h3>
+        <dl>
+          <div><dt>Telegram</dt><dd>Einfach schreiben oder eine Sprachnachricht schicken. <code>/status</code>, <code>/puls</code>, <code>/skills</code> und <code>/foto</code> (Bildschirmfoto des Displays) geben dir Auskunft, <code>/stopp</code> bricht ab.</dd></div>
+          <div><dt>Terminal</dt><dd>Per SSH anmelden und <code>pipix</code> tippen. Ein <code>/</code> öffnet das Menü mit Befehlen und Skills. Mit <code>Shift+Tab</code> wechselst du zwischen normal, Automodus und Planmodus.</dd></div>
+          <div><dt>Display &amp; Echo</dt><dd>Am Display tippst du auf den Avatar und den Maschinenraum, am Echo Dot sprichst du ihn einfach an. Alles landet im selben Chat.</dd></div>
+        </dl>
+      </div>
     </div>
   </section>
 
@@ -136,6 +144,14 @@
         <li class="agenten"><i></i><em>Dazwischen: eigene Bastelprojekte</em><span>Die Lücke füllen Selbstbauten und nicht öffentliche Projekte, die genau auf so wenig Hardware zugeschnitten sind.</span></li>
         <li class="agenten gross"><i></i><svg class="ico" viewBox="0 0 48 48" aria-hidden="true"><rect x="5" y="10" width="38" height="28" rx="3" fill="none" stroke="#9a86d6" stroke-width="2"/><rect x="11" y="16" width="10" height="10" fill="#9a86d6" opacity=".35"/><rect x="29" y="14" width="10" height="5" fill="none" stroke="#9a86d6" stroke-width="1.5"/><rect x="29" y="22" width="10" height="5" fill="none" stroke="#9a86d6" stroke-width="1.5"/><path d="M11 33h26" stroke="#9a86d6" stroke-width="2" stroke-dasharray="2 2"/></svg><b>Raspberry Pi 4 / 5</b><em>2019 / 2023 · bis 16&nbsp;GB, 64-Bit</em><div class="chips"><u>Hermes Agent</u><u>OpenClaw</u></div><span>Hier laufen die großen, bekannten Agenten ohne Murren, mit mehreren GB Arbeitsspeicher.</span></li>
       </ol>
+      <div class="kasten stand">
+        <h3>Ehrlich gesagt: der Stand.</h3>
+        <dl>
+          <div><dt>Läuft</dt><dd>Telegram, Terminal, Display und Echo Dot mit gemeinsamem Gespräch, Anbieter-Kette, Lernschleife, Puls und der eigene MCP-Client.</dd></div>
+          <div><dt>Noch nicht ausreichend getestet</dt><dd>Die Installation auf einer frischen SD-Karte, der Automodus in Telegram mit echten Befehlen und Sprachnachrichten nach der letzten Fehlerbehebung.</dd></div>
+          <div><dt>Bekannte Grenzen</dt><dd>Sprache nur Deutsch, das Display zeigt nur die letzte Antwort, die Touch-Kalibrierung machst du am Gerät, und gelegentlich bleibt der Bildschirm weiß (Verdacht: schwaches Netzteil).</dd></div>
+        </dl>
+      </div>
     </div>
   </section>
 
@@ -143,6 +159,10 @@
     <div class="spalte">
             <h2>Hallo, ich bin PIpix.</h2>
       <p class="lead">Aus Schrott gebaut. Trashtalker am Mic.</p>
+      <div class="kasten daten">
+        <h3>Deine Daten bleiben bei dir.</h3>
+        <p>Schlüssel, Gespräch, Gedächtnis, Skills und Einstellungen liegen auf deinem Pi, nicht im Programmordner. Nur Modellanbieter, Telegram und optional die Spracherkennung bekommen Anfragen, und damit auch Teile des Gesprächs.</p>
+      </div>
       <div id="kopfplatz" aria-hidden="true"></div>
       <div class="fenster" id="fenster" aria-label="PIpix im Terminal">
         <div class="fenster-in"><video id="tvideo" muted loop playsinline preload="none" poster="assets/terminal-poster.jpg" width="1600" height="900" aria-label="PIpix im Terminal: stellt sich vor und antwortet"><source src="assets/terminal.mp4" type="video/mp4"></video></div>
