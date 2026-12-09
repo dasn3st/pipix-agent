@@ -30,6 +30,7 @@ const EN = [
   ['.schritte li:nth-child(4) h2', 'Together: one agent for your desk.'], ['.schritte li:nth-child(4) p:not(.preis)', 'Listen, think, display. In one device that fits on a table.'],
   ['.preis', 'All junk, in the best sense: used, often around €30–40 in total.'],
   ['#makerworld span', 'Download the 3D-print part for free on MakerWorld'],
+  ['.cta .mehr', 'Get it now'],
   ['#wenig .klein', 'Runs on little'], ['#wenig h2', 'Little hardware. Lots of agent.'],
   ['.zahlen div:nth-child(1) dd', 'Memory'], ['.zahlen div:nth-child(2) dd', 'System'],
   ['#wenig .lead', 'PIpix is built lean: little memory, little ballast. That is exactly why it fits on a device that would otherwise sit in a drawer.'],

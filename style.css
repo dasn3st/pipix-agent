@@ -302,3 +302,12 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
   .sprache{margin-left:0}
   .gh-kopf{margin-left:.8rem}
 }
+
+/* Button: Desktop zwischen Text und 3D-Objekt; beim Drueberfahren waechst er und faehrt aus */
+.cta{transition:opacity .7s ease,transform .45s cubic-bezier(.2,.8,.2,1),box-shadow .3s}
+.cta .mehr{font-style:normal;max-width:0;overflow:hidden;white-space:nowrap;opacity:0;margin-left:-.55em;transition:max-width .5s cubic-bezier(.2,.8,.2,1),opacity .3s .1s,margin .4s;color:#1a0f40;background:#fff;border-radius:99px;padding:0}
+.cta:hover .mehr,.cta:focus-visible .mehr{max-width:9em;opacity:1;margin-left:0;padding:.2em .8em}
+.bau-stage.zeig .cta:hover,.bau-stage.zeig .cta:focus-visible{transform:translate(-50%,0) scale(1.12)}
+@media (min-width:801px){
+  .cta{left:41.7%;bottom:auto;top:62%}
+}
