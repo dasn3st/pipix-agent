@@ -2,12 +2,27 @@
 
 Das ist der Teil, an dem die meisten scheitern. Den Pi aufsetzen geht schnell, aber ein kleines
 SPI-Display hochkant, scharf und mit funktionierendem Touch braucht fünf Dinge, die zusammenpassen.
-Alles hier ist so von einem laufenden PIpix-Pi abgelesen (Pi 3 B+, Kali, Kernel 6.12, 32 Bit).
+Alles hier ist von laufenden PIpix-Geräten abgelesen: **Pi 3 B+** und **Pi 2 B v1.1**, jeweils Kali (32 Bit).
+
+## Kurzfassung
+Kali Linux als Grundlage, dann zwei Befehle. Das Skript erkennt selbst, welches Overlay es gibt und welcher
+Framebuffer das Display ist, und prüft am Ende alles.
+```sh
+sh display/display-einrichten.sh     # einrichten
+sudo reboot
+sh display/display-einrichten.sh     # nochmal: setzt die richtige Framebuffer-Nummer (Rest bleibt)
+sh display/display-einrichten.sh --pruefen
+python3 ~/pipix/kalibrieren.py       # Touch: vier Kreuze antippen
+```
+Genau diese Zusammenstellung findest du kaum irgendwo vollständig beschrieben: die gängigen Anleitungen für
+solche Displays sind für Raspberry Pi OS mit alten Treibern geschrieben und lassen unter Kali und mit
+neuem Kernel genau die Teile weg, die hier die Stolpersteine sind (siehe „Was dich sonst Stunden kostet“).
 
 ## Das Display
 - 3,5 Zoll, SPI (kein HDMI), **320 × 480 Pixel hochkant**
 - Bildchip **ILI9486**, Touchchip **ADS7846** (widerstandsfähig: mit Finger oder Stift drücken, nicht wischen)
-- Läuft mit dem Overlay **`tft35a`** (die gängigen "3.5 inch RPi Display"-Platinen mit Aufsteckleiste)
+- Läuft mit dem Overlay **`tft35a`** (Pi 3 B+) oder **`piscreen`** (Pi 2 B). Die Platine ist dieselbe; welches
+  Overlay dein Kali mitbringt, ist verschieden. Auf dem Kali des Pi 2 fehlt `tft35a` ganz. Das Skript nimmt, was da ist.
 - Andere 3,5-Zoll-Nachbauten brauchen unter Umständen ein anderes Overlay. In `/boot/firmware/overlays/` liegen
   zum Beispiel `piscreen`, `pitft35-resistive` und `ads7846`.
 
@@ -16,8 +31,8 @@ Alles hier ist so von einem laufenden PIpix-Pi abgelesen (Pi 3 B+, Kali, Kernel 
 | # | Was | Wo | Wert |
 |---|-----|----|------|
 | 1 | SPI einschalten | `/boot/firmware/config.txt` | `dtparam=spi=on` |
-| 2 | Treiber für Bild **und** Touch laden | `/boot/firmware/config.txt` | `dtoverlay=tft35a:rotate=0` |
-| 3 | X soll aufs SPI-Display zeichnen | `/etc/X11/xorg.conf.d/99-pipix-fbdev.conf` | Treiber `fbdev`, Gerät `/dev/fb0` |
+| 2 | Treiber für Bild **und** Touch laden | `/boot/firmware/config.txt` | `dtoverlay=tft35a:rotate=0` (Pi 3 B+) oder `dtoverlay=piscreen,speed=16000000,rotate=0` (Pi 2) |
+| 3 | X soll aufs SPI-Display zeichnen | `/etc/X11/xorg.conf.d/99-pipix-fbdev.conf` | Treiber `fbdev`, Gerät `/dev/fb0` **oder `/dev/fb1`** (siehe unten) |
 | 4 | Touch an die Bildfläche anpassen | `/etc/X11/xorg.conf.d/99-pipix-touch.conf` | `CalibrationMatrix` (aus der Kalibrierung) |
 | 5 | Ohne Tastatur anmelden | `/etc/lightdm/lightdm.conf.d/50-pipix.conf` | `autologin-user=<name>` |
 
@@ -26,7 +41,7 @@ Das ist die Stellung, in der PIpix das Display zeichnet. Für Querformat: `rotat
 neu kalibrieren. Das habe ich nicht getestet.
 
 **Was dabei im Kernel passiert** (so steht es im Log, `dmesg`):
-`ads7846 … touchscreen` meldet den Touch, `fb_ili9486 … frame buffer, 320x480` meldet das Bild als `/dev/fb0`.
+`ads7846 … touchscreen` meldet den Touch, `fb_ili9486 … frame buffer, 320x480` meldet das Bild als `/dev/fb0` oder `/dev/fb1`.
 Der Kernel hat dabei den Treiber `fbtft`. Der ist offiziell "staging", das ist normal.
 
 **Warum `fbdev` und nicht der moderne HDMI-Treiber?** Das SPI-Display ist ein einfacher Framebuffer.
@@ -39,6 +54,21 @@ gehören zum Treiber `evdev` und werden von libinput nicht gelesen. Auf dem Refe
 eine alte Datei herum, sie bewirkt nichts. Nimm sie nicht mit.
 Die Matrix kommt aus **`kalibrieren.py`**: vier rote Kreuze antippen, dann `OK`. Das Programm rechnet
 die Matrix aus und schreibt sie selbst in `99-pipix-touch.conf`.
+
+## Was dich sonst Stunden kostet
+1. **Welcher Framebuffer?** Hat das System den HDMI-Grafiktreiber (vc4) geladen, belegt der HDMI-Puffer `fb0`, und
+   das SPI-Display ist **`fb1`**. Ohne ihn ist es `fb0`. Trägst du das Falsche ein, bleibt der Bildschirm weiß oder zeigt
+   den falschen Inhalt. Erkennen: `cat /sys/class/graphics/fb*/name`, das SPI-Display heißt `fb_ili9486` (`fb_…`).
+   Das Skript macht das selbst; vor dem ersten Neustart gibt es den Treiber noch nicht, deshalb der zweite Lauf danach.
+2. **Welches Overlay?** `ls /boot/firmware/overlays | grep -E "tft35a|piscreen"`. Ein Overlay, das es nicht gibt, bricht den Start nicht
+   ab, es passiert nur nichts. Das Display bleibt weiß und `dmesg` schweigt.
+3. **SPI-Takt:** Beim Pi 2 läuft `speed=16000000` (16 MHz) stabil. Höher kann Bildfehler geben.
+4. **`vc4` und `fbdev` gleichzeitig:** Auf dem Pi 2 liegt `99-vc4.conf` (`PrimaryGPU`). Mit dem ausdrücklich eingetragenen `fbdev`-Gerät
+   klappt es trotzdem, solange kein HDMI-Monitor steckt.
+5. **Touch ist `libinput`:** nur die `CalibrationMatrix` zählt, alte `Calibration`-Optionen werden ignoriert (siehe oben).
+6. **Netzteil:** Ein zu schwaches Netzteil (Unterspannung) lässt das Bild flackern und den Pi drosseln. Prüfen: `vcgencmd get_throttled`.
+7. **Browser:** Chromium und Firefox zeichnen auf diesem `fbdev`-Bildschirm nicht brauchbar (grünes Fenster, Absturz). Für PIpix egal:
+   die Agenten recherchieren selbst; das Display zeigt Avatar, Maschinenraum und Chat.
 
 ## Pakete
 `xserver-xorg-video-fbdev xserver-xorg-input-libinput xinput x11-xserver-utils python3-tk python3-evdev lightdm xfce4`
@@ -58,9 +88,9 @@ Das Skript lässt sich beliebig oft wiederholen. Eine schon vorhandene Kalibrier
 | Prüfung | Befehl | Erwartet |
 |---------|--------|----------|
 | Bildtreiber | `lsmod \| grep ili9486` | `fb_ili9486` und `fbtft` |
-| Bild da | `cat /sys/class/graphics/fb0/name /sys/class/graphics/fb0/virtual_size` | `fb_ili9486` und `320,480` |
+| Bild da | `cat /sys/class/graphics/fb*/name` (und `virtual_size`) | ein Eintrag `fb_ili9486`, dessen Größe `320,480` ist |
 | Touch da | `grep -A3 ADS7846 /proc/bus/input/devices` | Eintrag `ADS7846 Touchscreen` |
-| X auf fb0 | `grep FBDEV /var/log/Xorg.0.log` | `using /dev/fb0` |
+| X auf dem SPI-Display | `grep FBDEV /var/log/Xorg.0.log` | `using /dev/fb0` bzw. `/dev/fb1` (die Nummer des SPI-Displays) |
 | Touch-Matrix | `DISPLAY=:0 xinput list-props "ADS7846 Touchscreen" \| grep -i matrix` | neun Zahlen, nach Kalibrierung nicht mehr `1 0 0 0 1 0 0 0 1` |
 | Anzeige läuft | `systemctl is-active pipix-display` | `active` |
 
@@ -79,8 +109,15 @@ Das Skript lässt sich beliebig oft wiederholen. Eine schon vorhandene Kalibrier
   Auf dem Referenz-Pi liegt sie und es klappt trotzdem, weil dort kein HDMI-Monitor steckt.
 - **Nach Neustart kein Desktop:** `systemctl status lightdm`, `systemctl get-default` (soll `graphical.target` sein).
 
+## Zweiter Test: Raspberry Pi 2 B (10. Dezember 2026)
+Frisches Kali, `install.sh --desktop`, Display angesteckt. Ergebnis von `--pruefen` am echten Gerät:
+Overlay `piscreen`, Treiber `fb_ili9486`, Display `/dev/fb1` mit `320,480`, Touch `ADS7846` erkannt, X läuft auf `fb1`.
+Avatar, Maschinenraum, Einrichtungsbildschirm und Team-Seiten wurden am Display angesehen und mit Antippen-Simulation (`xdotool`) bedient.
+**Noch offen auf dem Pi 2:** die Touch-Kalibrierung mit dem Finger (Matrix steht noch auf der Grundstellung).
+
 ## Wie weit das geprüft ist
 - Verglichen mit dem laufenden Referenz-Pi: Werte, Dateien, Dienste, Treiber.
 - Das Skript ist im Probelauf (in einem leeren Ordner, zweimal hintereinander) geprüft: schreibt die richtigen Zeilen, ändert beim zweiten Lauf nichts.
-- **Nicht auf einer frischen SD-Karte getestet.** Das ist der eigentliche Test. Die Paketliste und die
-  Reihenfolge stammen vom laufenden System, nicht von einer Neuinstallation.
+- Der Prüfmodus läuft am Pi 2 und am Pi 3 B+ mit denselben Prüfungen (die Framebuffer-Nummer wird erkannt, nicht festgelegt).
+- **Das Skript selbst (einrichten) ist noch nicht auf einer leeren SD-Karte von vorn bis hinten gelaufen.** Das ist der eigentliche Test. Die Paketliste und die
+  Reihenfolge stammen von laufenden Systemen, nicht von einer Neuinstallation.

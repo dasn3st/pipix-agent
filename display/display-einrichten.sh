@@ -25,7 +25,27 @@ else
     XCONF=/etc/X11/xorg.conf.d; LDM=/etc/lightdm/lightdm.conf.d
 fi
 CONFIG=$BOOT/config.txt
-OVERLAY=${PIPIX_OVERLAY:-tft35a:rotate=0}   # rotate=0: hochkant 320x480. 90 = quer, dann Touch neu kalibrieren
+# Overlay: gleiche Platine, je nach Kali-Abbild anderer Name. Wir nehmen, was es gibt:
+#   tft35a  (Pi 3B+, Kernel 6.12)   oder   piscreen  (Pi 2 B: tft35a fehlt dort, piscreen laeuft)
+# rotate=0: hochkant 320x480. 90 = quer, dann Touch neu kalibrieren. Von Hand: PIPIX_OVERLAY=...
+if [ -z "$PIPIX_OVERLAY" ]; then
+    if [ -n "$WURZEL" ] || [ -e "$BOOT/overlays/tft35a.dtbo" ]; then PIPIX_OVERLAY='tft35a:rotate=0'
+    elif [ -e "$BOOT/overlays/piscreen.dtbo" ]; then PIPIX_OVERLAY='piscreen,speed=16000000,rotate=0'
+    else PIPIX_OVERLAY='tft35a:rotate=0'; fi
+fi
+OVERLAY=$PIPIX_OVERLAY
+OVNAME=${OVERLAY%%[:,]*}
+# Welcher /dev/fbN ist das SPI-Display? Mit HDMI-Treiber (vc4) ist fb0 der HDMI-Puffer, das SPI-Display dann fb1.
+# Erkennbar am Namen (fb_ili9486 usw.). Vor dem ersten Neustart gibt es ihn noch nicht: dann fb0, und ein
+# zweiter Lauf dieses Skripts nach dem Neustart korrigiert es.
+fb_nummer() {
+    for d in /sys/class/graphics/fb[0-9]*; do
+        [ -e "$d/name" ] || continue
+        case "$(cat "$d/name")" in fb_*) basename "$d" | sed 's/fb//'; return ;; esac
+    done
+}
+FBN=0
+[ -z "$WURZEL" ] && [ -n "$(fb_nummer)" ] && FBN=$(fb_nummer)
 
 sudo_() { if [ -n "$WURZEL" ]; then "$@"; elif sudo -n true 2>/dev/null; then sudo -n "$@"; else sudo "$@"; fi; }
 ok()   { printf '  [ok]    %s\n' "$1"; }
@@ -36,14 +56,14 @@ FEHLER=0
 pruefen() {
     echo "== Display pruefen =="
     grep -qs '^dtparam=spi=on' "$CONFIG" && ok "SPI an (config.txt)" || fehlt "dtparam=spi=on fehlt in $CONFIG"
-    grep -qs "^dtoverlay=${OVERLAY%%:*}" "$CONFIG" && ok "Overlay ${OVERLAY%%:*} in config.txt" || fehlt "dtoverlay=$OVERLAY fehlt in $CONFIG"
+    grep -qs "^dtoverlay=$OVNAME" "$CONFIG" && ok "Overlay $OVNAME in config.txt" || fehlt "dtoverlay=$OVERLAY fehlt in $CONFIG"
     [ -n "$WURZEL" ] && return 0
     lsmod | grep -q fb_ili9486 && ok "Treiber fb_ili9486 geladen" || fehlt "Treiber fb_ili9486 nicht geladen (nach dem Neustart? dmesg | grep -i ili9486)"
-    [ -e /dev/fb0 ] && ok "/dev/fb0 da: $(cat /sys/class/graphics/fb0/name 2>/dev/null) $(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)" || fehlt "/dev/fb0 fehlt"
-    [ "$(cat /sys/class/graphics/fb0/virtual_size 2>/dev/null)" = "320,480" ] && ok "hochkant 320x480" || fehlt "fb0 ist nicht 320,480 (Overlay-Drehung pruefen)"
+    [ -n "$(fb_nummer)" ] && ok "SPI-Display ist /dev/fb$FBN: $(cat /sys/class/graphics/fb$FBN/name) $(cat /sys/class/graphics/fb$FBN/virtual_size)" || fehlt "kein SPI-Framebuffer (fb_*) gefunden: Overlay/Kabel pruefen, dmesg | grep -i ili9486"
+    [ "$(cat /sys/class/graphics/fb$FBN/virtual_size 2>/dev/null)" = "320,480" ] && ok "hochkant 320x480" || fehlt "Display ist nicht 320,480 (Overlay-Drehung pruefen)"
     grep -q 'ADS7846' /proc/bus/input/devices && ok "Touch ADS7846 erkannt" || fehlt "Touch ADS7846 nicht erkannt (Kabel/SPI, dmesg | grep -i ads7846)"
     pgrep -x Xorg >/dev/null && ok "X laeuft" || fehlt "X laeuft nicht (systemctl status lightdm)"
-    grep -qs 'FBDEV(0): using /dev/fb0' /var/log/Xorg.0.log && ok "X nutzt fbdev auf /dev/fb0" || fehlt "X nutzt nicht fbdev (Xorg.0.log lesen)"
+    grep -qs "FBDEV(0): using /dev/fb$FBN" /var/log/Xorg.0.log && ok "X nutzt fbdev auf /dev/fb$FBN" || fehlt "X nutzt nicht fbdev auf fb$FBN (Xorg.0.log lesen; Skript nochmal ausfuehren, es setzt die richtige Nummer)"
     DISPLAY=:0 xinput list-props 'ADS7846 Touchscreen' 2>/dev/null | grep -q 'Calibration Matrix' && ok "Touch-Matrix gesetzt" || fehlt "Touch-Matrix nicht lesbar (xinput noetig, X laeuft?)"
     [ -f "$XCONF/99-pipix-touch.conf" ] && ok "Kalibrierdatei vorhanden" || fehlt "keine Kalibrierung: python3 ~/pipix/kalibrieren.py (am Display)"
     return 0
@@ -77,12 +97,14 @@ zeile_setzen() {   # $1 = Muster, $2 = ganze Zeile; ersetzt oder haengt an
     fi
 }
 zeile_setzen '^dtparam=spi=' 'dtparam=spi=on'
-zeile_setzen "^dtoverlay=${OVERLAY%%:*}" "dtoverlay=$OVERLAY"
+zeile_setzen "^dtoverlay=$OVNAME" "dtoverlay=$OVERLAY"
 echo "  SPI an, Overlay $OVERLAY"
 
 echo "== 3/5  X auf das SPI-Display, Touch-Grundstellung =="
 sudo_ mkdir -p "$XCONF"
-sudo_ cp -f "$HIER/vorlagen/99-pipix-fbdev.conf" "$XCONF/99-pipix-fbdev.conf"
+sed "s|/dev/fb0|/dev/fb$FBN|g" "$HIER/vorlagen/99-pipix-fbdev.conf" | sudo_ tee "$XCONF/99-pipix-fbdev.conf" >/dev/null
+echo "  X zeichnet auf /dev/fb$FBN"
+[ -z "$WURZEL" ] && [ -z "$(fb_nummer)" ] && echo "  (Display-Treiber noch nicht geladen: nach dem Neustart dieses Skript nochmal ausfuehren, es setzt dann die richtige fb-Nummer)"
 if [ -f "$XCONF/99-pipix-touch.conf" ]; then
     echo "  Kalibrierung bleibt (schon vorhanden)"
 else
@@ -102,5 +124,6 @@ echo "  $BENUTZER ist in den Gruppen input/video/spi/i2c/gpio"
 pruefen || true
 echo
 echo "Fertig. Jetzt neu starten:   sudo reboot"
-echo "Danach pruefen:              sh $HIER/display-einrichten.sh --pruefen"
+echo "Danach nochmal einrichten:    sh $HIER/display-einrichten.sh   (setzt die richtige fb-Nummer, Rest bleibt)"
+echo "Dann pruefen:                 sh $HIER/display-einrichten.sh --pruefen"
 echo "Touch kalibrieren (am Display, vier Kreuze):   python3 ~/pipix/kalibrieren.py"

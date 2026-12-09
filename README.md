@@ -117,8 +117,9 @@ Voraussetzungen im Detail: [Installation](INSTALLATION.md)
 
 ## Das Touchdisplay
 Der schwierigste Teil: 3,5-Zoll-SPI-Display (ILI9486, Touch ADS7846) hochkant, 320×480, mit Touch.
-Fünf Bausteine müssen zusammenpassen: SPI an, Overlay `tft35a:rotate=0`, X mit `fbdev` auf `/dev/fb0`,
-Touch-Kalibrierung, automatische Anmeldung. Ein Skript setzt alles und prüft es.
+Fünf Bausteine müssen zusammenpassen: SPI an, das passende Overlay (`tft35a` oder `piscreen`), X mit `fbdev` auf dem richtigen Framebuffer (`fb0` oder `fb1`),
+Touch-Kalibrierung, automatische Anmeldung. Ein Skript erkennt Overlay und Framebuffer selbst, setzt alles und prüft es.
+Getestet auf Kali mit Raspberry Pi 3 B+ und Pi 2 B.
 Erklärung, Prüfliste und Fehlersuche: [Display einrichten](display/DISPLAY.md)
 
 ## Dokumentation
