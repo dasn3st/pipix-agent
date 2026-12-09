@@ -289,8 +289,8 @@ knopf?.addEventListener('click', async () => {
   const text = document.getElementById('satz').textContent.trim();
   try { await navigator.clipboard.writeText(text); }
   catch { const r = document.createRange(); r.selectNodeContents(document.getElementById('satz')); const s = getSelection(); s.removeAllRanges(); s.addRange(r); }
-  knopf.textContent = 'Kopiert'; knopf.classList.add('ok');
-  setTimeout(() => { knopf.textContent = 'Kopieren'; knopf.classList.remove('ok'); }, 1800);
+  knopf.textContent = document.documentElement.lang === 'en' ? 'Copied' : 'Kopiert'; knopf.classList.add('ok');
+  setTimeout(() => { knopf.textContent = document.documentElement.lang === 'en' ? 'Copy' : 'Kopieren'; knopf.classList.remove('ok'); }, 1800);
 });
 
 /* ---------- Terminal unten: zieht sich auf, dann spielt das Video ---------- */

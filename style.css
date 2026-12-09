@@ -176,3 +176,9 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .tag.an{opacity:1}
 .preis{margin-top:.9rem;font-size:.9rem;color:var(--violett)}
 @media (max-width:800px){.tag{right:1rem}.tag b{font-size:.85rem}.tag span{font-size:.72rem}}
+
+.sprache{display:flex;gap:2px;margin-left:1.4rem;padding:2px;border:1px solid rgba(255,255,255,.18);border-radius:99px;background:rgba(0,0,0,.45);backdrop-filter:blur(8px)}
+.sprache button{all:unset;cursor:pointer;padding:.3em .75em;border-radius:99px;font-size:.72rem;font-weight:700;letter-spacing:.08em;color:var(--dim)}
+.sprache button.an{background:var(--violett);color:#000}
+.sprache button:focus-visible{outline:2px solid #fff}
+@media (max-width:800px){.sprache{margin-left:.6rem}}
