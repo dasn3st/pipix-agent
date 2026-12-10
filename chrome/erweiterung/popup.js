@@ -6,19 +6,72 @@ const knoepfe = [...document.querySelectorAll('#seite-reiter button')];
 const aktiverTab = async () => (await chrome.tabs.query({ active: true, currentWindow: true }))[0];
 aktiverTab().then(t => { document.getElementById('seite').textContent = t.title || t.url; });
 
+// Ganze Seite als Bild: erst durchscrollen (laedt Nachlade-Bilder/Listen), dann in einem Rutsch ueber das DevTools-Protokoll.
+const MAX_HOEHE = 16000; // darueber scheitert Chrome beim Rendern
+
+async function seiteDurchscrollen(tabId) {
+  await chrome.scripting.executeScript({
+    target: { tabId },
+    func: async () => {
+      const warte = ms => new Promise(r => setTimeout(r, ms));
+      const oben = window.scrollY;
+      for (let i = 0, y = 0; i < 40; i++) {
+        y += Math.max(400, innerHeight * 0.8);
+        window.scrollTo(0, y);
+        await warte(120);
+        if (y >= document.documentElement.scrollHeight) break;
+      }
+      window.scrollTo(0, oben);
+      await warte(150);
+    },
+  });
+}
+
+async function ganzeSeiteBild(tab) {
+  await seiteDurchscrollen(tab.id).catch(() => {});
+  const ziel = { tabId: tab.id };
+  try {
+    await chrome.debugger.attach(ziel, '1.3');
+  } catch (e) {
+    // DevTools offen o. ae.: wenigstens den sichtbaren Teil schicken
+    const v = await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' });
+    return { bild: v.split(',')[1], format: 'png', hinweis: ' (nur sichtbarer Teil: ' + e.message + ')' };
+  }
+  try {
+    await chrome.debugger.sendCommand(ziel, 'Page.enable');
+    const m = await chrome.debugger.sendCommand(ziel, 'Page.getLayoutMetrics');
+    const c = m.cssContentSize || m.contentSize;
+    const hoehe = Math.min(Math.ceil(c.height), MAX_HOEHE);
+    const r = await chrome.debugger.sendCommand(ziel, 'Page.captureScreenshot', {
+      format: 'jpeg', quality: 85, captureBeyondViewport: true, fromSurface: true,
+      clip: { x: 0, y: 0, width: Math.ceil(c.width), height: hoehe, scale: 1 },
+    });
+    return { bild: r.data, format: 'jpeg', hinweis: c.height > MAX_HOEHE ? ' (Seite gekürzt auf ' + MAX_HOEHE + ' px)' : '' };
+  } finally {
+    await chrome.debugger.detach(ziel).catch(() => {});
+  }
+}
+
+async function seitenText(tab, nurMarkiertes) {
+  const [r] = await chrome.scripting.executeScript({
+    target: { tabId: tab.id },
+    args: [nurMarkiertes],
+    func: m => ((m && String(window.getSelection()).trim()) || document.body.innerText).slice(0, 200000),
+  });
+  return r.result;
+}
+
+let hinweis = '';
 async function sammeln(art) {
   const tab = await aktiverTab();
   const post = { art, titel: tab.title || '', url: tab.url || '', notiz: document.getElementById('notiz').value.trim() };
-  if (art === 'bild') {
-    post.bild = (await chrome.tabs.captureVisibleTab(tab.windowId, { format: 'png' })).split(',')[1];
+  hinweis = '';
+  if (art === 'bild' || art === 'beides') {
+    stand.textContent = 'Fotografiere die ganze Seite …';
+    const b = await ganzeSeiteBild(tab);
+    post.bild = b.bild; post.format = b.format; hinweis = b.hinweis;
   }
-  if (art === 'text') {
-    const [r] = await chrome.scripting.executeScript({
-      target: { tabId: tab.id },
-      func: () => (String(window.getSelection()).trim() || document.body.innerText).slice(0, 200000),
-    });
-    post.text = r.result;
-  }
+  if (art === 'text' || art === 'beides') post.text = await seitenText(tab, art === 'text');
   return post;
 }
 
@@ -28,7 +81,7 @@ knoepfe.forEach(k => k.addEventListener('click', async () => {
   try {
     const post = await sammeln(k.dataset.art);
     const a = await chrome.runtime.sendNativeMessage('de.pipix.post', post);
-    stand.textContent = a.meldung || 'Keine Antwort.';
+    stand.textContent = (a.meldung || 'Keine Antwort.') + hinweis;
   } catch (e) {
     stand.textContent = /native messaging host/i.test(e.message)
       ? 'Mac-Helfer fehlt: einrichten-mac.sh ausführen.'

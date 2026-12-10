@@ -22,9 +22,10 @@
 <div class="reiter"><button id="r-seite" class="an">Seite</button><button id="r-yt">YouTube</button><button id="r-gh">GitHub</button><button id="r-ch">Chrome</button></div>
 <section id="seite-reiter">
 <textarea id="notiz" placeholder="Was soll er damit tun? (freiwillig)"></textarea>
-<button data-art="bild">📸 Screenshot</button>
-<button data-art="text">📄 Text (oder Markiertes)</button>
-<button data-art="link">🔗 Nur den Link</button>
+<button data-art="beides">📸📄 Alles: Text + Screenshot (ganze Seite)</button>
+<button data-art="bild" class="zweit">📸 Nur Screenshot (ganze Seite)</button>
+<button data-art="text" class="zweit">📄 Nur Text (ganze Seite, oder Markiertes)</button>
+<button data-art="link" class="zweit">🔗 Nur den Link</button>
 </section>
 <section id="yt-reiter" hidden>
   <p id="yt-hinweis" style="margin:0 0 6px;color:#a79bbd">Liest das Transkript unter dem Video (öffnet es selbst).</p>

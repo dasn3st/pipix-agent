@@ -14,7 +14,8 @@ GELESEN = os.path.join(BASIS, 'gelesen')
 MAX_DATEI = 12000
 MAX_GESAMT = 36000
 ART = {'screenshot': 'Screenshot', 'transkript': 'Video-Transkript', 'github': 'GitHub-Projekt',
-       'chrome-gespraech': 'Chrome-Gespraech', 'link': 'Link', 'text': 'Seitentext'}
+       'chrome-gespraech': 'Chrome-Gespraech', 'link': 'Link', 'text': 'Seitentext',
+       'seite': 'Seite (Text + Screenshot)'}
 
 
 def _neu():

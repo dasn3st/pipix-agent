@@ -115,7 +115,7 @@ Beim Arbeiten zeigt die Statuszeile ein Gesicht passend zur Tätigkeit. Die Denk
 
 ## Chrome-Erweiterung „PIpix Post"
 
-Schickt Screenshot, Text oder Link der offenen Seite nach `~/austausch/eingang`. Auf dem Mac: `chrome/einrichten-mac.sh benutzer@pi-adresse`, dann in Chrome unter `chrome://extensions` den Entwicklermodus einschalten und den Ordner `~/PIpix-Chrome` als entpackte Erweiterung laden. Übertragen wird per SSH über die bestehende Verbindung (ControlPath `~/.ssh/cm-kali`); ohne Verbindung bleibt die Datei im Ordner `zum-Pi`.
+Schickt Text und Screenshot der **ganzen Seite** (oben bis unten), nur eines davon oder den Link der offenen Seite nach `~/austausch/eingang`. Der Knopf „Alles: Text + Screenshot" erledigt beides mit einem Klick und legt Text, Bild und deine Notiz in einen Post. Bilder und Aufbau stehen im [README](../README.md#die-chrome-erweiterung-ein-klick-und-pipix-weiß-bescheid). Nach einem Update der Erweiterung in `chrome://extensions` „Neu laden" (sie braucht dafür die Berechtigung „debugger"). Auf dem Mac: `chrome/einrichten-mac.sh benutzer@pi-adresse`, dann in Chrome unter `chrome://extensions` den Entwicklermodus einschalten und den Ordner `~/PIpix-Chrome` als entpackte Erweiterung laden. Übertragen wird per SSH über die bestehende Verbindung (ControlPath `~/.ssh/cm-kali`); ohne Verbindung bleibt die Datei im Ordner `zum-Pi`.
 
 Der Reiter „YouTube" der Erweiterung liest das Transkript unter einem Video (öffnet es selbst) und schickt es in den Postkasten oder kopiert es in die Zwischenablage.
 Die Reiter „GitHub" (Steckbrief + README, mit fertiger Prüf-Aufgabe für PIpix) und „Chrome" (eingefügte KI-Gespräche zum Auswerten) ergänzen die Erweiterung.

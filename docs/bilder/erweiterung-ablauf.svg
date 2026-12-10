@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 220" font-family="-apple-system,Helvetica,Arial,sans-serif">
+<rect width="960" height="220" rx="14" fill="#17131f"/>
+<defs><linearGradient id="g" x1="0" x2="1"><stop offset="0" stop-color="#af87ff"/><stop offset="1" stop-color="#ff87d7"/></linearGradient>
+<marker id="a" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10z" fill="#ff87d7"/></marker></defs>
+<g fill="#211b2e" stroke="#3a3150" stroke-width="1.5">
+<rect x="20" y="50" width="170" height="120" rx="12"/><rect x="250" y="50" width="170" height="120" rx="12"/>
+<rect x="480" y="50" width="200" height="120" rx="12"/><rect x="740" y="50" width="200" height="120" rx="12" stroke="url(#g)" stroke-width="2.5"/></g>
+<g fill="#f1ecfa" text-anchor="middle" font-size="17" font-weight="700">
+<text x="105" y="82">1 · Chrome</text><text x="335" y="82">2 · Mac-Helfer</text><text x="580" y="82">3 · Postkasten</text><text x="840" y="82">4 · PIpix</text></g>
+<g fill="#a79bbd" text-anchor="middle" font-size="13.5">
+<text x="105" y="110">Ein Klick:</text><text x="105" y="130">Text + Screenshot</text><text x="105" y="150">der ganzen Seite</text>
+<text x="335" y="110">legt .md + .jpg ab,</text><text x="335" y="130">schickt per SSH</text><text x="335" y="150">(offline: „zum-Pi“)</text>
+<text x="580" y="110">~/austausch/eingang</text><text x="580" y="130">jede Post genau einmal,</text><text x="580" y="150">danach nach „gelesen“</text>
+<text x="840" y="110">liest Text, schaut sich</text><text x="840" y="130">das Bild an, fasst zusammen,</text><text x="840" y="150">merkt sich das Wichtige</text></g>
+<g stroke="#ff87d7" stroke-width="2.5" fill="none" marker-end="url(#a)"><path d="M192 110H246"/><path d="M422 110H476"/><path d="M682 110H736"/></g>
+<text x="480" y="30" fill="#cfc4e6" text-anchor="middle" font-size="14">Du klickst einmal. Der Rest läuft von allein.</text>
+</svg>

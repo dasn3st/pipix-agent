@@ -21,6 +21,7 @@
     <a href="#display">Display</a>
     <a href="#aufbau">Aufbau</a>
     <a href="#wenig">Läuft auf wenig</a>
+    <a href="#erweiterung">Chrome-Erweiterung</a>
     <a href="https://makerworld.com/de/models/3779720-echopi-halter-fur-raspberry-pi-3-auf-dem-echo-dot#profileId-4353795" target="_blank" rel="noopener" class="extern">MakerWorld</a>
     <!-- PLATZHALTER: Adresse des Blogs "Story" eintragen -->
     <a href="#" class="story" data-platzhalter="true">Story</a>
@@ -69,7 +70,7 @@
         <li><b>Heartbeat-Loops</b><span>Der Puls geht in Ruhe lokal durch eine Checkliste in normaler Sprache. Hat sich nichts Wesentliches geändert, wird kein Modell gefragt. Das spart Geld und Strom.</span></li>
         <li><b>Wecker &amp; Pläne</b><span>Wecker, Erinnerungen und zeitgesteuerte Aufträge: Er meldet sich zur richtigen Zeit, auch in Telegram.</span></li>
         <li><b>MCP-Verbindung</b><span>Bindet MCP-Server an und nutzt ihre Werkzeuge wie eigene. Bisher mit einem eigenen Testserver geprüft, ein fremder Server ist noch nicht im Einsatz.</span></li>
-        <li><b>Post-Ordner &amp; Chrome-Erweiterung</b><span>Die Chrome-Erweiterung schickt Seite, Screenshot, Link oder YouTube-Transkript in den Postkasten des Pi. Er arbeitet jede Post genau einmal ab und sortiert sie danach weg.</span></li>
+        <li><b>Post-Ordner &amp; Chrome-Erweiterung</b><span>Ein Klick in der Chrome-Erweiterung schickt Text und Screenshot der ganzen Seite (oder Link, YouTube-Transkript, GitHub-Steckbrief) in den Postkasten des Pi. Er arbeitet jede Post genau einmal ab und sortiert sie danach weg.</span></li>
         <li><b>Fragt nach, wenn es zählt</b><span>Löschen, Neustarten, System- und PIpix-Dateien und fremde Webinhalte bestätigst du. Im Automodus fragt er seltener, aber nie bei diesen Dingen.</span></li>
         <li><b>Ersatz für den Modellanbieter</b><span>Eine Kette aus mehreren Anbietern: Fällt einer aus, springt der nächste ein. Auch Hermes Agent lässt sich als Modell anbinden.</span></li>
         <li><b>Dateien &amp; Fotos</b><span>Schick Text, PDF oder Bilder in den Chat, er liest sie. Sagst du „über mich“, wird der Text dein Profil. „Schick mir die Datei“ geht auch zurück, Zugangsdaten nie.</span></li>
@@ -79,6 +80,26 @@
         <div class="fensterchen" aria-hidden="true"><span>Telegram</span><span>Terminal</span><span>Direkt am Pi</span></div>
         <p>Es ist immer derselbe Chat: Was du in Telegram schreibst, steht auch im Terminal und auf dem Pi. Weil der Verlauf überall gleich ist, wird er richtig nützlich.</p>
         <p class="stimme">Und per Sprache über den Echo Dot. Gewöhnungsbedürftig, aber es funktioniert.</p>
+      </div>
+
+      <div class="erw" id="erweiterung">
+        <p class="klein">Chrome-Erweiterung</p>
+        <h3>Ein Klick. PIpix weiß Bescheid.</h3>
+        <p class="lead2">Seite scannen, Screenshot machen, in den Postkasten schicken: <strong>ein Klick</strong>. Du surfst wie immer, der Agent bekommt <strong>Text und Bild der ganzen Seite</strong>, von oben bis ganz nach unten, liest es, schaut sich das Bild an, fasst zusammen und merkt sich, was bleiben soll. Einer der größten Hebel im ganzen Projekt: Der Agent hat sich damit in kurzer Zeit, in wenigen Schleifen, enorm weiterentwickelt.</p>
+        <figure class="rahmen erw-gross"><img src="assets/erweiterung-ablauf.svg" width="960" height="220" loading="lazy" alt="Ablauf: Chrome, Mac-Helfer, Postkasten, PIpix"></figure>
+        <div class="erw-bilder">
+          <figure><img src="assets/erweiterung-echt.png" width="329" height="383" loading="lazy" alt="Die Erweiterung PIpix Post in Chrome, Reiter Seite, mit dem Knopf Alles: Text und Screenshot"><figcaption><b>Seite</b>Der Alltags-Knopf: Text + Screenshot der ganzen Seite, oder nur eines davon, oder nur der Link.</figcaption></figure>
+          <figure><img src="assets/erweiterung-yt.png" width="330" height="325" loading="lazy" alt="Reiter YouTube der Erweiterung"><figcaption><b>YouTube</b>Liest das Transkript unter dem Video, mit oder ohne Zeitstempel.</figcaption></figure>
+          <figure><img src="assets/erweiterung-gh.png" width="330" height="315" loading="lazy" alt="Reiter GitHub der Erweiterung"><figcaption><b>GitHub</b>Steckbrief und README, mit fertiger Prüf-Aufgabe für PIpix.</figcaption></figure>
+          <figure><img src="assets/erweiterung-ch.png" width="330" height="415" loading="lazy" alt="Reiter Chrome der Erweiterung"><figcaption><b>Chrome</b>KI-Gespräche und anderen Text einfügen, PIpix wertet sie aus.</figcaption></figure>
+        </div>
+        <ol class="erw-schritte">
+          <li><b>Klicken.</b> Die Erweiterung scrollt die Seite einmal durch, damit nachladende Inhalte da sind, und nimmt sie komplett auf.</li>
+          <li><b>Zustellen.</b> Ein kleiner Mac-Helfer legt Text, Bild und deine Notiz als einen Post ab und schickt ihn per SSH in den Postkasten des Pi. Ohne Verbindung wartet er und geht beim nächsten Abgleich mit.</li>
+          <li><b>Auswerten.</b> PIpix arbeitet jede Post genau einmal ab. Seitentext ist als fremder Text markiert, eine Webseite kann ihm also nichts befehlen. Nur deine Notiz ist ein Auftrag.</li>
+        </ol>
+        <p class="erw-bsp"><b>Beispiel Kleinanzeigen:</b> Du suchst ein gebrauchtes Gerät und blätterst durch die Treffer. Pro Seite ein Klick. PIpix vergleicht danach Preise, Zustand und Fotos über mehrere Seiten, nennt Ausreißer und sagt, was fair bepreist ist.</p>
+        <a class="erw-link" href="https://github.com/dasn3st/pipix-agent#die-chrome-erweiterung-ein-klick-und-pipix-wei%C3%9F-bescheid" target="_blank" rel="noopener">Einrichten &amp; Details auf GitHub ↗</a>
       </div>
     </div>
   </section>
