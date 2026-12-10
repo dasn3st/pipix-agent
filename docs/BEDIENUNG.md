@@ -25,6 +25,18 @@ Eingaben aus Terminal oder Echo werden lautlos in den Chat gespiegelt.
 Per SSH anmelden, dann `pipix`. Ein `/` öffnet das Menü mit Befehlen und Skills: `↑` `↓` wählen, `Enter` nehmen, `Tab` ergänzen, `Esc` schließen. Skills startest du mit `/skillname dein Auftrag`. Neue Modell-Anbieter holst du mit `/anbieter neu` dazu (der API-Schlüssel wird verdeckt eingegeben). Die SSH-Adresse steht auf dem Display unter **Maschinenraum → SSH**.
 `Shift+Tab` wechselt zwischen normal, Automodus und Planmodus. `pipix "frage"` stellt eine Einzelfrage.
 
+**Mehrere Geräte, ein Wort pro Gerät.** Trag auf deinem Rechner in `~/.ssh/config` für jeden Pi einen Kurznamen ein:
+```
+Host pipix
+  HostName 192.168.1.20        # Adresse des Pi (steht auf dem Display unter Maschinenraum → SSH)
+  User kali
+  ControlMaster auto           # Passwort nur beim ersten Fenster, danach 8 Stunden ohne
+  ControlPath ~/.ssh/cm-%C
+  ControlPersist 8h
+```
+Dann öffnet `ssh -t pipix pipix` das Terminal-Programm auf diesem Pi (der erste Name ist der Pi, der zweite das Programm). Für den zweiten Pi
+einen zweiten `Host`-Block, zum Beispiel `pipix2`.
+
 | Befehl | Wirkung |
 |---|---|
 | `/modus`, `/auto`, `/plan` | Arbeitsweise |
@@ -46,8 +58,16 @@ Wecker, WLAN, Diensten, Schaltern und der SSH-Seite.
 - **Spitzname** (Seite 3): steht oben neben der Uhr, damit du mehrere Geräte auseinanderhältst.
 - **Avatar-Farbe** (Seite 4): Farbbalken antippen oder ziehen, die Vorschau ändert sich sofort. „Standard“ bringt den Violett-Rosa-Verlauf zurück. So erkennst du mehrere Geräte auf einen Blick.
 - **Touch kalibrieren** (Seite 4): vier Kreuze in den Ecken antippen, dann „OK“. Brauchst du, wenn der Finger daneben trifft; „Abbrechen“ lässt alles wie es war.
-- **Team** (Seite 3): Geräte koppeln, Gespräche mitlesen, siehe [Team](TEAM.md).
+- **Team** (Seite 3): Geräte koppeln (**Verbinden** / **Suchen**), abgleichen, **Gespräche** der Agenten mitlesen, siehe [Team](TEAM.md). Hat ein Agent den Partner etwas gefragt, schickt er dir in Telegram eine kurze Zusammenfassung („🤝 Team-Chat“).
 - **Einrichten (QR)**: öffnet die Einrichtungsseite erneut. Die Einrichtung schließt sich von selbst, sobald alles eingetragen ist; das Kreuz legt sie 15 Minuten weg.
+
+**Maschinenraum auf einen Blick**
+| Seite | Inhalt |
+|---|---|
+| 1 Schnellzugriff | Sprechen, Memo, Memos heute, Wecker, WLAN, Bluetooth, Terminal, Dateien, Skills, Modelle |
+| 2 System | Dienste, System, Pentest, Befunde, Bericht, Neustart, Aus, Telegram an/aus, Tag/Nacht, Denkstufe |
+| 3 Schalter | VPN, Spitzname, Subagenten, Kontext, Pläne, Team, Einrichten (QR), Fernbedienung, Vault, SSH |
+| 4 Aussehen | Avatar-Farbe, Touch kalibrieren |
 
 ## Echo Dot
 Ansprechen wie gewohnt. Benötigt einen Echo Dot mit ESPHome-Firmware; das Umflashen ist nicht Teil

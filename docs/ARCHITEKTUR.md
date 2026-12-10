@@ -29,6 +29,19 @@ Es gibt **eine** Agent-Instanz. Alle Eingänge landen bei ihr, deshalb ist das G
 | `team.py` | Kopplung, Abgleich, Postkasten-Spiegelung und Mini-Chat mit anderen Geräten, siehe [Team](TEAM.md) |
 | `setup.py` | Einrichtungsseite im Browser (Port 8787, Link 15 Minuten gültig) |
 
+## Mehrere Geräte
+Jedes Gerät hat seine eigene Agent-Instanz. Gekoppelte Geräte ([Team](TEAM.md)) gleichen Gedächtnis, Skills und Postkasten ab und können sich
+über das Werkzeug `team_frage` etwas fragen. Die Abstimmung läuft über den eigenen Dienst `pipix-team` (Port 8790), signiert mit einem gemeinsamen Schlüssel;
+technische Beschreibung: [Team-Protokoll](TEAM-PROTOKOLL.md).
+
+## Dienste
+| Dienst | Aufgabe |
+|---|---|
+| `pipix-telegram` | der Agent (`bot.py`): Telegram, Gespräch, Werkzeuge |
+| `pipix-display` | das Touchdisplay (`pipix.py`) |
+| `pipix-team` | Kopplung und Abgleich mit anderen Geräten (`team.py`) |
+| `pipix-echo` | Brücke zum Echo Dot (nur wenn eingerichtet) |
+
 ## Lernschleife
 1. Nach einer Aufgabe prüft PIpix, ob sich Lernen lohnt: mehrere Schritte, ein überwundener Fehler,
    eine Korrektur oder „merk dir, wie das geht“.

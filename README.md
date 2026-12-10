@@ -12,12 +12,13 @@ Zu alt für Hermes, zu schade für die Tonne.
 Ein alter Raspberry Pi, ein billiger Bildschirm, ein ausrangierter Echo Dot — daraus wird ein Agent,
 der immer erreichbar ist, dazulernt und dir selbst gehört.
 
-> **Status: in Arbeit.** Läuft täglich auf einem Raspberry Pi 3B+ mit Kali.
-> Die Einrichtung von einer leeren SD-Karte ist vorbereitet, aber noch **nicht** durchgespielt. Siehe [Stand](docs/STAND.md).
+> **Status: in Arbeit.** Läuft täglich auf einem Raspberry Pi 3B+ mit Kali und wurde zusätzlich auf einem Raspberry Pi 2 B installiert und getestet.
+> Der Weg von einer leeren SD-Karte bis zum fertigen Agenten ist vorbereitet, aber noch **nicht** in einem Rutsch durchgespielt. Siehe [Stand](docs/STAND.md).
 
-**Läuft:** Telegram, Terminal, Display und Echo Dot mit gemeinsamem Gespräch, Anbieter-Kette, Lernschleife, Puls und der eigene MCP-Client.
-**Noch nicht ausreichend getestet:** Installation auf einer frischen SD-Karte, Automodus in Telegram mit echten Befehlen, Sprachnachrichten nach der letzten Fehlerbehebung.
-**Bekannte Grenzen:** Sprache nur Deutsch, das Display zeigt nur die letzte Antwort, die Touch-Kalibrierung machst du am Gerät, gelegentlich bleibt der Bildschirm weiß (Verdacht: schwaches Netzteil).
+**Läuft:** Telegram, Terminal, Display (mit Touch-Kalibrierung per Knopf) und Echo Dot mit gemeinsamem Gespräch, Anbieter-Kette, Lernschleife, Puls, der eigene MCP-Client,
+Einrichtung über das Handy mit nur drei Schlüsseln, und mehrere Geräte als [Team](docs/TEAM.md) (gemeinsames Gedächtnis, gemeinsamer Postkasten, Mini-Chat).
+**Noch nicht ausreichend getestet:** Installation auf einer frischen SD-Karte von vorn bis hinten, Team zwischen zwei echten Geräten (bisher zwei Instanzen auf einem Rechner und ein Pi 2), Automodus in Telegram mit echten Befehlen, Sprachnachrichten nach der letzten Fehlerbehebung, Spracheingabe am Pi 2 (kein Mikrofon angeschlossen).
+**Bekannte Grenzen:** Sprache nur Deutsch, das Display zeigt nur die letzte Antwort (im Team zusätzlich die Gespräche der Agenten), der Touch ist resistiv (ganz am Rand ungenauer), Unterspannung durch schwache Netzteile.
 
 <img src="docs/bilder/geraet.jpg" alt="PIpix Agent auf dem Echo Dot: Pi, Touch-Display und gedruckter Halter" width="100%">
 
@@ -29,7 +30,7 @@ Auf dem 3,5-Zoll-Display am Pi:
 Kurze Clips: [Terminal](docs/video/terminal.mp4) · [Display mit bewegtem Kopf](docs/video/display.mp4)
 (nachgestellt aus echten Antworten und Animationsdaten, keine Bildschirmaufnahme)
 
-**Was das Display zeigt:** Uhrzeit, Werkzeuge, Level, Erfahrung, Temperatur, Speicher- und Plattenauslastung, dazu das aktuelle Modell und die verbundenen Kanäle. Der Avatar zeigt die letzte Antwort, der untere Block öffnet den **Maschinenraum** mit Sprache, Memos, Wecker, WLAN, Diensten und Schaltern. Einen Verlauf zeigt das Display nicht, nur die letzte Antwort.
+**Was das Display zeigt:** Uhrzeit, Werkzeuge, Level, Erfahrung, Temperatur, Speicher- und Plattenauslastung, dazu das aktuelle Modell und die verbundenen Kanäle. Der Avatar zeigt die letzte Antwort, der untere Block öffnet den **Maschinenraum** (vier Seiten) mit Sprache, Memos, Wecker, WLAN, Diensten, Schaltern, Team, **Spitzname**, **Avatar-Farbe** und **Touch kalibrieren**. Einen Verlauf der Unterhaltung zeigt das Display nicht, nur die letzte Antwort.
 
 ## Der Halter zum Drucken
 Der Pi sitzt mit Display schräg auf dem Echo Dot 2, ohne Schrauben (Version 3, Prototyp).
@@ -41,7 +42,7 @@ Druckdatei: [STL](hardware/halter/exports/EchoPi_Schale_5mm_v3_ohne_Noppen.stl) 
 
 **Die drei Teile:**
 - **Echo Dot (2016):** Ohr und Stimme. Nötig ist ein Echo Dot mit ESPHome-Firmware, das Umflashen ist nicht Teil dieses Projekts. Die Sprache ist auf Deutsch ausgelegt.
-- **Raspberry Pi 3B+ (2018):** das Gehirn, mit kleinem Touch-Display. Im Test liefen 10 bis 11 Subagenten gleichzeitig flüssig, bei rund 52 °C mit Kühlkörper und ohne Lüfter.
+- **Raspberry Pi 3B+ (2018):** das Gehirn, mit kleinem Touch-Display. Im Test liefen 10 bis 11 Subagenten gleichzeitig flüssig, bei rund 52 °C mit Kühlkörper und ohne Lüfter. Auch ein **Pi 2 B** läuft (ohne WLAN, mit USB-Stick), siehe [Geräte](docs/GERAETE.md).
 - **Gedruckte Schale:** sitzt als Ring auf dem Echo Dot und neigt Pi und Display leicht nach hinten. Mit Druckanleitung sowie 3MF-, STL- und SCAD-Datei.
 
 Alles gebraucht zusammen: oft für etwa 30–40 €.
@@ -62,6 +63,9 @@ Gebrauchte Teile gibt es für wenig Geld. Mehr in der [Geschichte](docs/STORY.md
 | **Recherche** | Web, Wikipedia, GitHub, YouTube, mit Subagenten und Berichten |
 | **Sicherheit prüfen** | Netz- und Web-Checks im eigenen Heimnetz |
 | **Vorsicht** | Verändernde Befehle fragen nach, Gefährliches auch im Automodus |
+| **Team** | Mehrere Geräte koppeln (sechsstellige Zahl vergleichen): gemeinsames Gedächtnis und Skills, gemeinsamer Postkasten, Agenten fragen einander (höchstens 10 Nachrichten je Gespräch), danach fragen sie dich |
+| **Auseinanderhalten** | Spitzname neben der Uhr und eigene Avatar-Farbe je Gerät |
+| **Einfache Einrichtung** | Nur drei Schlüssel (Telegram, Ollama, optional Deepgram), geprüft beim Speichern, über das Handy per QR-Code |
 
 <img src="docs/bilder/seite-faehigkeiten.jpg" alt="Fähigkeiten von PIpix" width="100%">
 
@@ -96,7 +100,7 @@ Alle Befehle: [Bedienung](docs/BEDIENUNG.md)
 Netzteil nicht sparen: Unterspannung lässt den Pi drosseln und kann die SD-Karte beschädigen.
 
 ## Einrichten
-Du brauchst: Raspberry Pi (getestet 3B+), microSD-Karte (am besten 16 GB oder mehr) mit Kartenleser, ordentliches Netzteil, ein 3,5-Zoll-SPI-Touchdisplay (optional), Internet,
+Du brauchst: Raspberry Pi (getestet 3B+ und 2 B; der Pi 2 braucht einen USB-WLAN-Stick), microSD-Karte (am besten 16 GB oder mehr) mit Kartenleser, ordentliches Netzteil, ein 3,5-Zoll-SPI-Touchdisplay (optional), Internet,
 Telegram-Bot-Token und einen Modell-Schlüssel (Ollama). Mehr brauchst du nicht; ein Deepgram-Schlüssel für bessere Sprache ist optional.
 
 **Weg 1: ein Agent richtet alles ein (empfohlen zum Ausprobieren)**
@@ -110,9 +114,11 @@ Telegram-Bot-Token und einen Modell-Schlüssel (Ollama). Mehr brauchst du nicht;
 git clone <dieses-repo> pipix-quelle
 cd pipix-quelle
 sh display/display-einrichten.sh   # nur mit Touchdisplay; danach: sudo reboot
-sh install.sh --desktop
-python3 ~/pipix/kalibrieren.py     # Touch: vier Kreuze antippen
+sh display/display-einrichten.sh   # nach dem Neustart nochmal: setzt die richtige Framebuffer-Nummer
+sh install.sh --desktop            # zeigt am Ende die Adresse zur Einrichtung (am Display als QR-Code)
 ```
+Dann am Handy die drei Schlüssel eintragen ([Einrichtung](docs/EINRICHTUNG.md)) und am Display den Touch kalibrieren:
+Maschinenraum → Seite 4 → **Touch kalibrieren** (oder `python3 ~/pipix/kalibrieren.py`).
 Voraussetzungen im Detail: [Installation](INSTALLATION.md)
 
 ## Das Touchdisplay
@@ -125,6 +131,7 @@ Erklärung, Prüfliste und Fehlersuche: [Display einrichten](display/DISPLAY.md)
 ## Dokumentation
 - [Installation](INSTALLATION.md)
 - [Einrichtung: drei Schlüssel](docs/EINRICHTUNG.md)
+- [Geräte: was getestet ist (Pi 3 B+, Pi 2)](docs/GERAETE.md)
 - [Display einrichten (hochkant, mit Touch)](display/DISPLAY.md)
 - [Aufgabe für den einrichtenden Agenten](ANLEITUNG-FUER-AGENTEN.md)
 - [Bedienung](docs/BEDIENUNG.md)

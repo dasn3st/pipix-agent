@@ -2,7 +2,7 @@
 
 Stand: 10. Dezember 2026
 
-## Läuft (auf Raspberry Pi 3B+, Kali)
+## Läuft (auf Raspberry Pi 3B+ und, teils, Pi 2 B; Kali)
 - Telegram, Terminal, Display, Echo Dot mit gemeinsamem Gespräch
 - Anbieter-Kette mit Ersatz
 - Lernschleife mit Skills: einmal im Betrieb beobachtet, wie ein Skill geladen und danach verbessert wurde
@@ -10,6 +10,9 @@ Stand: 10. Dezember 2026
 - Puls, Terminal-Oberfläche, SSH-Seite
 - WLAN-Wächter: stößt die Verbindung an, wenn kein Netz da ist (läuft, Ausfall noch nicht erprobt)
 - Internes WLAN des Pi 3B+ unter Kali: fehlte nur das Paket `firmware-brcm80211`
+- Einrichtung über das Handy mit drei Schlüsseln (auf dem Pi 2 durchgespielt, mit eigenen Schlüsseln)
+- Display: Spitzname, Avatar-Farbe, Touch kalibrieren per Knopf, Team-Seiten (am Pi 2 getestet)
+- Team: Kopplung und Abgleich mit zwei Instanzen auf einem Rechner getestet, Mini-Chat und Budget am Pi 2, Postkasten-Spiegelung mit zwei Instanzen
 
 ## Installationstest auf einem Raspberry Pi 2 (10. Dezember 2026)
 Frische Kali-Installation (32-Bit), PIpix per `install.sh --desktop`, Display 320×480 per SPI. Beobachtet:
