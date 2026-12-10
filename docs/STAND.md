@@ -22,7 +22,7 @@ Frische Kali-Installation (32-Bit), PIpix per `install.sh --desktop`, Display 32
 - Der Einrichtungsbildschirm blieb stehen und hatte kein Schließen-Kreuz. Er verschwindet jetzt von selbst, und es gibt ein Kreuz.
 - Ohne Schlüssel stürzte der Dienst in einer Schleife ab; er wartet jetzt auf die Einrichtung.
 - Display-Einrichtung: Auf dem Pi 2 gibt es das Overlay `tft35a` nicht (dort `piscreen`), und das SPI-Display ist `fb1` statt `fb0`. Das Skript erkennt beides jetzt selbst, `--pruefen` am echten Gerät grün. Details: [Display einrichten](../display/DISPLAY.md).
-- Touch auf dem Pi 2 noch nicht mit dem Finger kalibriert.
+- Touch auf dem Pi 2 mit dem Button im Maschinenraum kalibriert, funktioniert gut. Resistiver Touch: am äußersten Rand ungenauer.
 - Neu aus dem Test: Spitzname, Avatar-Farbe, Team (siehe [Team](TEAM.md)).
 
 ## Belastung auf dem Pi 3B+

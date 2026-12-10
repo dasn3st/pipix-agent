@@ -115,7 +115,10 @@ Das Skript lässt sich beliebig oft wiederholen. Eine schon vorhandene Kalibrier
 Frisches Kali, `install.sh --desktop`, Display angesteckt. Ergebnis von `--pruefen` am echten Gerät:
 Overlay `piscreen`, Treiber `fb_ili9486`, Display `/dev/fb1` mit `320,480`, Touch `ADS7846` erkannt, X läuft auf `fb1`.
 Avatar, Maschinenraum, Einrichtungsbildschirm und Team-Seiten wurden am Display angesehen und mit Antippen-Simulation (`xdotool`) bedient.
-**Noch offen auf dem Pi 2:** die Touch-Kalibrierung mit dem Finger (Matrix steht noch auf der Grundstellung).
+Touch am Pi 2 mit dem Button im Maschinenraum kalibriert, danach „richtig gut“ (Aussage des Testers). Die Matrix vertauscht dabei x und y
+(`0 1.11 -0.06 / 1.11 0 -0.06`): das Touchfeld sitzt gedreht zum Bild, ohne Kalibrierung trifft der Finger daneben.
+Grenze der Bauart: Der Touch (ADS7846) ist resistiv, er braucht Druck, und **ganz am Rand** (oberste Leiste) ist die Toleranz größer. Ein kapazitiver Touch,
+wie bei Handys, reagiert dort viel besser, das ist Hardware und lässt sich per Software nur begrenzt ausgleichen.
 
 ## Wie weit das geprüft ist
 - Verglichen mit dem laufenden Referenz-Pi: Werte, Dateien, Dienste, Treiber.
