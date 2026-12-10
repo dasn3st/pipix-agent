@@ -45,6 +45,7 @@ Der Avatar zeigt die letzte Antwort. Der untere Block öffnet den **Maschinenrau
 Wecker, WLAN, Diensten, Schaltern und der SSH-Seite.
 - **Spitzname** (Seite 3): steht oben neben der Uhr, damit du mehrere Geräte auseinanderhältst.
 - **Avatar-Farbe** (Seite 4): Farbbalken antippen oder ziehen, die Vorschau ändert sich sofort. „Standard“ bringt den Violett-Rosa-Verlauf zurück. So erkennst du mehrere Geräte auf einen Blick.
+- **Touch kalibrieren** (Seite 4): vier Kreuze in den Ecken antippen, dann „OK“. Brauchst du, wenn der Finger daneben trifft; „Abbrechen“ lässt alles wie es war.
 - **Team** (Seite 3): Geräte koppeln, Gespräche mitlesen, siehe [Team](TEAM.md).
 - **Einrichten (QR)**: öffnet die Einrichtungsseite erneut. Die Einrichtung schließt sich von selbst, sobald alles eingetragen ist; das Kreuz legt sie 15 Minuten weg.
 

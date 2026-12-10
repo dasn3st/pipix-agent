@@ -7,6 +7,24 @@ ZIELE = [(40, 40), (280, 40), (280, 440), (40, 440)]
 EINS = [1, 0, 0, 0, 1, 0, 0, 0, 1]
 
 
+def aktuelle():
+    """Matrix, die gerade gilt (zum Zurueckstellen bei Abbruch)."""
+    try:
+        r = subprocess.run(['xinput', 'list-props', GERAET], capture_output=True, text=True, timeout=5).stdout
+        for z in r.splitlines():
+            if 'libinput Calibration Matrix (' in z:
+                werte = [float(v) for v in z.split(':', 1)[1].replace(',', ' ').split()]
+                if len(werte) == 9:
+                    return werte
+    except Exception:
+        pass
+    return EINS
+
+
+ALT = aktuelle()
+LEERLAUF_MS = 120000          # niemand tippt: abbrechen, alte Kalibrierung zurueck
+
+
 def setze(m):
     subprocess.run(['xinput', 'set-prop', GERAET, 'libinput Calibration Matrix'] + [f'{v:.6f}' for v in m])
 
@@ -29,15 +47,33 @@ root.geometry('320x480+0+0')
 root.attributes('-fullscreen', True, '-topmost', True)
 c = tk.Canvas(root, width=320, height=480, bg='white', highlightthickness=0)
 c.pack()
-punkte, warten = [], []
+punkte, warten, leerlauf = [], [], []
 
 
 def text(t, y=240):
     c.create_text(160, y, text=t, width=290, justify='center', font=('DejaVu Sans', -16))
 
 
+def abbrechen(grund=''):
+    setze(ALT)
+    print('abgebrochen', grund, flush=True)
+    root.destroy()
+
+
+def lebenszeichen():
+    for w in leerlauf:
+        root.after_cancel(w)
+    leerlauf[:] = [root.after(LEERLAUF_MS, lambda: abbrechen('keine Eingabe'))]
+
+
+def abbruch_knopf():
+    c.create_rectangle(110, 428, 210, 470, width=2, outline='gray')
+    c.create_text(160, 449, text='Abbrechen', font=('DejaVu Sans', -14), fill='gray')
+
+
 def kreuz():
     c.delete('all')
+    abbruch_knopf()
     x, y = ZIELE[len(punkte)]
     c.create_line(x - 18, y, x + 18, y, width=3, fill='red')
     c.create_line(x, y - 18, x, y + 18, width=3, fill='red')
@@ -54,6 +90,9 @@ def neu():
 
 
 def tipp(e):
+    lebenszeichen()
+    if 110 <= e.x_root <= 210 and 428 <= e.y_root <= 470 and len(punkte) < 4:
+        return abbrechen('Abbrechen getippt')
     if len(punkte) < 4:
         punkte.append((e.x_root / 320, e.y_root / 480))
         if len(punkte) < 4:
@@ -71,7 +110,8 @@ def tipp(e):
         punkte.append(m)
         setze(m)
         c.delete('all')
-        text('Passt der Finger? Dann OK antippen.\nSonst 20 Sekunden warten.', 120)
+        text('Passt der Finger? Dann OK antippen.\nSonst 20 Sekunden warten (dann von vorn).', 120)
+        abbruch_knopf()
         c.create_rectangle(90, 200, 230, 290, width=3, outline='green')
         text('OK', 245)
         warten.append(root.after(20000, neu))
@@ -84,8 +124,11 @@ def tipp(e):
                        input=conf, text=True, stdout=subprocess.DEVNULL, check=True)
         print('gespeichert', flush=True)
         root.destroy()
+    elif 110 <= e.x_root <= 210 and 428 <= e.y_root <= 470:
+        abbrechen('im Bestaetigen')
 
 
 c.bind('<ButtonRelease-1>', tipp)
+lebenszeichen()
 neu()
 root.mainloop()

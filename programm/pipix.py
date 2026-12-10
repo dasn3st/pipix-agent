@@ -1323,6 +1323,22 @@ class PIpix:
     def _tastatur_aus(self):
         sh('pkill', '-x', 'onboard')
 
+    def _touch_kalibrieren(self):
+        """Vier Kreuze antippen (kalibrieren.py im Vollbild darueber). Danach zurueck in den Maschinenraum."""
+        skript = os.path.join(HIER, 'kalibrieren.py')
+        if not os.path.exists(skript):
+            return self._hinweis('kalibrieren.py fehlt')
+
+        def lauf():
+            try:
+                r = subprocess.run([sys.executable, skript], capture_output=True, text=True, timeout=400)
+                ok = 'gespeichert' in r.stdout
+                msg = 'Touch kalibriert' if ok else 'Kalibrierung abgebrochen'
+            except Exception as e:
+                msg = 'Kalibrierung: %s' % str(e)[:40]
+            self.root.after(0, lambda: (setattr(self, 'menue_seite', 4), self.zeige('menue'), self._hinweis(msg)))
+        threading.Thread(target=lauf, daemon=True).start()
+
     def _einrichten_schliessen(self):
         """Kreuz: Einrichtung jetzt weglegen, kommt nach 15 Minuten wieder, wenn noch nichts da ist."""
         self._einrichten_pause = time.time() + 900
@@ -2777,7 +2793,8 @@ class PIpix:
                 ('Fernbedienung', 'web', self._fern_oeffnen),
                 ('Vault %d' % _vault_anzahl(), 'memos', lambda: self.zeige('vault')),
                 ('SSH', 'terminal', lambda: self.zeige('ssh'))],
-            4: [('Avatar-Farbe', 'gehirn', lambda: self.zeige('farbe'))],
+            4: [('Avatar-Farbe', 'gehirn', lambda: self.zeige('farbe')),
+                ('Touch kalibrieren', 'system', self._touch_kalibrieren)],
         }
         # Kopf
         self._karte(8, 5, 48, 48, fill=t['panel'], outline=t['border'], width=1, tags='mk_back')

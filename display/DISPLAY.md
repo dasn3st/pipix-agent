@@ -12,7 +12,7 @@ sh display/display-einrichten.sh     # einrichten
 sudo reboot
 sh display/display-einrichten.sh     # nochmal: setzt die richtige Framebuffer-Nummer (Rest bleibt)
 sh display/display-einrichten.sh --pruefen
-python3 ~/pipix/kalibrieren.py       # Touch: vier Kreuze antippen
+python3 ~/pipix/kalibrieren.py       # Touch: vier Kreuze antippen (oder am Display: Maschinenraum, Seite 4, Touch kalibrieren)
 ```
 Genau diese Zusammenstellung findest du kaum irgendwo vollständig beschrieben: die gängigen Anleitungen für
 solche Displays sind für Raspberry Pi OS mit alten Treibern geschrieben und lassen unter Kali und mit
@@ -54,6 +54,9 @@ gehören zum Treiber `evdev` und werden von libinput nicht gelesen. Auf dem Refe
 eine alte Datei herum, sie bewirkt nichts. Nimm sie nicht mit.
 Die Matrix kommt aus **`kalibrieren.py`**: vier rote Kreuze antippen, dann `OK`. Das Programm rechnet
 die Matrix aus und schreibt sie selbst in `99-pipix-touch.conf`.
+**Am Display ohne Tastatur:** Maschinenraum → Seite 4 → **Touch kalibrieren**. Vier rote Kreuze, eines je Ecke, nacheinander antippen,
+dann „OK“. Ist der Fehler größer als 40 Pixel, beginnt es von vorn. „Abbrechen“ (unten in der Mitte) oder 2 Minuten ohne Eingabe
+stellen die alte Kalibrierung wieder her. Die Kalibrierung gilt sofort, ein Neustart ist nicht nötig.
 
 ## Was dich sonst Stunden kostet
 1. **Welcher Framebuffer?** Hat das System den HDMI-Grafiktreiber (vc4) geladen, belegt der HDMI-Puffer `fb0`, und
