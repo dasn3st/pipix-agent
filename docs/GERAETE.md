@@ -37,14 +37,13 @@ ob der Stick ohne es gelaufen wäre, wurde nicht einzeln geprüft.
 Mediatek (MT7601/MT76xx); getestet ist hier nur der **RTL8188ETV**. Billige Sticks wechseln gern den Chip, ohne den Namen zu ändern.
 
 **Typische Fallen, die wir selbst hatten:**
-- **Verbinden hängt in einer Schleife** und im Log steht Status 15 / „4-Way-Handshake failed“: **das WLAN-Passwort war falsch.** Das ist die häufigste Ursache, auch wenn
-  alles andere nach Treiberproblem aussieht. Passwort noch einmal sorgfältig tippen (Tastaturlayout: im Englischen liegen `z`/`y` und Sonderzeichen anders, bevor das Layout
+- **Verbinden hängt in einer Schleife** und im Log steht Status 15 / „4-Way-Handshake failed“: **bei uns war es das WLAN-Passwort**, obwohl alles andere nach Treiberproblem aussah. Passwort noch einmal sorgfältig tippen (Tastaturlayout: im Englischen liegen `z`/`y` und Sonderzeichen anders, bevor das Layout
   auf Deutsch steht).
 - **Der Befehl wirkt nicht, weil er am falschen Rechner getippt wurde.** `nmcli` gehört auf den **Pi**, nicht auf den Mac. Die Eingabeaufforderung zeigt, wo du bist (`kali@kali-raspberrypi` = Pi).
-- **Hotspot vom Handy:** Stell ihn auf 2,4 GHz, wenn der Stick nur das kann (die meisten billigen Sticks sind reine 2,4-GHz-Sticks), und lass den Bildschirm des Handys an, bis es verbunden ist.
+- **Hotspot vom Handy (nicht einzeln geprüft, übliche Erfahrung):** Viele billige Sticks können nur 2,4 GHz. Stell den Hotspot dann auf 2,4 GHz. Der Test-Hotspot lief mit gemischtem WPA2/WPA3.
 - **Unterspannung:** Ein USB-Stick zieht Strom. Mit einem schwachen Netzteil (`vcgencmd get_throttled` ≠ `0x0`) kann alles unzuverlässiger werden.
 
-**Bluetooth** am alten Pi geht nur mit einem eigenen USB-Stick. Das wurde hier nicht getestet. PIpix braucht Bluetooth nicht; es steht im Maschinenraum nur als Schalter.
+**Bluetooth** am alten Pi geht nur mit einem eigenen USB-Stick. Das wurde hier nicht getestet. PIpix selbst braucht Bluetooth nicht für den Betrieb.
 
 **Wenn gar nichts geht:** Bleib beim Kabel. PIpix läuft genauso am Netzwerkkabel, WLAN ist Komfort. Für die Einrichtung über das Handy (QR-Code) müssen Handy und Pi im selben Netz sein,
 das geht auch über den Router, an dem das Kabel steckt.
