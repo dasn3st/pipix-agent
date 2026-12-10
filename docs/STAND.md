@@ -38,6 +38,9 @@ Beobachtet im Betrieb (8. Dezember 2026):
 
 Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Karte beschädigen.
 
+## Bekannt zäh
+- **Geräte ohne eingebautes WLAN:** Der USB-Stick wurde erst nach mehreren Anläufen erkannt und verbunden (Treiber, Firmware, falsches Passwort, Befehl am falschen Rechner). Gelöst und in [Geräte](GERAETE.md) mit Prüfreihenfolge beschrieben. Nur ein Stick-Typ (RTL8188ETV) getestet.
+
 ## Gebaut, aber noch nicht ausreichend getestet
 - Team: Kopplung zwischen zwei echten Geräten, Postkasten-Spiegelung mit der Chrome-Erweiterung, Knopf zum Angleichen des Modells
 - Spracheingabe auf dem Pi 2 (dort ist kein Mikrofon angeschlossen)

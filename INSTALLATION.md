@@ -28,7 +28,7 @@ Mit Desktop-Autostart fuer ein Display: `sh install.sh --desktop`.
 Mit 3,5-Zoll-SPI-Touchdisplay zuerst `sh display/display-einrichten.sh`, neu starten, das Skript **nochmal** ausführen (es setzt dann die richtige Framebuffer-Nummer) und mit `--pruefen` kontrollieren. Den Touch kalibrierst du am Display: Maschinenraum → Seite 4 → **Touch kalibrieren**. Details: [Display einrichten](display/DISPLAY.md). Andere Displaymodelle brauchen ein anderes Overlay.
 
 ## Reihenfolge auf einen Blick
-1. SD-Karte flashen, Pi starten, Netz und SSH einrichten (Pi 2: erst den WLAN-Stick, siehe [Geräte](docs/GERAETE.md)). Tastatur, Sprache und Zeitzone auf Deutsch stellen, wenn du magst.
+1. SD-Karte flashen, Pi starten, Netz und SSH einrichten (Geräte ohne WLAN, wie der Pi 2: erst Kabel, dann USB-Stick; das kann zäh sein, siehe [Geräte](docs/GERAETE.md#ältere-geräte-ohne-wlan-oder-bluetooth-usb-stick-mit-geduld)). Tastatur, Sprache und Zeitzone auf Deutsch stellen, wenn du magst.
 2. `sh display/display-einrichten.sh` → `sudo reboot` → `sh display/display-einrichten.sh` → `--pruefen` (nur mit Display).
 3. `sh install.sh --desktop` (ohne Display: `sh install.sh`).
 4. Am Handy die Adresse öffnen, drei Schlüssel eintragen, dem Bot in Telegram `/start` schreiben ([Einrichtung](docs/EINRICHTUNG.md)).
@@ -42,6 +42,7 @@ Mit 3,5-Zoll-SPI-Touchdisplay zuerst `sh display/display-einrichten.sh`, neu sta
 | Einrichtungsseite lädt nicht | [Einrichtung → Wenn etwas hakt](docs/EINRICHTUNG.md) |
 | Dienste | `systemctl status pipix-telegram pipix-display pipix-team` |
 | Logs | `journalctl -u pipix-telegram -n 50 --no-pager` |
+| USB-WLAN-Stick wird nicht erkannt oder verbindet nicht | [Geräte → Ältere Geräte ohne WLAN](docs/GERAETE.md#ältere-geräte-ohne-wlan-oder-bluetooth-usb-stick-mit-geduld) |
 | Pi zickt, Bild flackert | `vcgencmd get_throttled` (Unterspannung: Netzteil tauschen) |
 
 ## Benutzen
