@@ -59,7 +59,7 @@ Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Kar
 1. Komplettdurchlauf von leerer SD-Karte: ein Agent richtet mit `ANLEITUNG-FUER-AGENTEN.md` alles ein, Abweichungen werden notiert (Pi 2 ist von Hand durchgelaufen, siehe oben)
 2. Team mit zwei echten Geräten erproben, Fehler aus den Tests beheben
 3. Landingpage mit Geschichte und Screenshots
-4. Lizenz festlegen, dann öffentlich
+4. Öffentlich stellen (Lizenz ist festgelegt: MIT für Code, Anleitungen und Halter; Landingpage, Fotos und Videos vorbehalten)
 
 ## Ideen für danach (noch nichts davon gebaut)
 - **Docker-Container:** PIpix ohne Pi ausprobieren, auf Mac, PC oder Server

@@ -139,10 +139,15 @@ Erklärung, Prüfliste und Fehlersuche: [Display einrichten](display/DISPLAY.md)
 - [Team: mehrere Geräte zusammen](docs/TEAM.md) und [Team-Protokoll](docs/TEAM-PROTOKOLL.md)
 - [Stand und Fahrplan](docs/STAND.md)
 - [Die Geschichte](docs/STORY.md)
+- [Lizenz](LIZENZ.md)
 - [Halter drucken](hardware/halter/DRUCKANLEITUNG.md)
 
 ## Deine Daten
 Schlüssel, Gespräch, Gedächtnis, Skills und Einstellungen liegen auf deinem Pi in `~/.config/pipix/`. Nur Modellanbieter, Telegram und optional die Spracherkennung bekommen Anfragen, und damit auch Teile des Gesprächs.
+
+## Lizenz
+Offen für alle: Code, Anleitungen und Halter unter **MIT** ([LICENSE](LICENSE)), benutzen und verändern ausdrücklich erwünscht.
+Landingpage, Fotos und Videos sind davon ausgenommen (Handschrift des Projekts), siehe [Lizenz](LIZENZ.md).
 
 ## Hinweis
 PIpix kann Befehle auf deinem Gerät ausführen und enthält Werkzeuge zur Sicherheitsprüfung.
