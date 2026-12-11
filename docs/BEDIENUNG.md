@@ -14,6 +14,7 @@ Einfach schreiben oder eine Sprachnachricht schicken. Befehle:
 | `/foto` | Bildschirmfoto des Displays |
 | `/kompakt` | Gespräch zusammenfassen |
 | `/auto an\|aus` | seltener nachfragen (Standard: aus) |
+| `/team an\|aus` | Haupt-Pi darf lesende Teilaufträge an den Partner-Pi abgeben (Standard: an) |
 | `/stopp` | Aufgabe abbrechen |
 
 **Automodus:** PIpix führt Befehle dann selbst aus. Er fragt trotzdem beim Löschen, Neustarten,

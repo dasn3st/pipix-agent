@@ -57,7 +57,7 @@ Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Kar
 
 ## Als Nächstes
 1. Komplettdurchlauf von leerer SD-Karte: ein Agent richtet mit `ANLEITUNG-FUER-AGENTEN.md` alles ein, Abweichungen werden notiert (Pi 2 ist von Hand durchgelaufen, siehe oben)
-2. Team mit zwei echten Geräten erproben, Fehler aus den Tests beheben
+2. ~~Team mit zwei echten Geräten erproben~~ — am 11.12.2026 geschafft: Pi 3B+ (Haupt-Pi) und Pi 2 B (Arbeitsdrohne) gekoppelt, Mini-Chat und Teilaufträge laufen (`team_delegiere` / `team_ergebnis`, Gespräche spiegeln lautlos nach Telegram, Kettensymbol neben der Uhr zeigt die Verbindung). Dauertest mit echten Aufgaben steht noch aus
 3. Landingpage mit Geschichte und Screenshots
 4. Öffentlich stellen (Lizenz ist festgelegt: MIT für Code, Anleitungen und Halter; Landingpage, Fotos und Videos vorbehalten)
 

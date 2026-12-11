@@ -583,6 +583,22 @@ def _partner_finden(name):
     return None, None
 
 
+def _spiegeln(text):
+    """Team-Gespraech lautlos in den eigenen Telegram-Chat spiegeln (Menschen schauen mit). Fehler egal."""
+    def los():
+        try:
+            with open(os.path.join(ORDNER, 'geheim.json'), encoding='utf-8') as f:
+                g = json.load(f)
+            daten = json.dumps({'chat_id': g['chat_id'], 'text': text[:3900],
+                                'disable_notification': True}).encode()
+            urllib.request.urlopen(urllib.request.Request(
+                'https://api.telegram.org/bot%s/sendMessage' % g['telegram_token'], daten,
+                {'Content-Type': 'application/json'}), timeout=10).read()
+        except Exception:
+            pass
+    threading.Thread(target=los, daemon=True).start()
+
+
 def frage(partner, text, thread=None, timeout=170):
     """Dem Partner eine Frage stellen. Antwort ist Text; Fehler und Budget stehen im Text.
     Der Agent soll bei "Budget" den Menschen fragen."""
@@ -606,6 +622,7 @@ def frage(partner, text, thread=None, timeout=170):
     d['msgs'].append({'von': 'ich', 'text': text[:4000], 'ts': time.time()})
     _thread_schreiben(thread, d)
     rest = (voll - len(d['msgs']) - 1) // 2          # Runden, die nach dieser noch moeglich sind
+    _spiegeln('🤝 %s → %s:\n%s' % (mein_name(), p['name'], text))
     try:
         r = _anfrage(p, 'POST', '/chat', {'thread': thread, 'text': text[:4000], 'von': mein_name(),
                                           'rest': rest}, timeout=timeout)
@@ -620,6 +637,7 @@ def frage(partner, text, thread=None, timeout=170):
     d = _thread_lesen(thread) or d
     d['msgs'].append({'von': p['name'], 'text': antwort[:4000], 'ts': time.time()})
     _thread_schreiben(thread, d)
+    _spiegeln('🤝 %s → %s:\n%s' % (p['name'], mein_name(), antwort))
     return ('[Antwort von %s · Thread %s · noch %d Runden]\n%s\n'
             '(Stellt der Partner eine Rueckfrage, beantworte sie mit team_frage im selben Thread.)'
             % (p['name'], thread, max(0, rest), antwort))

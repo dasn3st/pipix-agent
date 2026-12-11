@@ -2381,6 +2381,10 @@ class PIpix:
         _sn = ort.spitzname()
         if _sn:
             self._sans(178, 18, _sn, 11, t['accent'], 'center')
+        # Kettenglied neben der Uhr: gruen = Partner-Pi erreichbar, grau = gekoppelt aber nicht erreichbar
+        self.link_a = self.c.create_oval(86, 11, 102, 25, outline=t['muted'], width=2, state='hidden', tags='link')
+        self.link_b = self.c.create_oval(95, 11, 111, 25, outline=t['muted'], width=2, state='hidden', tags='link')
+        self._link_start()
         stand = self._stand_holen()
         self._band(stand)
         self._arsenal_reihe(stand)
@@ -2530,9 +2534,44 @@ class PIpix:
             kurz = kurz[:max_zeichen - 1] + '\u2026'
         return kurz
 
+    def _link_start(self):
+        """Hintergrund: alle 20 s pruefen, ob der gekoppelte Partner-Pi antwortet (/hallo, unsigniert)."""
+        if getattr(self, '_link_thread', False):
+            return
+        self._link_thread = True
+        self._link = None            # None = kein Partner gekoppelt
+
+        def lauf():
+            import urllib.request
+            while True:
+                try:
+                    liste = self._team_aufruf('/lokal/stand', timeout=3).get('partner_liste') or []
+                    if not liste:
+                        self._link = None
+                    else:
+                        ok = False
+                        for pa in liste:
+                            try:
+                                with urllib.request.urlopen('http://%s:8790/hallo' % pa['host'], timeout=2.5) as a:
+                                    ok = ok or a.status == 200
+                            except Exception:
+                                pass
+                        self._link = ok
+                except Exception:
+                    self._link = None
+                time.sleep(20)
+        threading.Thread(target=lauf, daemon=True).start()
+
     def werte(self):
         jetzt = datetime.now()
         t = thema(self.s['nacht'])
+        try:
+            l = getattr(self, '_link', None)
+            farbe = '#2f8f57' if l else t['muted']
+            for it in (self.link_a, self.link_b):
+                self.c.itemconfigure(it, state='hidden' if l is None else 'normal', outline=farbe)
+        except Exception:
+            pass
         self.c.itemconfigure(self.uhr, text=jetzt.strftime('%H:%M'))
         self.c.itemconfigure(self.datum, text=jetzt.strftime('%d.%m.%Y'))
         level, rest, bedarf = level_aus(lese_json('xp.json').get('xp', 0))
