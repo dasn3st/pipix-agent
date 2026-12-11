@@ -393,8 +393,13 @@ def tts_wav(text: str, rate: int = TTS_RATE) -> bytes:
     text = (text or '').strip()
     if not text:
         return b''
-    for weg in ('**', '##', '`', '*', '_', '|', '---', '→'):
-        text = text.replace(weg, ' ')
+    try:
+        import sprechtext
+        text = sprechtext.fuer_sprache(text) or text
+    except Exception as e:
+        LOG.warning('Sprechtext-Aufbereitung fehlgeschlagen: %s', e)
+        for weg in ('**', '##', '`', '*', '_', '|', '---', '→'):
+            text = text.replace(weg, ' ')
     text = ' '.join(text.split())
     # 1) Deepgram Aura (beste Qualitaet) — in Stuecken fuer beliebige Laenge
     stuecke = _zerlege_in_stuecke(text, 1500)
