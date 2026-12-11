@@ -3931,6 +3931,11 @@ class Bot:
                 self.stimme = False
                 if self.quelle == 'team':
                     self._team_antwort_abgeben(name[:-4], text)
+                    # Team-Auftraege schicken dem Menschen nichts: ohne das bleibt das Display auf "Denkt nach"
+                    try:
+                        schreibe_state('happy', 'Team-Auftrag erledigt', busy=False)
+                    except Exception:
+                        pass
                 # Die CLI wartet auf genau diese Datei: Auftrag ist komplett durch
                 schreibe('inbox_fertig.json', {'datei': name, 'ts': time.time()})
 
