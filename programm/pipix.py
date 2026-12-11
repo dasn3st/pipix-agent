@@ -502,7 +502,59 @@ class PIpix:
         self.animiere()
         self.takt()
         self._check_antwort()
+        self._schoner_start()
         self._check_backup()
+
+    # --- Bildschirmschoner: schwarz, wenn nichts zu tun ist ---------------------------------
+    def _schoner_konfig(self):
+        d = lese_json('schoner.json')
+        return bool(d.get('an', True)), max(10, int(d.get('sekunden', 45) or 45))
+
+    def _schoner_start(self):
+        """Nach N Sekunden ohne Arbeit und ohne Beruehrung wird der Bildschirm schwarz (das
+        Hintergrundlicht dieses Displays laesst sich nicht schalten). Beruehrung weckt, neue
+        Arbeit oder Antwort weckt von allein."""
+        self._schoner_aktiv = False
+        self._akt_ts = time.time()
+        self._state_ts = lese_state().get('ts', 0)
+        try:
+            self.root.bind_all('<ButtonPress-1>', lambda e: setattr(self, '_akt_ts', time.time()), add='+')
+        except Exception:
+            pass
+        self.root.after(2000, self._schoner_tick)
+
+    def _schoner_wecken(self):
+        self.c.delete('schoner')
+        self._schoner_aktiv = False
+        self._akt_ts = time.time()
+
+    def _schoner_tick(self):
+        try:
+            an, sek = self._schoner_konfig()
+            state = lese_state()
+            neu = state.get('ts', 0) != self._state_ts
+            self._state_ts = state.get('ts', 0)
+            arbeit = bool(state.get('busy')) or neu or self.seite not in ('start', 'terminal', 'antwort')
+            if arbeit:
+                self._akt_ts = time.time()
+            if self._schoner_aktiv:
+                if arbeit or not an:
+                    self._schoner_wecken()
+                elif not self.c.find_withtag('schoner'):
+                    self.c.create_rectangle(0, 0, 320, 480, fill='#000000', outline='#000000', tags='schoner')
+                    self.c.tag_bind('schoner', '<ButtonRelease-1>', lambda e: self._schoner_wecken())
+                else:
+                    self.c.tag_raise('schoner')
+            elif an and time.time() - self._akt_ts > sek:
+                self.c.create_rectangle(0, 0, 320, 480, fill='#000000', outline='#000000', tags='schoner')
+                self.c.tag_raise('schoner')
+                self.c.tag_bind('schoner', '<ButtonRelease-1>', lambda e: self._schoner_wecken())
+                self._schoner_aktiv = True
+            elif self._schoner_aktiv is False:
+                self.c.delete('schoner')
+        except Exception:
+            pass
+        self.root.after(1500, self._schoner_tick)
 
     def _check_antwort(self):
         """Prueft ob der Bot gerade geantwortet hat — wenn ja, zeige Riesen-Sprechblase.
@@ -1504,6 +1556,16 @@ class PIpix:
         self.terminal_jetzt_sek = self._sans(304, 58, '', 8, t['accent'], 'e', tags='jetzt')
         self._sans(20, 164, 'SCHRITTE', 8, t['muted'], 'w')
         self.terminal_log_items = []
+        # Messwerte unten, damit man waehrend der Arbeit Temperatur, Speicher und Last sieht
+        self._karte(8, 366, 304, 72, fill=t['panel'], outline=t['border'], width=1)
+        self.term_balken = {}
+        for name, x, y, farbe in (('TEMP', 18, 376, t['danger']), ('RAM', 166, 376, t['accent']),
+                                  ('CPU', 18, 394, t['sub']), ('DSK', 166, 394, t['warm'])):
+            self._sans(x, y + 4, name, 7, farbe, 'w')
+            zahl = self._sans(x + 138, y + 3, '', 8, t['muted'], 'e')
+            self.term_balken[name] = dict(x=x + 36, y=y, w=72, h=7, farbe=farbe, zahl=zahl, tag='tb_' + name)
+        self.term_modell = self._sans(20, 424, '', 8, t['sub'], 'w')
+        self._terminal_mess_zaehler = 0
         self._terminal_render()
         self._karte(8, 446, 148, 28, fill=t['danger'], outline=t['danger'], width=1,
                     tags='terminal_stopp', r=14)
@@ -1566,7 +1628,7 @@ class PIpix:
             y = 166 + len(laufend) * 30 + 14
         eintraege = [e for e in lese_activity(20) if e[0] == 'tool'][-6:]
         for typ, text, ts in reversed(eintraege):
-            if y > 432:
+            if y > 340:
                 break
             was, ziel = self._zerlege_tool(text)
             try:
@@ -1610,6 +1672,23 @@ class PIpix:
         except Exception:
             return
         self._terminal_render()
+        self._terminal_mess_zaehler = getattr(self, '_terminal_mess_zaehler', 0) + 1
+        if self._terminal_mess_zaehler % 4 == 1:
+            try:
+                mess = self._system_werte()
+                for name, wert, text in (('TEMP', min(100.0, mess['temp'] * 100.0 / 85.0), '%.0f\u00b0C' % mess['temp']),
+                                         ('RAM', mess['ram'], '%.0f%%' % mess['ram']),
+                                         ('CPU', mess['cpu'], '%.0f%%' % mess['cpu']),
+                                         ('DSK', mess['disk'], '%.0f%%' % mess['disk'])):
+                    geo = self.term_balken[name]
+                    farbe = self._temp_farbe(mess['temp']) if name == 'TEMP' else geo['farbe']
+                    self.c.delete(geo['tag'])
+                    self._balken(geo['x'], geo['y'], geo['w'], geo['h'], wert, farbe, tags=(geo['tag'],))
+                    self.c.itemconfigure(geo['zahl'], text=text, fill=farbe)
+                self.c.itemconfigure(self.term_modell, text='\u25c6 %s \u00b7 %s \u00b7 W%d%%' % (
+                    self._modell_kurz(), _kontext_kurz(), mess['wlan']))
+            except Exception:
+                pass
         activity = lese_activity(1)
         letzte_ts = activity[-1][2] if activity else 0
         if not busy and letzte_ts and (time.time() - letzte_ts > 8):
