@@ -1149,6 +1149,26 @@ def stimme_ziel():
         return 'auto'
 
 
+def sprach_meldungen_an():
+    """Meldungen zwischendurch (Telegram-Nachrichten, Waechter, Puls) zusaetzlich ueber den Echo sprechen? Standard: aus."""
+    try:
+        return bool(json.load(open(os.path.join(ORDNER, 'sprach_meldungen.json'))).get('an', False))
+    except Exception:
+        return False
+
+
+def echo_ansage(text):
+    """Kurzfassung an den Echo geben (die Bridge liest ansage.json). Nachts (23-7 Uhr) ruhig."""
+    try:
+        if not sprach_meldungen_an() or not (7 <= time.localtime().tm_hour < 23):
+            return
+        kurz = sprach_fassung(text, 220)
+        if kurz:
+            schreibe('ansage.json', {'text': kurz, 'ts': time.time()})
+    except Exception:
+        pass
+
+
 def _sprich_async(text):
     """Spricht im Hintergrund, blockiert den Bot nicht."""
     if not stimme_aktiv():
@@ -1680,6 +1700,8 @@ class Bot:
         intern = getattr(self, '_intern', False) or str(text).startswith('PIpix ist online.')
         if not intern:
             gespraech.schreibe('pipix', getattr(self, 'quelle', 'system'), self.ohne_geheimnisse(str(text)))
+        if not self.stimme and not intern and not knoepfe and getattr(self, 'quelle', '') != 'team':
+            echo_ansage(text)
         # Optional Sprachausgabe (im Hintergrund, blockiert nicht)
         if sprechen_:
             _sprich_async(str(text))
@@ -1879,7 +1901,7 @@ class Bot:
         if befehl in ('/start', '/hilfe', '/help'):
             self.sende('PIpix hört zu.\n/status  /foto  /wlan  /dienste\n'
                        '/memos  /memo [tag]\n'
-                       '/neustart  /aus  /auto an|aus  /team an|aus  /stopp  /kompakt  /neu [leer]\n'
+                       '/neustart  /aus  /auto an|aus  /team an|aus  /sprache an|aus  /stopp  /kompakt  /neu [leer]\n'
                        '/merke  /suche  /skills  /puls\n'
                        'PENTEST im Maschinenraum: Netz-Scan, Port-Scan, Web-Audit, SMB, Exploits.')
         elif befehl == '/stimme':
@@ -1923,6 +1945,12 @@ class Bot:
                 self.sende(f'Gesprochen ({engine}).')
             else:
                 self.sende('So: /sag <Text>')
+        elif befehl in ('/sprache', '/stimme'):
+            arg = text.partition(' ')[2].strip().lower()
+            if arg in ('an', 'ein', 'on', 'aus', 'off'):
+                schreibe('sprach_meldungen.json', {'an': arg in ('an', 'ein', 'on')})
+            self.sende('Sprach-Meldungen AN: Nachrichten zwischendurch lese ich dir auch ueber den Echo vor (7-23 Uhr). Aus: /sprache aus'
+                       if sprach_meldungen_an() else 'Sprach-Meldungen AUS: Zwischendurch nur Telegram. An: /sprache an')
         elif befehl == '/team':
             arg = text.partition(' ')[2].strip().lower()
             if arg in ('an', 'ein', 'on', 'aus', 'off'):
@@ -3613,6 +3641,8 @@ class Bot:
             return self.briefing()
         if name == 'telegram_senden':
             ok = self.sende_telegram(args.get('text', ''))
+            if ok:
+                echo_ansage(args.get('text', ''))
             return 'Per Telegram verschickt.' if ok else 'Telegram-Versand fehlgeschlagen (Token/Chat pruefen).'
         if name == 'wecker_stellen':
             eintrag, meldung = wecker.stelle(

@@ -15,6 +15,7 @@ Einfach schreiben oder eine Sprachnachricht schicken. Befehle:
 | `/kompakt` | Gespräch zusammenfassen |
 | `/auto an\|aus` | seltener nachfragen (Standard: aus) |
 | `/team an\|aus` | Haupt-Pi darf lesende Teilaufträge an den Partner-Pi abgeben (Standard: an) |
+| `/sprache an\|aus` | Meldungen zwischendurch (Wächter, Puls, Nachrichten) zusätzlich über den Echo vorlesen, 7 bis 23 Uhr (Standard: aus) |
 | `/stopp` | Aufgabe abbrechen |
 
 **Automodus:** PIpix führt Befehle dann selbst aus. Er fragt trotzdem beim Löschen, Neustarten,
