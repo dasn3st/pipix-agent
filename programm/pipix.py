@@ -524,6 +524,11 @@ class PIpix:
         self.root.after(2000, self._schoner_tick)
 
     def _schoner_wecken(self):
+        try:
+            self.c.configure(cursor='')
+            self.root.configure(cursor='')
+        except Exception:
+            pass
         self.c.delete('schoner')
         self._schoner_aktiv = False
         self._akt_ts = time.time()
@@ -550,6 +555,8 @@ class PIpix:
                 self.c.tag_raise('schoner')
                 self.c.tag_bind('schoner', '<ButtonRelease-1>', lambda e: self._schoner_wecken())
                 self._schoner_aktiv = True
+                self.c.configure(cursor='none')
+                self.root.configure(cursor='none')
             elif self._schoner_aktiv is False:
                 self.c.delete('schoner')
         except Exception:
