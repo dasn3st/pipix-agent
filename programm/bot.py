@@ -3418,7 +3418,7 @@ class Bot:
             try:
                 import web as _web
                 frei = _web.frei_mb()
-                if frei < 300:
+                if frei < 220:
                     return 'Zu wenig Arbeitsspeicher fuer Subagenten (%d MB frei).' % frei
                 themen = args.get('themen') or []
                 ziel = subagent.parallel()
