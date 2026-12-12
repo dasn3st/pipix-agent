@@ -952,7 +952,8 @@ def tools_schema():
                 'Gib in EINEM Aufruf ALLE Teilthemen auf einmal ab — sie laufen parallel. Bei grossen '
                 'Aufgaben die Plaetze ausnutzen, ohne Themen zu doppeln.' % zusammen)
             kopie['function']['parameters']['properties']['themen']['description'] = (
-                'So viele Teilthemen, wie die Frage wirklich hergibt, hoechstens %d: je ein KURZER '
+                'Danach bleiben dir wenige Runden: antworte aus den Berichten, grabe nicht in eigenen Dateien nach '
+                'frueheren Antworten. So viele Teilthemen, wie die Frage wirklich hergibt, hoechstens %d: je ein KURZER '
                 'Suchbegriff (Name plus zwei Stichworte, keine ganzen Saetze, z. B. "Blender neueste Version"), ein Thema pro Geraet, Frage, Preis oder Quelle. Eigennamen zuerst '
                 '("Nous Research Hermes Agent Preise"). Eine bekannte Adresse darf im Thema '
                 'stehen, sie wird direkt gelesen (schneller und ohne Sperre: offizielle Adresse angeben, wenn du '
@@ -2585,6 +2586,7 @@ class Bot:
             self._volltexte = []
             self._sub_runden = 0
             self._cluster_genutzt, self._eigene_recherche, self._team_jobs = False, 0, []
+            self._schwarm_gelaufen, self._schwarm_ab, self._langtext = False, None, ''
         self.merke('user', text)
         # Retain: der Auftrag landet im Langzeitgedaechtnis und ist spaeter auffindbar
         try:
@@ -2743,10 +2745,33 @@ class Bot:
             pass
         return ''
 
+    def _mit_zwischentext(self, content, tool_calls):
+        """Schreibt das Modell die Antwort zusammen mit einem Werkzeugaufruf (z. B. Speichern) und endet
+        dann mit einem Satz, kaeme die Antwort nie an. Langen Zwischentext merken und voranstellen."""
+        if tool_calls:
+            if len(content) > 600:
+                self._langtext = content
+            return content
+        lang, self._langtext = getattr(self, '_langtext', ''), ''
+        if lang and len(content) < len(lang) // 2:
+            return (lang + '\n\n' + content).strip()
+        return content
+
+    NACH_SCHWARM = 2         # so viele Runden mit Werkzeugen nach einem Schwarm, dann antworten
+
+    def _nach_schwarm_fertig(self, iteration):
+        """Jede weitere Runde liest den ganzen Verlauf erneut (gemessen: 21 Runden, 700.000 Tokens)."""
+        if not getattr(self, '_schwarm_gelaufen', False):
+            return False
+        if getattr(self, '_schwarm_ab', None) is None:
+            self._schwarm_ab = iteration
+        return iteration - self._schwarm_ab >= self.NACH_SCHWARM
+
     def _recherche_verteilt(self, themen, platz_gesamt):
         """Teilthemen auf beide Pis verteilen. Faellt der Partner aus, macht dieser Pi alles selbst."""
         import subagent
         themen = [str(t).strip() for t in (themen or []) if str(t).strip()]
+        self._schwarm_gelaufen = True
         partner = self._partner_frei() if len(themen) >= 2 else ''
         netz = [t for t in themen if not t.startswith('datei:')]     # Dateien liegen nur auf diesem Pi
         abgabe = netz[-min(20, max(1, len(netz) // 2)):] if partner and len(netz) >= 2 else []   # haelftig
@@ -2831,7 +2856,7 @@ class Bot:
             if self.abgebrochen:
                 return False
             # Letzte Runde oder Zeit fast um: keine Werkzeuge mehr, jetzt das Ergebnis liefern
-            if not schluss and grenze > 1 and (iteration == grenze - 1
+            if not schluss and grenze > 1 and (iteration == grenze - 1 or self._nach_schwarm_fertig(iteration)
                                                or time.time() - self.aufgabe_start > MAX_AUFGABE_SEKUNDEN - 240):
                 schluss = True
                 messages.append({'role': 'user', 'content': SCHLUSS_AUFTRAG})
@@ -2893,7 +2918,7 @@ class Bot:
             msg = response.get('message', {})
             messages.append(msg)
             tool_calls = None if schluss else msg.get('tool_calls')
-            content = (msg.get('content') or '').strip()
+            content = self._mit_zwischentext((msg.get('content') or '').strip(), tool_calls)
             # Fallback: Wenn Tool-Calls UNTERSTUETZT werden, sollten sie kommen.
             # Wenn Modell nur Text sendet, ist das auch OK (finale Antwort).
             if tool_calls:

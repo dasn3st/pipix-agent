@@ -823,7 +823,7 @@ def starte(themen, max_parallel=None, frist=FRIST):
 
     Rueckgabe: Liste von dicts (thema, text, quellen, dauer) oder fehler, in Reihenfolge der Themen."""
     groesse = max_parallel or parallel()
-    themen = [str(t).strip() for t in (themen or []) if str(t).strip()][:max(plaetze(), groesse)]
+    themen = [str(t).strip() for t in (themen or []) if str(t).strip()][:max(2 * plaetze(), groesse)]   # faellt der Partner aus, alles selbst, in Wellen
     rest, ergebnisse = list(enumerate(themen)), {}
     while rest:
         welle, rest = packe(rest, groesse)
