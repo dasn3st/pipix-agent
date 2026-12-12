@@ -24,6 +24,26 @@ Bei Städten und Lizenzen ist nur gezählt, ob etwas gefunden wurde, die Richtig
 
 **Was die Läufe noch aufgedeckt haben (beides behoben):** Speicherte der Haupt-Agent sein Wissen im selben Zug, in dem er die Liste schrieb, kam nur der Schlusssatz an. Und als der zweite Pi mitten in der Messung vom Strom ging, recherchierte der Haupt-Pi nur 20 der 40 Themen. Diese beiden Läufe sind nicht in der Tabelle.
 
+## Ein Pi gegen zwei Pis
+
+Gleiche Themen, gleicher Ausgangsstand, Reihenfolge eins-zwei-zwei-eins, ohne Haupt-Agent (nur der Schwarm). Mittelwert aus je zwei Läufen, 12. Dezember 2026.
+
+| Aufgabe | ein Pi | zwei Pis | Faktor |
+|---|---|---|---|
+| 40 Paketversionen | 128 s | 93 s | 1,4 |
+| 40 Lizenzen (freie Suche) | 71 s | 49 s | 1,4 |
+| 40 Städte | 62 s | 39 s | 1,6 |
+| 10 Paketversionen | 32 s | 26 s | 1,3 |
+| 10 Lizenzen | 29 s | 19 s und 34 s | nicht eindeutig |
+
+- **Tokens:** gleich. Der zweite Pi kostet beim Modell nichts zusätzlich, er ist nur schneller.
+- **Qualität:** gleich. Bei den Paketen waren in allen fünf Läufen 40 von 40 Versionen richtig.
+- **Arbeitsspeicher:** am Haupt-Pi in der Spitze gleich, weil jeder Pi bis zu 20 gleichzeitig startet. Die Prozessorlast im Mittel sinkt etwas.
+- **Ausfall:** Dienst des zweiten Pi mitten im Lauf abgeschaltet: Der Haupt-Pi übernahm, 40 von 40 nach 131 s, so lange wie ein Pi allein.
+- **Nicht doppelt so schnell:** Jeder Lauf endet erst mit dem langsamsten Teil. Der zweite Pi ist ein Pi 2 B und meldete während der Messung Unterspannung und Drosselung.
+
+Der Ausfalltest fand noch einen Fehler (behoben): Starb der Dienst mitten im Schwarm, zeigte das Display dauerhaft „arbeitet“.
+
 ## Vorher und nachher
 
 Gleiche Aufgabe, gleiche Geräte, am selben Abend. Jeder Lauf ist ein Einzellauf, kein Mittelwert.
@@ -85,6 +105,8 @@ Der Messlauf sucht und liest nur, ohne Modell, und kostet keine Tokens. Jeder Mo
 ---
 
 ## English
+
+**One Pi vs two** (same topics, two runs each, swarm only): 40 package versions 128 s vs 93 s, 40 licences 71 s vs 49 s, 40 cities 62 s vs 39 s, 10 packages 32 s vs 26 s. Token use and quality are the same; the second Pi only adds speed (1.3x to 1.6x) and a fallback: with its service stopped mid-run, the main Pi finished all 40 in 131 s.
 
 **Clean runs (new topics, after all fixes):** two sets of 40 Python packages, **40 of 40 versions correct each** (checked against PyPI), 48 s and 87 s. German cities 84 s (7 of 40 without a result), Austrian and Swiss cities 207 s (2 without), 40 software licences 75 s (9 without). For cities and licences only the presence of a result was counted, not its correctness.
 

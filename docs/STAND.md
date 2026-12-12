@@ -46,7 +46,7 @@ Frische Kali-Installation (32-Bit), PIpix per `install.sh --desktop`, Display 32
 - Neu aus dem Test: Spitzname, Avatar-Farbe, Team (siehe [Team](TEAM.md)).
 
 ## Schwarm auf zwei Geräten (12. Dezember 2026)
-Der Haupt-Pi teilt viele Teilfragen mit dem zweiten Pi, jeder startet bis zu 20 Subagenten. 40 Paketversionen: 48 und 87 Sekunden, zweimal 40 von 40 richtig. Freie Recherche (Städte, Lizenzen): 2 bis 9 von 40 ohne Treffer, Richtigkeit nicht geprüft. Alle Werte: [Schwarm-Messungen](SCHWARM.md). Offen: wie viel schneller zwei Pis gegenüber einem sind, ist noch nicht gemessen.
+Der Haupt-Pi teilt viele Teilfragen mit dem zweiten Pi, jeder startet bis zu 20 Subagenten. 40 Paketversionen: 48 und 87 Sekunden, zweimal 40 von 40 richtig. Freie Recherche (Städte, Lizenzen): 2 bis 9 von 40 ohne Treffer, Richtigkeit nicht geprüft. Alle Werte: [Schwarm-Messungen](SCHWARM.md). Zwei Pis statt einem: 1,3 bis 1,6 mal so schnell, gleiche Tokens und Qualität; fällt der zweite aus, übernimmt der erste (am Gerät geprüft).
 
 ## Belastung auf dem Pi 3B+
 Beobachtet im Betrieb (8. Dezember 2026):

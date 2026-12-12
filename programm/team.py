@@ -692,6 +692,17 @@ def _schwarm_eingang(p, d):
                                  'fehler': str(e.get('fehler') or '')[:200]} for e in ergebnisse]}
 
 
+def _anzeige_aufraeumen():
+    """Beim Start: Starb der Dienst mitten im Schwarm (Strom, Neustart), stand die Anzeige ewig auf Arbeit."""
+    try:
+        with open(os.path.join(ORDNER, 'state.json'), encoding='utf-8') as f:
+            s = json.load(f)
+        if s.get('busy') and str(s.get('text', '')).startswith('Schwarm'):
+            _anzeige('Schwarm abgebrochen', False)
+    except Exception:
+        pass
+
+
 def _anzeige(text, arbeitet):
     """Bildschirm mitnehmen: waehrend des Schwarms Arbeitsansicht mit Messwerten."""
     try:
@@ -960,6 +971,7 @@ def main():
     threading.Thread(target=_post_schleife, daemon=True).start()
     srv = http.server.ThreadingHTTPServer(('0.0.0.0', PORT), Griff)
     srv.daemon_threads = True
+    _anzeige_aufraeumen()
     print('Team-Dienst: %s (%s) auf Port %d' % (mein_name(), meine_id(), PORT), flush=True)
     try:
         srv.serve_forever()
