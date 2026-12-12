@@ -32,6 +32,102 @@ MAX_SEITEN = 3            # so viele Seiten muessen WIRKLICH Text liefern (Fehls
 MAX_ZEICHEN_SEITE = 3000  # je Seite: die passendsten Absaetze, nicht der Seitenanfang
 MAX_MATERIAL = 16000
 MAX_ZEICHEN_VIDEO = 14000
+SUCH_JE_WELLE = 20        # freie Websuchen gleichzeitig (gemessen 12.12.: 5, 10, 20 treffen gleich gut)
+SEITE_JE_WELLE = 5        # Themen auf derselben Website gleichzeitig
+QUELLEN = os.path.join(ORDNER, 'quellen.json')     # welche Adresse zu welcher Frage geliefert hat
+QUELLEN_TAGE = 14
+DATEI_ORDNER = tuple(os.path.expanduser(p) for p in (
+    '~/austausch', '~/.config/pipix/transkripte', '~/.config/pipix/uebergaben', '~/.config/pipix/berichte'))
+_FUELLWOERTER = set(("aktuelle aktuellste aktuell stabile stable version versionsnummer release latest datum date "
+                     "stand laut offiziell offizielle offiziellen official seite quelle nenne welche welches ist die "
+                     "der das und oder mit von vom fuer für des den dem ein eine neueste neuesten neuestes wichtigste "
+                     "neuerungen dezember january 2025 2026").split())
+
+
+# --------------------------------------------------------------------------
+# Quellen merken: was einmal geliefert hat, muss nicht neu gesucht werden
+# --------------------------------------------------------------------------
+def schluessel(thema):
+    woerter = re.findall(r'[a-zäöüß0-9][a-zäöüß0-9.+]*', re.sub(r'https?://\S+', ' ', str(thema).lower()))
+    return ' '.join(sorted({w.strip('.-') for w in woerter if len(w) > 1 and w not in _FUELLWOERTER}))
+
+
+def _quellen():
+    try:
+        with open(QUELLEN) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def _quellen_schreiben(d):
+    try:
+        os.makedirs(os.path.dirname(QUELLEN), exist_ok=True)
+        tmp = '%s.%d' % (QUELLEN, os.getpid())
+        with open(tmp, 'w') as f:
+            json.dump(d, f, ensure_ascii=False)
+        os.replace(tmp, QUELLEN)
+    except Exception:
+        pass
+
+
+def gemerkt(thema):
+    e = _quellen().get(schluessel(thema))
+    if e and time.time() - e.get('ts', 0) < QUELLEN_TAGE * 86400:
+        return e.get('url', '')
+    return ''
+
+
+def quelle_merken(thema, text, quellen):
+    """Nur eine Adresse merken, die die Zusammenfassung wirklich als Beleg nennt."""
+    zeile = re.findall(r'Quellen:(.*)', str(text))
+    if not zeile or not schluessel(thema):
+        return
+    belegt = [u for u in re.findall(r'https?://[^\s,;<>\]]+', zeile[-1]) if u.rstrip('.)') in quellen]
+    if belegt:
+        d = _quellen()
+        d[schluessel(thema)] = {'url': belegt[0].rstrip('.)'), 'ts': time.time()}
+        _quellen_schreiben(dict(sorted(d.items(), key=lambda x: x[1].get('ts', 0))[-400:]))
+
+
+def quelle_vergessen(thema):
+    d = _quellen()
+    if d.pop(schluessel(thema), None):
+        _quellen_schreiben(d)
+
+
+# --------------------------------------------------------------------------
+# Datei-Subagenten: eigenes Material lesen statt im Netz suchen
+# --------------------------------------------------------------------------
+def kurzbegriff(thema, terme):
+    """Aus einem langen Suchsatz ein knapper Begriff. Vor dem Doppelpunkt steht meist der Name."""
+    text = re.sub(r'https?://\S+', ' ', str(thema))
+    kopf = text.split(':')[0].strip() if ':' in text else ''
+    worte = [w for w in terme if w.lower().strip(':,.') not in _FUELLWOERTER]
+    name = kopf if 0 < len(kopf) <= 40 else ' '.join(worte[:2])
+    if re.search(r'version|release|update', text, re.I):
+        return '%s latest release' % name
+    return ' '.join([name] + [w for w in worte if w not in name][:2]).strip()
+
+
+def datei_auftrag(thema):
+    """'datei:<Pfad> :: <Frage>' zerlegen. Sonst None."""
+    if not str(thema).startswith('datei:'):
+        return None
+    rest = str(thema)[6:].strip()
+    pfad, _, frage = rest.partition('::') if '::' in rest else rest.partition(' ')
+    return os.path.expanduser(pfad.strip()), frage.strip() or 'Fasse das Wichtigste zusammen.'
+
+
+def datei_lesen(pfad):
+    """Nur eigene Arbeitsordner, nie Schluessel oder Zugangsdaten."""
+    echt = os.path.realpath(pfad)
+    if (not any(echt.startswith(os.path.realpath(o) + os.sep) for o in DATEI_ORDNER)
+            or re.search(r'geheim|token|anbieter|\.key$|\.env$|passw', os.path.basename(echt), re.I)):
+        raise ValueError('Datei nicht erlaubt: nur Post, Transkripte, Uebergaben und Berichte')
+    with open(echt, encoding='utf-8', errors='replace') as f:
+        roh = f.read(MAX_MATERIAL + 1)
+    return roh[:MAX_MATERIAL] + ('\n[Datei gekuerzt]' if len(roh) > MAX_MATERIAL else '')
 
 
 # --------------------------------------------------------------------------
@@ -282,7 +378,20 @@ def _recherchiere(thema, frist=FRIST):
     import web
     start = time.time()
     schritte, quellen, stuecke = [], [], []
-    such, direkt = saeubern(thema)
+    datei = datei_auftrag(thema)
+    if datei:
+        try:
+            inhalt = datei_lesen(datei[0])
+        except Exception as e:
+            return {'thema': thema, 'quellen': [], 'dauer': 0, 'fehler': str(e)[:120], 'schritte': schritte}
+        quellen.append(datei[0])
+        stuecke.append('[1] %s\n%s' % (datei[0], inhalt))
+        schritte.append('datei gelesen')
+    such, direkt = ('', []) if datei else saeubern(thema)
+    merk = '' if datei or direkt else gemerkt(thema)
+    if merk:
+        direkt = [merk]
+        schritte.append('gemerkte Quelle: %s' % merk[:60])
     terme = web.begriffe(such)
     schritte.append('suchbegriff: %s' % such[:80])
 
@@ -320,7 +429,7 @@ def _recherchiere(thema, frist=FRIST):
         quellen.append(url)
         stuecke.append('[%d] %s (Video-Transkript, vom Auftrag vorgegeben)\n%s' % (len(quellen), url, text))
 
-    videos = [u for u in re.findall(r'https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/[^\s"\'<>)\]]+', thema or '')]
+    videos = [] if datei else [u for u in re.findall(r'https?://(?:www\.|m\.)?(?:youtube\.com|youtu\.be)/[^\s"\'<>)\]]+', thema or '')]
     videos = list(dict.fromkeys(u.rstrip('.,;') for u in videos))[:2]
     grund = ''
     for u in videos:
@@ -355,12 +464,20 @@ def _recherchiere(thema, frist=FRIST):
         except Exception as e:
             schritte.append('direkt fehlgeschlagen: %s' % str(e)[:40])
 
+    if merk and not quellen:
+        quelle_vergessen(thema)                          # hat nicht mehr geliefert: neu suchen
+    elif direkt and quellen:
+        such = ''                                        # die Adresse hat geliefert: keine Suche noetig
     # 1) Suche: Web + News, nur Treffer, die die Begriffe wirklich enthalten
     treffer = []
     if such and zeit_ok():
         _fortschritt(thema, 1, 'Sucht im Netz')
         try:
             treffer = web.suche_relevant(such, 8)
+            kurz = kurzbegriff(thema, terme)
+            if not treffer and kurz and kurz != such:       # lange Saetze finden nichts: knapp nachfragen
+                schritte.append('nachgesucht: %s' % kurz)
+                treffer = web.suche_relevant(kurz, 8)
             schritte.append('suche: %d passende Treffer' % len(treffer))
         except Exception as e:
             schritte.append('suche fehlgeschlagen: %s' % str(e)[:50])
@@ -454,6 +571,8 @@ def _recherchiere(thema, frist=FRIST):
     try:
         text = frage_modell(prompt, frist=max(60, int(frist - (time.time() - start) - 10)))
         schritte.append('modell: %d Zeichen' % len(text))
+        if not datei:
+            quelle_merken(thema, text, quellen)
     except Exception as e:
         text = 'Zusammenfassung fehlgeschlagen (%s). Rohmaterial:\n%s' % (
             str(e)[:60], '\n\n'.join(stuecke)[:1500])
@@ -467,23 +586,44 @@ def _recherchiere(thema, frist=FRIST):
 # --------------------------------------------------------------------------
 # Mehrere parallel starten (vom Hauptagenten benutzt)
 # --------------------------------------------------------------------------
-def starte(themen, max_parallel=None, frist=FRIST):
-    """Alle Themen recherchieren, in Wellen der gelernten Groesse.
+def _art(thema):
+    """Woher kommt das Material? Davon haengt ab, wie viele davon gleichzeitig laufen duerfen."""
+    if str(thema).startswith('datei:'):
+        return 'datei', None
+    m = re.search(r'https?://([^/\s]+)', thema) or re.search(r'https?://([^/\s]+)', gemerkt(thema))
+    return ('seite:' + m.group(1), SEITE_JE_WELLE) if m else ('suche', SUCH_JE_WELLE)
 
-    Rueckgabe: Liste von dicts (thema, text, quellen, dauer) oder fehler."""
-    welle = max_parallel or parallel()
-    themen = [str(t).strip() for t in (themen or []) if str(t).strip()][:max(plaetze(), welle)]
-    ergebnisse = []
-    while themen:
-        jetzt, themen = themen[:welle], themen[welle:]
-        teil = _welle(jetzt, frist)
-        ergebnisse += teil
+
+def packe(rest, groesse):
+    """Naechste Welle aus [(nr, thema)]: hoechstens `groesse`, je Art begrenzt. Rueckgabe (welle, rest)."""
+    welle, spaeter, zahl = [], [], {}
+    for nr, thema in rest:
+        art, limit = _art(thema)
+        if len(welle) < groesse and (limit is None or zahl.get(art, 0) < limit):
+            zahl[art] = zahl.get(art, 0) + 1
+            welle.append((nr, thema))
+        else:
+            spaeter.append((nr, thema))
+    return welle, spaeter
+
+
+def starte(themen, max_parallel=None, frist=FRIST):
+    """Alle Themen recherchieren, in Wellen passend zur Art der Aufgabe und zur gelernten Groesse.
+
+    Rueckgabe: Liste von dicts (thema, text, quellen, dauer) oder fehler, in Reihenfolge der Themen."""
+    groesse = max_parallel or parallel()
+    themen = [str(t).strip() for t in (themen or []) if str(t).strip()][:max(plaetze(), groesse)]
+    rest, ergebnisse = list(enumerate(themen)), {}
+    while rest:
+        welle, rest = packe(rest, groesse)
+        teil = _welle([t for _, t in welle], frist)
+        ergebnisse.update({nr: e for (nr, _), e in zip(welle, teil)})
         gesperrt = sum(bool(e.get('gesperrt')) for e in teil)
         leer = sum(str(e.get('fehler', '')).startswith('keine passenden') for e in teil)
-        welle = max(1, min(welle, lernen(len(jetzt), gesperrt, leer)))
-        if themen and gesperrt:
+        groesse = max(1, min(groesse, lernen(len(welle), gesperrt, leer)))
+        if rest and gesperrt:
             time.sleep(PAUSE)
-    return ergebnisse
+    return [ergebnisse[i] for i in range(len(themen))]
 
 
 def _welle(themen, frist):

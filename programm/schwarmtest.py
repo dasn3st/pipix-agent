@@ -26,6 +26,7 @@ PROGRAMME = [('Debian', 'https://www.debian.org/releases/'), ('Ubuntu', 'https:/
     ('Node.js', 'https://endoflife.date/nodejs'), ('Django', 'https://www.djangoproject.com/download/'),
     ('Vue', 'https://github.com/vuejs/core/releases.atom'), ('Svelte', 'https://github.com/sveltejs/svelte/releases.atom')]
 FORMEN = {'kurz': lambda n, u: '%s latest release' % n,
+          'kurzde': lambda n, u: '%s neueste Version' % n,
           'lang': lambda n, u: '%s: aktuelle stabile Version und Release-Datum laut offizieller Seite' % n,
           'adresse': lambda n, u: '%s: aktuelle Version laut %s' % (n, u)}
 

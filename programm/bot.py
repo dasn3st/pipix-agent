@@ -952,11 +952,15 @@ def tools_schema():
                 'Gib in EINEM Aufruf ALLE Teilthemen auf einmal ab — sie laufen parallel. Bei grossen '
                 'Aufgaben die Plaetze ausnutzen, ohne Themen zu doppeln.' % zusammen)
             kopie['function']['parameters']['properties']['themen']['description'] = (
-                'So viele Teilthemen, wie die Frage wirklich hergibt, hoechstens %d: je ein kurzer '
-                'Suchbegriff-Satz, ein Thema pro Geraet, Frage, Preis oder Quelle. Eigennamen zuerst '
+                'So viele Teilthemen, wie die Frage wirklich hergibt, hoechstens %d: je ein KURZER '
+                'Suchbegriff (Name plus zwei Stichworte, keine ganzen Saetze; bei Technik und Internationalem auf '
+                'ENGLISCH, bei deutschen Themen wie Preisen, Behoerden, Recht oder Laeden auf Deutsch, die '
+                'Berichte kommen trotzdem auf Deutsch), ein Thema pro Geraet, Frage, Preis oder Quelle. Eigennamen zuerst '
                 '("Nous Research Hermes Agent Preise"). Eine bekannte Adresse darf im Thema '
-                'stehen, sie wird direkt gelesen. Laengenvorgaben gehen an den Zusammenfasser, '
-                'nicht an die Suche.' % zusammen)
+                'stehen, sie wird direkt gelesen (schneller und ohne Sperre: offizielle Adresse angeben, wenn du '
+                'sie kennst). Eigene Dateien: "datei:<Pfad> :: <Frage>" (Ordner ~/austausch, transkripte, '
+                'uebergaben, berichte), ein Thema je Datei. Laengenvorgaben gehen an den Zusammenfasser, '
+                'nicht an die Suche. Fuer Rechnungen ein Programm schreiben, keine Subagenten.' % zusammen)
             schema.append(kopie)
         else:
             schema.append(werkzeug)
@@ -2746,8 +2750,11 @@ class Bot:
         import subagent
         themen = [str(t).strip() for t in (themen or []) if str(t).strip()]
         partner = self._partner_frei() if len(themen) >= 2 else ''
-        abgabe = themen[-min(20, max(1, len(themen) // 2)):] if partner else []   # haelftig
-        eigene = themen[:len(themen) - len(abgabe)]
+        netz = [t for t in themen if not t.startswith('datei:')]     # Dateien liegen nur auf diesem Pi
+        abgabe = netz[-min(20, max(1, len(netz) // 2)):] if partner and len(netz) >= 2 else []   # haelftig
+        eigene = list(themen)
+        for t in abgabe:
+            eigene.remove(t)
         antwort = []
         faden = None
         if abgabe:

@@ -675,7 +675,8 @@ def _schwarm_eingang(p, d):
     import subagent
     if not subagent.ist_an():
         return 403, {'fehler': 'Subagenten aus'}
-    themen = [str(t).strip()[:300] for t in (d.get('themen') or []) if str(t).strip()][:20]
+    themen = [str(t).strip()[:300] for t in (d.get('themen') or []) if str(t).strip()]
+    themen = [t for t in themen if not t.startswith('datei:')][:20]      # nie Dateien auf Zuruf lesen
     if not themen:
         return 400, {'fehler': 'leer'}
     if not _schwarm_frei.acquire(blocking=False):
