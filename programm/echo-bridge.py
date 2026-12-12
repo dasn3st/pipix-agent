@@ -514,7 +514,7 @@ class EchoBridge:
         try:
             out = subprocess.run(['hostname', '-I'], capture_output=True, text=True, timeout=5).stdout
             for ip in out.split():
-                if ip.count('.') == 3 and not ip.startswith('127.'):
+                if ip.count('.') == 3 and not ip.startswith(('127.', '10.55.0.')):   # nicht das Pi-Kabel
                     return ip
         except Exception:
             pass
@@ -1094,17 +1094,32 @@ class EchoBridge:
         asyncio.create_task(self.ansage_watch())
         self._status('idle')      # alte Aufnahme-Anzeige nach Neustart loeschen
         LOG.info('Memo-Rekorder bereit (recorder.json)')
+        self.verbunden = False
+        asyncio.ensure_future(self._verbindung_melden())     # fuers Display
         # Reconnect-Schleife: ein hassmic-Neustart darf die Bridge nicht toeten.
         while True:
             self.verbindung_weg = asyncio.Event()
             try:
                 await self._verbinde()
+                self.verbunden = True
                 await self.verbindung_weg.wait()
                 LOG.warning('Verbindung zum Echo verloren')
             except Exception as e:
                 LOG.warning('Verbindung fehlgeschlagen: %s', e)
             self._zuruecksetzen()
             LOG.info('neuer Verbindungsversuch in 5 s')
+            await asyncio.sleep(5)
+
+    async def _verbindung_melden(self):
+        """Alle 5 Sekunden festhalten, ob der Echo dran ist (Zeichen in der Kopfzeile)."""
+        pfad = os.path.expanduser('~/.config/pipix/echo_status.json')
+        while True:
+            try:
+                with open(pfad + '.tmp', 'w') as f:
+                    json.dump({'verbunden': bool(self.verbunden), 'ts': time.time()}, f)
+                os.replace(pfad + '.tmp', pfad)
+            except Exception:
+                pass
             await asyncio.sleep(5)
 
     async def _verbinde(self):
@@ -1136,6 +1151,7 @@ class EchoBridge:
     def _zuruecksetzen(self) -> None:
         """Nach einem Abbruch: Zustaende und Puffer leeren, Turn-Warteschleife loesen."""
         self.cli = None
+        self.verbunden = False
         self.stream_modus = False
         self.frage_aktiv = False
         self.memo_aktiv = False

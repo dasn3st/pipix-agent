@@ -358,7 +358,8 @@ def wlan():
 
 def ip_adresse():
     _, out = sh('hostname', '-I', timeout=3)
-    return out.split()[0] if out else 'offline'
+    ips = [i for i in out.split() if not i.startswith('10.55.0.')] if out else []
+    return ips[0] if ips else 'offline'
 
 
 def abbruch_laeuft(max_alter=120.0):
@@ -727,7 +728,7 @@ class PIpix:
             except Exception:
                 return ''
         nutzer = getpass.getuser()
-        ips = [i for i in lauf('hostname', '-I').split() if i.count('.') == 3][:2]
+        ips = [i for i in lauf('hostname', '-I').split() if i.count('.') == 3 and not i.startswith('10.55.0.')][:2]
         an = lauf('systemctl', 'is-active', 'ssh') == 'active'
         self._sans(160, 82, '● SSH-Dienst laeuft' if an else '○ SSH-Dienst ist AUS', 10,
                    '#2f8f57' if an else t['danger'], 'center', tags='f')
@@ -2468,9 +2469,21 @@ class PIpix:
         if _sn:
             self._sans(178, 18, _sn, 11, t['accent'], 'center')
         # Kettenglied neben der Uhr: gruen = Partner-Pi erreichbar, grau = gekoppelt aber nicht erreichbar
-        self.link_a = self.c.create_oval(86, 11, 102, 25, outline=t['muted'], width=2, state='hidden', tags='link')
-        self.link_b = self.c.create_oval(95, 11, 111, 25, outline=t['muted'], width=2, state='hidden', tags='link')
+        self.link_a = self.c.create_oval(94, 11, 110, 25, outline=t['muted'], width=2, state='hidden', tags='link')
+        self.link_b = self.c.create_oval(103, 11, 119, 25, outline=t['muted'], width=2, state='hidden', tags='link')
+        # Netzwerkstecker daneben: sichtbar, solange die beiden ueber das Kabel reden
+        g = '#2f8f57'
+        self.stecker = [
+            self.c.create_rectangle(126, 13, 142, 23, outline=g, width=2, state='hidden', tags='link'),
+            self.c.create_rectangle(131, 23, 137, 26, outline=g, fill=g, state='hidden', tags='link'),
+            self.c.create_line(134, 13, 134, 8, fill=g, width=2, state='hidden', tags='link')]
+        self.stecker += [self.c.create_line(x, 14, x, 18, fill=g, width=1, state='hidden', tags='link')
+                         for x in (130, 134, 138)]
         self._link_start()
+        # Echo Dot hinter dem Namen: gruen = verbunden, grau = eingerichtet aber nicht erreichbar
+        self.echo_zeichen = [
+            self.c.create_oval(207, 10, 225, 26, outline=t['muted'], width=2, state='hidden', tags='link'),
+            self.c.create_oval(213, 15, 219, 21, outline=t['muted'], width=2, state='hidden', tags='link')]
         stand = self._stand_holen()
         self._band(stand)
         self._arsenal_reihe(stand)
@@ -2633,9 +2646,9 @@ class PIpix:
                 try:
                     liste = self._team_aufruf('/lokal/stand', timeout=3).get('partner_liste') or []
                     if not liste:
-                        self._link = None
+                        self._link, self._kabel = None, False
                     else:
-                        ok = False
+                        ok = kabel = False
                         for pa in liste:
                             for host in (pa.get('kabel'), pa['host']):      # Kabel zuerst, sonst WLAN
                                 if not host:
@@ -2643,10 +2656,11 @@ class PIpix:
                                 try:
                                     with urllib.request.urlopen('http://%s:8790/hallo' % host, timeout=2.5) as a:
                                         ok = ok or a.status == 200
+                                        kabel = kabel or host == pa.get('kabel')
                                         break
                                 except Exception:
                                     pass
-                        self._link = ok
+                        self._link, self._kabel = ok, kabel
                 except Exception:
                     self._link = None
                 time.sleep(20)
@@ -2660,6 +2674,16 @@ class PIpix:
             farbe = '#2f8f57' if l else t['muted']
             for it in (self.link_a, self.link_b):
                 self.c.itemconfigure(it, state='hidden' if l is None else 'normal', outline=farbe)
+            for it in self.stecker:
+                self.c.itemconfigure(it, state='normal' if l and getattr(self, '_kabel', False) else 'hidden')
+        except Exception:
+            pass
+        try:
+            da = bool(lese_json('echo.json').get('host'))
+            st = lese_json('echo_status.json') if da else {}
+            an = bool(st.get('verbunden')) and time.time() - float(st.get('ts', 0)) < 30
+            for it in self.echo_zeichen:
+                self.c.itemconfigure(it, state='normal' if da else 'hidden', outline='#2f8f57' if an else t['muted'])
         except Exception:
             pass
         self.c.itemconfigure(self.uhr, text=jetzt.strftime('%H:%M'))
