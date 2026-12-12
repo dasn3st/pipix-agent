@@ -83,7 +83,7 @@ def quelle_merken(thema, text, quellen):
     zeile = re.findall(r'Quellen:(.*)', str(text))
     if not zeile or not schluessel(thema):
         return
-    belegt = [u for u in re.findall(r'https?://[^\s,;<>\]]+', zeile[-1]) if u.rstrip('.)') in quellen]
+    belegt = [u for u in re.findall(r'https?://[^\s,;<>\]]+', zeile[-1]) if u.rstrip('.)') in quellen and 'wikidata.org' not in u]
     if belegt:
         d = _quellen()
         d[schluessel(thema)] = {'url': belegt[0].rstrip('.)'), 'ts': time.time()}
@@ -108,6 +108,186 @@ def kurzbegriff(thema, terme):
     if re.search(r'version|release|update', text, re.I):
         return '%s neueste Version' % name
     return ' '.join([name] + [w for w in worte if w not in name][:2]).strip()
+
+
+def pypi_adresse(thema):
+    """'requests neueste Version PyPI' -> Projektseite, ohne erst zu suchen."""
+    m = re.search(r'pypi\.org/(?:project|pypi)/([A-Za-z0-9][A-Za-z0-9_.-]*)', str(thema), re.I)   # auch ohne https://
+    if not m:
+        m = re.match(r'\s*([A-Za-z0-9][A-Za-z0-9_.-]*)', str(thema))
+    if m and re.search(r'\bpypi\b', str(thema), re.I) and m.group(1).lower() not in ('pypi', 'pypi.org'):
+        return 'https://pypi.org/project/%s/' % m.group(1)
+    return ''
+
+
+def pypi_kurz(url):
+    """pypi.org weist Programme auf den Projektseiten ab; die JSON-Schnittstelle ist dafuer da."""
+    m = re.match(r'https?://pypi\.org/(?:project|pypi)/([^/?#]+)', str(url))
+    if not m:
+        return ''
+    import web
+    roh, _ = web._hole('https://pypi.org/pypi/%s/json' % m.group(1), max_bytes=12_000_000)    # numpy & Co: mehrere MB
+    d = json.loads(roh)
+    i = d.get('info') or {}
+    datum = ((d.get('urls') or [{}])[0].get('upload_time') or '')[:10]
+    return ('PyPI-Paket %s: aktuelle Version %s, veroeffentlicht am %s. Lizenz: %s. Beschreibung: %s. '
+            'Python: %s.' % (i.get('name'), i.get('version'), datum or 'unbekannt',
+                             str(i.get('license_expression') or i.get('license') or 'nicht angegeben')[:80],
+                             i.get('summary') or '-', i.get('requires_python') or 'keine Angabe'))
+
+
+# Wikidata: einzelne Fakten als Feld, ohne Suchmaschine und ohne Sperren
+WD_FELDER = (('P1082', 'Einwohner', r'einwohner|bev(oe|ö)lkerung', 'ort'),
+             ('P571', 'Gruendung bzw. erste Erwaehnung', r'gr(ue|ü)ndung|gegr(ue|ü)ndet', ''),
+             ('P275', 'Lizenz', r'lizenz|license', 'software'),
+             ('P348', 'Version', r'\bversion|release', 'software'))
+WD_ART = {'ort': r'stadt|city|gemeinde|town|municipality|dorf|bundesland|staat|country',
+          'software': r'software|programm|sprache|language|system|distribution|editor|browser|server|'
+                      r'datenbank|database|framework|bibliothek|library|werkzeug|tool|client|plattform|app'}
+_KEIN_NAME = set('gruendungsjahr gründungsjahr gruendung gründung gegruendet gegründet einwohnerzahl einwohner '
+                 'bevoelkerung bevölkerung lizenz license jahr stadt zahl distribution projekt'.split())
+
+
+def wd_api(**parameter):
+    import web
+    parameter['format'] = 'json'
+    roh, _ = web._hole('https://www.wikidata.org/w/api.php?' + urllib.parse.urlencode(parameter),
+                       max_bytes=12_000_000)
+    return json.loads(roh)
+
+
+def _wd_beste(claims):
+    """Bevorzugter Rang, sonst der juengste Stand."""
+    gute = [c for c in claims if c.get('rank') != 'deprecated' and (c.get('mainsnak') or {}).get('datavalue')]
+    bevorzugt = [c for c in gute if c.get('rank') == 'preferred']
+
+    def stand(c):
+        q = c.get('qualifiers') or {}
+        for p in ('P585', 'P577'):
+            try:
+                return q[p][0]['datavalue']['value']['time'].lstrip('+')[:4]
+            except (KeyError, IndexError, TypeError):
+                pass
+        return ''
+    return [(c, stand(c)) for c in sorted(bevorzugt or gute, key=stand, reverse=True)]
+
+
+def wikidata_fakten(thema):
+    """('Adresse', 'Fakten') oder ('', ''). Nur wenn nach einem bekannten Feld gefragt ist und der Treffer passt."""
+    felder = [f for f in WD_FELDER if re.search(f[2], str(thema), re.I)]
+    name = eigenname(thema)
+    if not felder or not name:
+        return '', ''
+    art = WD_ART['ort' if any(f[3] == 'ort' for f in felder) else 'software']
+    gesehen = set()
+    for suchname in dict.fromkeys((name, name.replace('ae', 'ä').replace('oe', 'ö').replace('ue', 'ü'))):
+        treffer = wd_api(action='wbsearchentities', search=suchname, language='de', uselang='de',
+                         type='item', limit=7).get('search') or []
+        # z. B. Firma und Programm gleichen Namens, oder ein leerer Eintrag in Umschrift: der mit Daten zaehlt
+        for kandidat in [t for t in treffer if re.search(art, t.get('description', ''), re.I)][:3]:
+            if kandidat['id'] not in gesehen:
+                gesehen.add(kandidat['id'])
+                fakten = _wd_fakten_zu(kandidat, felder, name)
+                if fakten[0]:
+                    return fakten
+    return '', ''
+
+
+def _wd_fakten_zu(passend, felder, name):
+    qid = passend['id']
+    claims = wd_api(action='wbgetentities', ids=qid, props='claims')['entities'][qid].get('claims') or {}
+    zeilen = []
+    for prop, titel, _muster, _art_ in felder:
+        werte = []
+        for c, stand in _wd_beste(claims.get(prop) or [])[:4 if prop == 'P275' else 1]:
+            v = c['mainsnak']['datavalue']['value']
+            if isinstance(v, dict) and 'amount' in v:
+                v = v['amount'].lstrip('+')
+            elif isinstance(v, dict) and 'time' in v:
+                v = v['time'].lstrip('+').split('-')[0]
+            elif isinstance(v, dict) and 'id' in v:
+                marken = wd_api(action='wbgetentities', ids=v['id'], props='labels',
+                                languages='de|en')['entities'][v['id']].get('labels') or {}
+                v = (marken.get('de') or marken.get('en') or {}).get('value', v['id'])
+            werte.append('%s%s' % (v, ' (Stand %s)' % stand if stand else ''))
+        if werte:
+            zeilen.append('%s: %s' % (titel, ', '.join(werte)))
+    if not zeilen:
+        return '', ''
+    return ('https://www.wikidata.org/wiki/' + qid,
+            'Wikidata-Eintrag "%s" (%s), gemeinschaftlich gepflegt:\n%s'
+            % (passend.get('label', name), passend.get('description', ''), '\n'.join(zeilen)))
+
+
+def eigenname(thema):
+    """'Leipzig Gruendungsjahr Einwohnerzahl aktuell' -> 'Leipzig'."""
+    text = re.sub(r'https?://\S+', ' ', str(thema)).split(':')[0]
+    return ' '.join([w for w in re.findall(r'[\wÄÖÜäöüß][\w.+-]*', text)
+                     if w.lower() not in _FUELLWOERTER and w.lower() not in _KEIN_NAME][:3])
+
+
+# womit die gefragte Angabe im Artikel wirklich steht
+_WIKI_WORTE = ((r'gr(ue|ü)ndung|gegr', ['gegründet', 'Gründung', 'erstmals', 'urkundlich', 'Stadtrecht']),
+               (r'einwohner|bev', ['Einwohner']), (r'lizenz|license', ['Lizenz']),
+               (r'version|release', ['Version', 'veröffentlicht']))
+
+
+def wiki_artikel(url):
+    """Reiner Artikeltext ueber die Schnittstelle; die Webseite liefert vor allem Menues."""
+    m = re.match(r'https?://([a-z]{2,3})\.(?:m\.)?wikipedia\.org/wiki/([^?#]+)', str(url))
+    if not m:
+        return ''
+    import web
+    roh, _ = web._hole('https://%s.wikipedia.org/w/api.php?' % m.group(1) + urllib.parse.urlencode(
+        {'action': 'query', 'prop': 'extracts', 'explaintext': 1, 'redirects': 1,
+         'titles': urllib.parse.unquote(m.group(2)), 'format': 'json'}), max_bytes=4_000_000)
+    return next(iter(json.loads(roh)['query']['pages'].values())).get('extract') or ''
+
+
+def gruendungssaetze(text, name, platz=1400):
+    """Ersterwaehnung, Stadtrecht, Gruendung: Saetze ueber die Sache selbst zuerst, in Artikelreihenfolge."""
+    muster = re.compile(r'erstmals.{0,40}erw(ä|ae)hnt|urkundlich|erste[rn]? schriftliche|Stadtrecht|'
+                        r'gegr(ü|ue)ndet|Gr(ü|ue)ndung', re.I)
+    saetze = [s.strip() for s in re.split(r'(?<=[.!?])\s+|\n+', text) if muster.search(s)]
+    eigen = name.split()[0].lower() if name else ''
+    zuerst = [s for s in saetze if eigen and eigen in s.lower() or re.search(r'\bStadt(recht)?\b', s)]
+    gewaehlt, laenge = set(), 0
+    for s in zuerst + saetze:
+        if s not in gewaehlt and laenge + len(s) < platz:
+            gewaehlt.add(s)
+            laenge += len(s) + 1
+    return ' '.join(dict.fromkeys(s for s in saetze if s in gewaehlt))
+
+
+def wikipedia_stellen(thema, terme):
+    """('Adresse', passende Absaetze aus dem GANZEN Artikel) oder ('', '').
+
+    Gesucht wird nur der Name; die Kurzfassung enthaelt Jahreszahlen und Details meist nicht."""
+    import web
+    name = eigenname(thema) or ' '.join(terme[:2])
+    if not name:
+        return '', ''
+    w = None
+    for begriff in dict.fromkeys((name, name.replace('ae', 'ä').replace('oe', 'ö').replace('ue', 'ü'))):
+        try:
+            w = web.wikipedia(begriff)
+        except Exception:
+            continue
+        if web.relevanz(w, begriff.split()) >= 0.5 and w.get('auszug'):
+            break
+        w = None
+    if not w:
+        return '', ''
+    url = w.get('url') or 'https://de.wikipedia.org'
+    try:
+        ganz = wiki_artikel('https://de.wikipedia.org/wiki/' + urllib.parse.quote(w['titel']))
+    except Exception:
+        ganz = ''
+    # je gefragter Angabe ein eigener Ausschnitt: sonst verdraengen Saetze mit dem Namen den einen mit der Jahreszahl
+    gruppen = [mehr for muster, mehr in _WIKI_WORTE if re.search(muster, thema, re.I)] or [list(terme)]
+    stellen = '\n'.join(gruendungssaetze(ganz, name, 1600) if 'Gründung' in g else web.fokus(ganz, g, 3200 // len(gruppen))
+                        for g in gruppen) if ganz else ''
+    return url, '%s\n%s' % (w['auszug'][:500], stellen)
 
 
 def datei_auftrag(thema):
@@ -296,9 +476,24 @@ def _modell():
 def frage_modell(prompt, frist=120):
     """Ein Modellaufruf ueber die Anbieter-Kette (mit Ersatz bei Ausfall)."""
     import anbieter
-    body = {'model': _modell(), 'stream': False, 'messages': [{'role': 'user', 'content': prompt}]}
-    antwort = anbieter.anfrage(body, frist=frist, standard_key=_key())
+    body = {'model': _modell(), 'stream': False, 'messages': [{'role': 'user', 'content': prompt}],
+            'think': False}     # nur zusammenfassen: gemessen 7x weniger Ausgabe-Tokens, gleicher Inhalt
+    try:
+        antwort = anbieter.anfrage(body, frist=frist, standard_key=_key())
+    except Exception as e:
+        _zaehle(0, 0, type(e).__name__)
+        raise
+    _zaehle(antwort.get('prompt_eval_count'), antwort.get('eval_count'), '')
     return ((antwort.get('message') or {}).get('content') or '').strip()
+
+
+def _zaehle(ein, aus, fehler):
+    """Jeder Modellaufruf eines Subagenten mit Tokens, damit der Verbrauch nachrechenbar ist."""
+    try:
+        with open(os.path.join(ORDNER, 'modellrufe.log'), 'a') as f:
+            f.write(json.dumps({'ts': time.time(), 'ein': ein or 0, 'aus': aus or 0, 'fehler': fehler}) + '\n')
+    except Exception:
+        pass
 
 
 # --------------------------------------------------------------------------
@@ -388,6 +583,8 @@ def _recherchiere(thema, frist=FRIST):
         stuecke.append('[1] %s\n%s' % (datei[0], inhalt))
         schritte.append('datei gelesen')
     such, direkt = ('', []) if datei else saeubern(thema)
+    if not datei and not direkt and pypi_adresse(thema):
+        direkt = [pypi_adresse(thema)]
     merk = '' if datei or direkt else gemerkt(thema)
     if merk:
         direkt = [merk]
@@ -399,7 +596,12 @@ def _recherchiere(thema, frist=FRIST):
         return time.time() - start < frist - 60       # Rest fuer den Modellaufruf
 
     def lies(url, zusatz=''):
-        roh = web.seite_lesen(url, 20000)
+        paket = pypi_kurz(url)
+        if paket:
+            quellen.append(url)
+            stuecke.append('[%d] %s%s\n%s' % (len(quellen), url, zusatz, paket))
+            return True
+        roh = wiki_artikel(url) or web.seite_lesen(url, 20000)
         kompakt = web.json_kompakt(roh) if roh.lstrip()[:1] in ('{', '[') else None
         text = kompakt or web.fokus(roh, terme, MAX_ZEICHEN_SEITE)
         if len(text) < 200 or 'liefert kaum Text' in text:
@@ -468,6 +670,15 @@ def _recherchiere(thema, frist=FRIST):
         quelle_vergessen(thema)                          # hat nicht mehr geliefert: neu suchen
     elif direkt and quellen:
         such = ''                                        # die Adresse hat geliefert: keine Suche noetig
+    if not datei and not videos and zeit_ok():
+        try:
+            wd_url, wd_text = wikidata_fakten(thema)
+            if wd_url:
+                quellen.append(wd_url)
+                stuecke.append('[%d] %s\n%s' % (len(quellen), wd_url, wd_text))
+                schritte.append('wikidata: %s' % wd_url.rsplit('/', 1)[-1])
+        except Exception as e:
+            schritte.append('wikidata fehlgeschlagen: %s' % str(e)[:40])
     # 1) Suche: Web + News, nur Treffer, die die Begriffe wirklich enthalten
     treffer = []
     if such and zeit_ok():
@@ -508,18 +719,17 @@ def _recherchiere(thema, frist=FRIST):
     if auszuege:
         stuecke.append('[Suchtreffer-Auszuege, Seiten nicht gelesen]\n' + '\n'.join(auszuege[:6]))
 
-    # 3) Wikipedia nur, wenn der Artikel wirklich zum Thema passt
+    # 3) Wikipedia: nach dem Namen suchen und die passenden Stellen aus dem ganzen Artikel nehmen
     if terme and zeit_ok():
         _fortschritt(thema, 5, 'Prueft Wikipedia')
         try:
-            w = web.wikipedia(such)
-            r = web.relevanz(w, terme)
-            if r >= 0.4 and w.get('auszug'):
-                quellen.append(w.get('url') or 'Wikipedia')
-                stuecke.append('[%d] Wikipedia: %s\n%s' % (len(quellen), w.get('url', ''), w['auszug']))
-                schritte.append('wikipedia: %s' % (w.get('titel') or '')[:40])
+            w_url, w_text = wikipedia_stellen(thema, terme)
+            if w_url:
+                quellen.append(w_url)
+                stuecke.append('[%d] Wikipedia: %s\n%s' % (len(quellen), w_url, w_text))
+                schritte.append('wikipedia: %s' % w_url.rsplit('/', 1)[-1][:40])
             else:
-                schritte.append('wikipedia unpassend: %s (%d%%)' % ((w.get('titel') or '')[:30], r * 100))
+                schritte.append('wikipedia unpassend')
         except Exception as e:
             schritte.append('wikipedia ohne Treffer: %s' % str(e)[:40])
 
@@ -557,6 +767,7 @@ def _recherchiere(thema, frist=FRIST):
         'AUFTRAG: %s\n\nMATERIAL (nummerierte Quellen):\n%s\n\n'
         'Regeln:\n'
         '- Stehen verlinkte Unterseiten im Material und gehoeren sie zum Auftrag, nenne sie mit Adresse.\n'
+        '- Beginne direkt mit der Antwort, ohne Ueberschrift; die wichtigste Angabe in den ersten Satz.\n'
         '- Beantworte den Auftrag. Laengen- oder Formatvorgaben aus dem Auftrag gelten; '
         'sonst 6 bis 12 Saetze, sachlich, keine Fuellsaetze.\n'
         '- Jede Tatsache bekommt ihre Quellennummer, z. B. "... 1.200 Sterne [2]".\n'

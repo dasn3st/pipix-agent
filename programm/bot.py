@@ -2776,18 +2776,19 @@ class Bot:
                 log_aktivitaet('think', '%s lieferte nichts, dieser Pi macht die Themen selbst' % partner)
                 ergebnisse += list(subagent.starte(abgabe, max_parallel=subagent.parallel()))
         # Jeder Bericht bekommt seinen Anteil, damit keiner hinten abgeschnitten wird
-        anteil = max(1200, (platz_gesamt - 400) // max(1, len(ergebnisse)))
+        anteil = max(500, (platz_gesamt - 400) // max(1, len(ergebnisse)))
+        quellen_je = 3 if len(ergebnisse) <= 20 else 1
         teile = []
         for e in ergebnisse:
             if e.get('fehler'):
                 teile.append('### %s\nFEHLER: %s' % (e.get('thema'), e['fehler']))
                 continue
-            quellen = '\n'.join('- %s' % q for q in (e.get('quellen') or [])[:3])
+            quellen = '\n'.join('- %s' % q for q in (e.get('quellen') or [])[:quellen_je])
             kopf = '### %s  (%.1f s)\n' % (str(e.get('thema'))[:100], e.get('dauer', 0))
             platz = anteil - len(kopf) - len(quellen) - 20
-            text = str(e.get('text', ''))
+            text = re.sub(r'\A\s*(#+[^\n]*\n\s*)+', '', str(e.get('text', '')))     # Ueberschrift frisst nur Platz
             if len(text) > platz:
-                text = text[:max(300, platz)] + ' …(gekuerzt)'
+                text = text[:max(200, platz)] + ' …(gekuerzt)'
             teile.append('%s%s\n\nQuellen:\n%s' % (kopf, text, quellen))
         return '\n\n'.join(teile)
 

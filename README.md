@@ -52,6 +52,14 @@ Agenten-Frameworks setzen meist moderne Hardware oder einen Server voraus. PIpix
 Das Denken passiert beim Modellanbieter, auf dem Gerät läuft nur schlankes Python.
 Gebrauchte Teile gibt es für wenig Geld. Mehr in der [Geschichte](docs/STORY.md).
 
+## Zwei Pis, 40 Subagenten
+
+Zwei Raspberry Pis arbeiten als Verbund: Jeder übernimmt die Hälfte und startet bis zu 20 Subagenten. Auf dem Display sieht man jeden einzelnen mit Fortschritt. 40 Paketversionen nachschlagen: **60 Sekunden, 40 von 40 belegt** (Einzellauf, Modell in der Cloud). Alle Zahlen, auch die schlechten Ausgangswerte: [Schwarm-Messungen](docs/SCHWARM.md).
+
+| | |
+|---|---|
+| <img src="docs/bilder/schwarm-pi-haupt.png" width="240" alt="Haupt-Pi mit zehn Subagenten"> | <img src="docs/bilder/schwarm-pi2.png" width="240" alt="Zweiter Pi mit zehn Subagenten"> |
+
 ## Was er kann
 | | |
 |---|---|

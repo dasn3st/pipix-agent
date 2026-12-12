@@ -1,0 +1,90 @@
+# Schwarm-Messungen: zwei alte Raspberry Pis, 40 Subagenten
+
+*English version below.*
+
+Gemessen am 12.12.2026. Ein Raspberry Pi 3B+ (1 GB) und ein Raspberry Pi 2 B (1 GB), per Netzwerkkabel verbunden. Jeder Pi fährt bis zu 20 Subagenten, jeder Subagent ist ein eigener Prozess. Das Sprachmodell läuft **nicht** auf den Pis, sondern in der Cloud (Ollama Cloud, bezahlter Pro-Tarif, `glm-5.3-flash`).
+
+| Haupt-Pi | Zweiter Pi |
+|---|---|
+| ![Arbeitsansicht mit zehn Subagenten](bilder/schwarm-pi-haupt.png) | ![Arbeitsansicht am zweiten Pi](bilder/schwarm-pi2.png) |
+
+## Vorher und nachher
+
+Gleiche Aufgabe, gleiche Geräte, am selben Abend. Jeder Lauf ist ein Einzellauf, kein Mittelwert.
+
+**40 Python-Pakete: aktuelle Version**
+
+| Stand | Dauer | belegt | Tokens Subagenten | Tokens Haupt-Agent |
+|---|---|---|---|---|
+| Ausgangsstand | 174 s | 2 von 40 | 122.380 | 51.891 |
+| Subagenten ohne langes Nachdenken, PyPI-Schnittstelle | 87 s | 18 von 40 | 9.430 | 52.113 |
+| Ladegrenze angehoben, Wikidata | 123 s | 20 von 40 | 26.247 | 123.624 |
+| Adressen ohne `https://` erkannt | **60 s** | **40 von 40** | 21.363 | 63.368 |
+
+**40 deutsche Städte: Gründungsjahr und Einwohnerzahl**
+
+| Stand | Dauer | Themen ohne Treffer | Tokens Subagenten | Tokens Haupt-Agent |
+|---|---|---|---|---|
+| Ausgangsstand (kein einziges Gründungsjahr) | 168 s | 19 | 90.773 | 51.808 |
+| Wikipedia nach Namen durchsucht, ganzer Artikel, Wikidata | 207 s | **1** | 163.088 | 80.990 |
+
+Zwischen den Läufen merkt sich der Haupt-Agent, was er gelernt hat. Der letzte PyPI-Lauf profitierte davon: Er formulierte die Aufträge richtig, weil der vorige Lauf an der Form gescheitert war. Ein fünfter Städte-Lauf mit derselben Frage ist nicht in der Tabelle: Der Agent griff auf sein Gedächtnis zurück, startete nur 8 Subagenten und brauchte 700.346 Tokens in 21 Runden. Wiederholte Fragen sind kein sauberer Vergleich.
+
+„Belegt“ heißt: Der Haupt-Agent hat eine Quelle dafür genannt. Quellen können selbst falsch sein, Wikidata wird von Freiwilligen gepflegt.
+
+## Was den Unterschied gemacht hat
+
+| Änderung | gemessene Wirkung |
+|---|---|
+| Kurze Suchbegriffe statt ganzer Sätze | 40 von 40 Treffern statt 22 von 40 |
+| Offizielle Adresse im Auftrag | 40 von 40 Treffern |
+| Kurze Begriffe auf Deutsch statt Englisch | 40 gegen 34 bis 38 von 40, Englisch bringt hier nichts |
+| Subagenten fassen ohne „Nachdenken“ zusammen (`think: false`) | 2.186 statt 15.423 Ausgabe-Tokens bei vier gleichen Aufträgen, 10,8 s statt 50,2 s |
+| Wikipedia als reiner Text statt Webseite | Jahreszahlen aus dem Geschichtsteil kommen an |
+
+## Wie viele Subagenten verträgt ein Pi?
+
+| Subagenten je Pi | RAM-Spitze (3B+ / 2 B) | Befund |
+|---|---|---|
+| 10 | 66 % / 45 % | läuft locker |
+| 20 | 75 % / 54 % | Optimum |
+| 30 | 79 % / 64 % | Prozessor staut sich, der 3B+ lagert aus |
+
+Rund 9 MB je Subagent. Temperaturen höchstens 54 °C. Die Wellengröße (5, 10, 20) änderte die Trefferquote nicht, 20 war am schnellsten. Melden Suchseiten Sperren, verkleinert jeder Pi seine Welle selbst und wächst danach wieder.
+
+## Verbrauch
+
+Abgelesen auf der Verbrauchsseite von Ollama. Über die gesamte Messreihe, inklusive aller Proben und Fehlversuche, stieg das 5-Stunden-Fenster von 15,2 % auf 23,2 % und das Wochenkontingent von 63,4 % auf 64,8 %. Die Werte gelten für das ganze Konto in dieser Zeit.
+
+Der größte Posten ist nicht der Schwarm, sondern der Haupt-Agent: Braucht er viele Runden, liest er jedes Mal den ganzen Verlauf erneut.
+
+## Selbst nachmessen
+
+```bash
+python3 ~/pipix/schwarmtest.py --form kurz --welle 20 --anzahl 40
+```
+
+Der Messlauf sucht und liest nur, ohne Modell, und kostet keine Tokens. Jeder Modellaufruf eines Subagenten steht mit Tokens in `~/.config/pipix/modellrufe.log`.
+
+---
+
+## English
+
+Measured on 12 December 2026. A Raspberry Pi 3B+ (1 GB) and a Raspberry Pi 2 B (1 GB), linked by a network cable. Each Pi runs up to 20 subagents, each as its own process. The language model does **not** run on the Pis; it runs in the cloud (Ollama Cloud, paid Pro plan, `glm-5.3-flash`).
+
+Single runs, not averages. The main agent remembers earlier runs, which helped the last PyPI run phrase its tasks correctly. "Sourced" means the main agent cited a source; sources can be wrong.
+
+**Current version of 40 Python packages**
+
+| State | Time | Sourced | Subagent tokens | Main agent tokens |
+|---|---|---|---|---|
+| Start | 174 s | 2 of 40 | 122,380 | 51,891 |
+| No extended thinking in subagents, PyPI JSON API | 87 s | 18 of 40 | 9,430 | 52,113 |
+| Larger download limit, Wikidata | 123 s | 20 of 40 | 26,247 | 123,624 |
+| Addresses without `https://` recognised | **60 s** | **40 of 40** | 21,363 | 63,368 |
+
+**Founding year and population of 40 German cities:** topics without any result went from 19 to 1 by searching Wikipedia for the name only, reading the whole article as plain text and adding Wikidata. It costs more tokens (90,773 to 163,088 for the subagents) because there is now material to read.
+
+**What helped:** short search terms (40 of 40 hits instead of 22 of 40), official addresses in the task, turning off extended thinking for subagents (7 times fewer output tokens on four identical tasks).
+
+**Limit per Pi:** 20 subagents is the sweet spot (about 9 MB of RAM each, at most 54 °C). With 30 the CPU backs up and the 3B+ starts swapping.
