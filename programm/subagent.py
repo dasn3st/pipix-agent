@@ -106,7 +106,7 @@ def kurzbegriff(thema, terme):
     worte = [w for w in terme if w.lower().strip(':,.') not in _FUELLWOERTER]
     name = kopf if 0 < len(kopf) <= 40 else ' '.join(worte[:2])
     if re.search(r'version|release|update', text, re.I):
-        return '%s latest release' % name
+        return '%s neueste Version' % name
     return ' '.join([name] + [w for w in worte if w not in name][:2]).strip()
 
 

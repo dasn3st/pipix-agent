@@ -953,9 +953,7 @@ def tools_schema():
                 'Aufgaben die Plaetze ausnutzen, ohne Themen zu doppeln.' % zusammen)
             kopie['function']['parameters']['properties']['themen']['description'] = (
                 'So viele Teilthemen, wie die Frage wirklich hergibt, hoechstens %d: je ein KURZER '
-                'Suchbegriff (Name plus zwei Stichworte, keine ganzen Saetze; bei Technik und Internationalem auf '
-                'ENGLISCH, bei deutschen Themen wie Preisen, Behoerden, Recht oder Laeden auf Deutsch, die '
-                'Berichte kommen trotzdem auf Deutsch), ein Thema pro Geraet, Frage, Preis oder Quelle. Eigennamen zuerst '
+                'Suchbegriff (Name plus zwei Stichworte, keine ganzen Saetze, z. B. "Blender neueste Version"), ein Thema pro Geraet, Frage, Preis oder Quelle. Eigennamen zuerst '
                 '("Nous Research Hermes Agent Preise"). Eine bekannte Adresse darf im Thema '
                 'stehen, sie wird direkt gelesen (schneller und ohne Sperre: offizielle Adresse angeben, wenn du '
                 'sie kennst). Eigene Dateien: "datei:<Pfad> :: <Frage>" (Ordner ~/austausch, transkripte, '
