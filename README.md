@@ -56,6 +56,8 @@ Gebrauchte Teile gibt es für wenig Geld. Mehr in der [Geschichte](docs/STORY.md
 
 Zwei Raspberry Pis arbeiten als Verbund: Jeder übernimmt die Hälfte und startet bis zu 20 Subagenten. Auf dem Display sieht man jeden einzelnen mit Fortschritt. 40 Paketversionen nachschlagen: **48 bis 87 Sekunden, zweimal 40 von 40 richtig**, direkt bei PyPI nachgeprüft (Modell in der Cloud). Alle Zahlen, auch die schlechten Ausgangswerte: [Schwarm-Messungen](docs/SCHWARM.md).
 
+Gegenüber einem Pi sind zwei 1,3 bis 1,6 mal so schnell, bei gleichem Token-Verbrauch. Und mit `/hintergrund <Auftrag>` arbeitet der zweite Pi allein weiter, während du mit dem ersten redest.
+
 | | |
 |---|---|
 | <img src="docs/bilder/schwarm-pi-haupt.png" width="240" alt="Haupt-Pi mit zehn Subagenten"> | <img src="docs/bilder/schwarm-pi2.png" width="240" alt="Zweiter Pi mit zehn Subagenten"> |

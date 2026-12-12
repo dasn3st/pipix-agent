@@ -42,6 +42,7 @@ einen zweiten `Host`-Block, zum Beispiel `pipix2`.
 | Befehl | Wirkung |
 |---|---|
 | `/modus`, `/auto`, `/plan` | Arbeitsweise |
+| `/hintergrund <Auftrag>` | Der zweite Pi erledigt den Auftrag, du redest weiter; das Ergebnis kommt von selbst. Geht auch als Satz: „Lass pipix2 das im Hintergrund erledigen: …“ |
 | `/modell`, `/stufe`, `/sub` | Modell, Denkstufe (niedrig bis max), Subagenten |
 | `/kontext`, `/kompakt`, `/neu` | Gespräch verwalten |
 | `/verlauf [n]` | gemeinsames Gespräch aus allen Quellen |

@@ -640,7 +640,7 @@ def frage(partner, text, thread=None, timeout=260):
     _spiegeln('🤝 %s → %s:\n%s' % (mein_name(), p['name'], text))
     try:
         r = _anfrage(p, 'POST', '/chat', {'thread': thread, 'text': text[:4000], 'von': mein_name(),
-                                          'rest': rest}, timeout=timeout)
+                                          'rest': rest, 'frist': timeout - 20}, timeout=timeout)
         antwort = str(r.get('antwort') or '').strip() or '(keine Antwort)'
     except urllib.error.HTTPError as e:
         antwort = {429: 'Partner nimmt gerade keine Fragen mehr an (Limit pro Stunde).',
@@ -717,6 +717,14 @@ def _anzeige(text, arbeitet):
         pass
 
 
+def _frist(d):
+    """So lange wartet dieser Pi auf die eigene Antwort: Hintergrund-Auftraege duerfen laenger dauern."""
+    try:
+        return max(60, min(900, int(d.get('frist') or 240)))
+    except (TypeError, ValueError):
+        return 240
+
+
 def _chat_eingang(p, d):
     """Server: Frage eines Partners an den Agenten dieses Pis weiterreichen und auf die Antwort warten."""
     jetzt = time.time()
@@ -749,7 +757,7 @@ def _chat_eingang(p, d):
         f.write(kopf + text)
     os.replace(pfad + '.tmp', pfad)
     antwort_datei = os.path.join(ANTWORT_ORDNER, name + '.json')
-    ende = time.time() + 240
+    ende = time.time() + _frist(d)
     while time.time() < ende:
         if os.path.exists(antwort_datei):
             try:

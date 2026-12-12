@@ -24,6 +24,10 @@ Entkoppeln geht auf derselben Seite.
 
 Der Abgleich läuft alle 10 Minuten und auf Knopfdruck (Team-Seite → Abgleichen).
 
+## Im Hintergrund abgeben
+
+`/hintergrund <Auftrag>` oder „Lass pipix2 das im Hintergrund erledigen: …“: Der zweite Pi arbeitet (nur lesend), du redest mit dem ersten weiter, das Ergebnis kommt von selbst. Frist 15 Minuten, höchstens 3 gleichzeitig. Messwerte: [Schwarm](SCHWARM.md).
+
 ## Postkasten im Team
 Post in `~/austausch/eingang` liegt innerhalb einer Minute bei allen Partnern (bis 3 MB je Datei).
 Wer eine Datei liest und nach `gelesen` sortiert, meldet das sofort weiter, so wird jede Post nur einmal bearbeitet.

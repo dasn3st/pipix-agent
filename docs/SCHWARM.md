@@ -44,6 +44,20 @@ Gleiche Themen, gleicher Ausgangsstand, Reihenfolge eins-zwei-zwei-eins, ohne Ha
 
 Der Ausfalltest fand noch einen Fehler (behoben): Starb der Dienst mitten im Schwarm, zeigte das Display dauerhaft „arbeitet“.
 
+## Weiterreden, während der zweite Pi arbeitet
+
+Ein großer Auftrag (20 Paketversionen), 5 Sekunden später eine kurze Frage. Gemessen am 13. Dezember 2026, mit Haupt-Agent.
+
+| Weg | kurze Antwort nach | großer Auftrag fertig nach |
+|---|---|---|
+| ein Pi | 59 s, 71 s | 61 s, 73 s |
+| Haupt-Pi delegiert und wartet | 59 s, 97 s | 61 s, 99 s |
+| **Hintergrund-Abgabe an den zweiten Pi** | **2 bis 10 s** (5 Läufe) | 71 s, 204 s, 235 s, 643 s, einmal über der alten Frist |
+
+- Der Gewinn liegt in der Erreichbarkeit, nicht im Tempo: Auf dem Pi 2 (älter, mit Unterspannung) dauerte der große Auftrag bis zu zehnmal so lange: Er läuft gedrosselt auf 600 MHz und lud zuletzt mit nur rund 150 KB/s.
+- Über den Haupt-Agenten zu delegieren brachte nichts, weil er vor seiner Antwort auf das Ergebnis wartet. Dafür gibt es jetzt die Hintergrund-Abgabe.
+- **Gefundene Fehler, beide behoben:** Einmal meldete das Modell „läuft“, ohne etwas gestartet zu haben. „Lass pipix2 das im Hintergrund erledigen: …“ und `/hintergrund …` startet deshalb das Programm selbst. Und die Frist von 240 Sekunden war zu knapp, sie beträgt für Hintergrund-Aufträge jetzt 15 Minuten.
+
 ## Vorher und nachher
 
 Gleiche Aufgabe, gleiche Geräte, am selben Abend. Jeder Lauf ist ein Einzellauf, kein Mittelwert.
@@ -105,6 +119,8 @@ Der Messlauf sucht und liest nur, ohne Modell, und kostet keine Tokens. Jeder Mo
 ---
 
 ## English
+
+**Keep chatting while the second Pi works** (one large job, a short question 5 s later): the short answer took 59 and 71 s on one Pi, 59 and 97 s when the main agent delegated and waited, and **2 to 10 s with the new background hand-off**. The large job itself is not faster that way: 71 to 643 s on the older, undervolted and throttled Pi 2. Say “Lass pipix2 das im Hintergrund erledigen: …” or use `/hintergrund …`.
 
 **One Pi vs two** (same topics, two runs each, swarm only): 40 package versions 128 s vs 93 s, 40 licences 71 s vs 49 s, 40 cities 62 s vs 39 s, 10 packages 32 s vs 26 s. Token use and quality are the same; the second Pi only adds speed (1.3x to 1.6x) and a fallback: with its service stopped mid-run, the main Pi finished all 40 in 131 s.
 

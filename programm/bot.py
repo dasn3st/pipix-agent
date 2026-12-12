@@ -377,13 +377,16 @@ TOOLS_SCHEMA = [
         'function': {
             'name': 'team_delegiere',
             'description': 'Gib dem Partner-Pi (Arbeitsdrohne) einen Teilauftrag, waehrend du selbst weiterarbeitest. '
+                           'Sagt der Mensch „im Hintergrund“ oder will er waehrenddessen weiterreden: hintergrund=true. '
                            'Der Auftrag laeuft im Hintergrund, das Werkzeug kehrt sofort zurueck. Hol das Ergebnis spaeter mit '
                            'team_ergebnis. Nur fuer lesende Teilaufgaben (Recherche, Pruefung, zweite Meinung), nie fuer '
                            'Aenderungen. Der Auftrag muss ohne dein Gespraech verstaendlich sein: Ziel, Umfang, gewuenschte Form.',
             'parameters': {
                 'type': 'object',
                 'properties': {'text': {'type': 'string', 'description': 'der Teilauftrag, in sich verstaendlich'},
-                               'partner': {'type': 'string', 'description': 'Name des Partners (leer = der einzige)'}},
+                               'partner': {'type': 'string', 'description': 'Name des Partners (leer = der einzige)'},
+                               'hintergrund': {'type': 'boolean', 'description': 'true: du wartest nicht; das Ergebnis '
+                                               'geht spaeter direkt an den Menschen, du siehst es nicht'}},
                 'required': ['text']
             }
         }
@@ -769,6 +772,11 @@ except Exception:
 MAX_AUFGABE_SEKUNDEN = 1500  # harte Obergrenze pro Aufgabe (25 min) —
                              # glm braucht fuer einen dichten Bericht rund 14 min
 EIGENE_RECHERCHE = ('web_suche', 'seite_lesen', 'seite_js', 'youtube_suche', 'wikipedia', 'github_suche')
+# „Lass pipix2 das im Hintergrund erledigen: ..." startet das Programm selbst. Gemessen am 13.12.2026:
+# Das Modell meldete einmal „laeuft", ohne irgendetwas gestartet zu haben.
+HINTERGRUND = re.compile(r'^\s*(?:/hintergrund\s+|(?:lass|gib)\s+(?:pipix2|dem\s+zweiten\s+pi|den\s+zweiten\s+pi|pi\s?2)\b'
+                         r'[^:]{0,80}?hintergrund[^:]{0,80}:)\s*(.+)', re.I | re.S)
+
 SCHLUSS_AUFTRAG = ('[System] Letzte Runde, Werkzeuge gibt es keine mehr. Gib jetzt dein Ergebnis mit dem, '
                    'was du hast: erst die Antwort, dann in einem Satz, was noch offen ist.')
 MAX_SCHRITTE = 60  # Befehle je Auftrag — der Agent soll arbeiten, bis er fertig ist
@@ -1922,10 +1930,23 @@ class Bot:
                     text, self._fremdtext = neu, True
             except Exception as e:
                 print('Dokument-Fehler:', type(e).__name__, e, flush=True)
+        m = HINTERGRUND.match(text) if quelle != 'team' and not self._fremdtext else None
+        if m:
+            if not self._partner_frei():
+                if befehl:
+                    return self.sende('Kein Partner-Pi erreichbar.')
+            else:
+                antwort = self._hintergrund_start(m.group(1).strip(), '')
+                if antwort.startswith('Laeuft'):
+                    antwort = 'Läuft im Hintergrund auf dem zweiten Pi. Frag ruhig weiter, das Ergebnis kommt von selbst.'
+                self.merke('user', text)
+                self.merke('assistant', antwort)
+                self._intern = False
+                return self.sende(antwort)
         if befehl in ('/start', '/hilfe', '/help'):
             self.sende('PIpix hört zu.\n/status  /foto  /wlan  /dienste\n'
                        '/memos  /memo [tag]\n'
-                       '/neustart  /aus  /auto an|aus  /team an|aus  /sprache an|aus  /stopp  /kompakt  /neu [leer]\n'
+                       '/neustart  /aus  /auto an|aus  /team an|aus  /hintergrund <Auftrag>  /sprache an|aus  /stopp  /kompakt  /neu [leer]\n'
                        '/merke  /suche  /skills  /puls\n'
                        'PENTEST im Maschinenraum: Netz-Scan, Port-Scan, Web-Audit, SMB, Exploits.')
         elif befehl == '/stimme':
@@ -2674,7 +2695,7 @@ class Bot:
         except Exception as e:
             return 1, type(e).__name__
 
-    def _team_start(self, text, partner=''):
+    def _team_start(self, text, partner='', frist=260):
         """Teilauftrag an den Partner im Hintergrund starten. Gibt seine Nummer zurueck."""
         if not hasattr(self, '_team_jobs'):
             self._team_jobs = []
@@ -2684,13 +2705,38 @@ class Bot:
             try:
                 import team as _team
                 j['ergebnis'] = _team.frage(pa, tx + '\n\n(Teilauftrag vom Haupt-Pi: nur lesen, nichts veraendern, '
-                                           'knapp antworten, Belege nennen.)', None, 260)
+                                           'knapp antworten, Belege nennen.)', None, frist)
             except Exception as e:
                 j['ergebnis'] = 'Team-Fehler: %s: %s' % (type(e).__name__, e)
         threading.Thread(target=_lauf, daemon=True).start()
         self._team_jobs.append(job)
         self._cluster_genutzt = True
         return len(self._team_jobs)
+
+    def _hintergrund_start(self, text, partner):
+        """Auftrag an den Partner, auf den niemand wartet: Der Mensch kann weiterreden."""
+        if len(getattr(self, '_hintergrund', [])) >= 3:
+            return 'Schon 3 Hintergrund-Auftraege offen.'
+        eigene, self._team_jobs = getattr(self, '_team_jobs', []), []
+        self._team_start(text, partner, frist=920)          # niemand wartet darauf
+        job, self._team_jobs = self._team_jobs[0], eigene
+        job['quelle'] = getattr(self, 'quelle', 'telegram')
+        self._hintergrund = getattr(self, '_hintergrund', []) + [job]
+        return ('Laeuft im Hintergrund beim Partner. Sag dem Menschen kurz, dass er weiterreden kann und das '
+                'Ergebnis von selbst kommt. Hol es nicht ab und beende deine Antwort.')
+
+    def _hintergrund_melden(self):
+        """Fertige Hintergrund-Auftraege dem Menschen schicken, ohne Modellaufruf."""
+        fertig = [j for j in getattr(self, '_hintergrund', []) if j['ergebnis'] is not None]
+        for job in fertig:
+            self._hintergrund.remove(job)
+            vorher, self.quelle = getattr(self, 'quelle', ''), job['quelle']
+            try:
+                gut = str(job['ergebnis']).startswith('[Antwort von') and '(keine Antwort)' not in job['ergebnis']
+                self.sende('📨 Hintergrund-Auftrag %s (%.0f s): %s\n\n%s'
+                           % ('fertig' if gut else 'ohne Ergebnis', time.time() - job['start'], job['text'][:100], job['ergebnis']))
+            finally:
+                self.quelle = vorher
 
     def _cluster_anstoss(self, name):
         """Ab der zweiten eigenen Suche arbeitet der Partner mit, auch wenn das Modell nicht daran denkt."""
@@ -3545,6 +3591,8 @@ class Bot:
                 text = str(args.get('text') or '').strip()
                 if not text:
                     return 'Fehler: leerer Auftrag.'
+                if args.get('hintergrund') in (True, 'true'):
+                    return self._hintergrund_start(text, str(args.get('partner') or ''))
                 if len([j for j in self._team_jobs if j['ergebnis'] is None]) >= 3:
                     return 'Schon 3 Teilauftraege offen. Erst team_ergebnis holen.'
                 nr = self._team_start(text, str(args.get('partner') or ''))
@@ -3991,6 +4039,10 @@ class Bot:
                         os._exit(0)     # systemd startet neu (Restart=always)
                 except Exception:
                     pass
+                try:
+                    self._hintergrund_melden()
+                except Exception as e:
+                    print('Hintergrund-Meldung fehlgeschlagen:', type(e).__name__, flush=True)
                 self._lese_inbox()
                 # Gedaechtnis alle 10 Minuten verdichten (laeuft im Hintergrund, blockiert nichts)
                 if time.time() - letzte_verdichtung > 600:
