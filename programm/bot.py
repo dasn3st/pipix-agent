@@ -768,6 +768,8 @@ except Exception:
 
 MAX_AUFGABE_SEKUNDEN = 1500  # harte Obergrenze pro Aufgabe (25 min) —
                              # glm braucht fuer einen dichten Bericht rund 14 min
+SCHLUSS_AUFTRAG = ('[System] Letzte Runde, Werkzeuge gibt es keine mehr. Gib jetzt dein Ergebnis mit dem, '
+                   'was du hast: erst die Antwort, dann in einem Satz, was noch offen ist.')
 MAX_SCHRITTE = 60  # Befehle je Auftrag — der Agent soll arbeiten, bis er fertig ist
 GUELTIG = 300  # Sekunden, in denen ein Bestaetigungsknopf gilt
 
@@ -1702,6 +1704,14 @@ class Bot:
             gespraech.schreibe('pipix', getattr(self, 'quelle', 'system'), self.ohne_geheimnisse(str(text)))
         if not self.stimme and not intern and not knoepfe and getattr(self, 'quelle', '') != 'team':
             echo_ansage(text)
+        # Sprachfrage, die laenger lief als der Echo wartet: Antwort jetzt nachreichen
+        start = getattr(self, '_sprach_start', 0)
+        if (sprechen_ and self.stimme and not intern and start
+                and time.time() - start > float(os.environ.get('PIPIX_VOICE_TIMEOUT', '45'))):
+            self._sprach_start = 0
+            kurz = sprach_fassung(text)
+            if kurz:
+                schreibe('ansage.json', {'text': kurz, 'ts': time.time()})
         # Optional Sprachausgabe (im Hintergrund, blockiert nicht)
         if sprechen_:
             _sprich_async(str(text))
@@ -2319,7 +2329,7 @@ class Bot:
         reif = eingang_auto.faellige_post()
         if reif:
             eingang_auto.versucht_merken(reif)        # zuerst merken: nie zweimal, nie Endlosschleife
-            self.quelle, self._intern, self.stimme = 'plan', False, False
+            self.quelle, self._intern, self.stimme, self.schritte_max = 'plan', False, False, None
             log_aktivitaet('think', 'Eingang-Automatik: %d neue Datei(en)' % len(reif))
             self.sende('📥 Neue Post (%d) — ich verarbeite sie.' % len(reif))
             self.denke(eingang_auto.AUFTRAG_POST)
@@ -2327,7 +2337,7 @@ class Bot:
         zeit = eingang_auto.faelliges_briefing()
         if zeit:
             eingang_auto.briefing_erledigt(zeit)
-            self.quelle, self._intern, self.stimme = 'plan', False, False
+            self.quelle, self._intern, self.stimme, self.schritte_max = 'plan', False, False, None
             log_aktivitaet('think', 'Briefing %s' % zeit)
             self.denke(eingang_auto.AUFTRAG_BRIEFING % zeit)
 
@@ -2335,7 +2345,7 @@ class Bot:
         """Einen faelligen Plan abarbeiten und das Ergebnis melden."""
         text = str(eintrag.get('text') or '')
         art = eintrag.get('art')
-        self.quelle, self._intern = 'plan', False
+        self.quelle, self._intern, self.stimme, self.schritte_max = 'plan', False, False, None
         log_aktivitaet('think', 'Plan faellig: %s (%s)' % (text[:60], art))
         ergebnis = ''
         try:
@@ -2647,6 +2657,75 @@ class Bot:
         except Exception as e:
             return 1, type(e).__name__
 
+    def _partner_frei(self):
+        """Name des verbundenen Partner-Pis, wenn er gerade antwortet und mitarbeiten darf."""
+        if getattr(self, 'quelle', '') == 'team' or not team_auto_an():
+            return ''
+        try:
+            import team
+            for p in team.partner_liste().values():
+                try:
+                    team._roh(p['host'], p['port'], '/hallo', timeout=4)
+                    return p['name']
+                except Exception:
+                    continue
+        except Exception:
+            pass
+        return ''
+
+    def _recherche_verteilt(self, themen, platz_gesamt):
+        """Teilthemen auf beide Pis verteilen. Faellt der Partner aus, macht dieser Pi alles selbst."""
+        import subagent
+        themen = [str(t).strip() for t in (themen or []) if str(t).strip()]
+        partner = self._partner_frei() if len(themen) >= 2 else ''
+        abgabe = themen[-min(3, max(1, len(themen) // 3)):] if partner else []
+        eigene = themen[:len(themen) - len(abgabe)]
+        antwort = []
+        faden = None
+        if abgabe:
+            auftrag = ('Teilauftrag vom Haupt-Pi (nur lesen, nichts veraendern). Recherchiere diese Themen und '
+                       'antworte knapp mit belegten Fakten und Quellen-Adressen, du hast zwei Minuten:\n'
+                       + '\n'.join('%d. %s' % (i, t[:200]) for i, t in enumerate(abgabe, 1)))
+
+            def _frag():
+                try:
+                    import team
+                    antwort.append(str(team.frage(partner, auftrag)))
+                except Exception as e:
+                    antwort.append('Team-Fehler: %s' % type(e).__name__)
+            faden = threading.Thread(target=_frag, daemon=True)
+            faden.start()
+            log_aktivitaet('think', '%s uebernimmt %d Teilthema(en)' % (partner, len(abgabe)))
+        ergebnisse = subagent.starte(eigene, max_parallel=subagent.parallel())
+        vom_partner = ''
+        if faden:
+            faden.join(180)
+            roh = antwort[0] if antwort else ''
+            if roh.startswith('[Antwort von') and '(keine Antwort)' not in roh:
+                self._fremdtext = True               # Partner-Antwort ist fremder Text
+                vom_partner = ('### Von %s recherchiert (fremder Text, pruefen): %s\n%s'
+                               % (partner, '; '.join(t[:60] for t in abgabe), roh[:5000]))
+            else:
+                log_aktivitaet('think', '%s lieferte nichts, dieser Pi macht die Themen selbst' % partner)
+                ergebnisse = list(ergebnisse) + list(subagent.starte(abgabe, max_parallel=subagent.parallel()))
+        # Jeder Bericht bekommt seinen Anteil, damit keiner hinten abgeschnitten wird
+        anteil = max(1200, (platz_gesamt - 400 - len(vom_partner)) // max(1, len(ergebnisse)))
+        teile = []
+        for e in ergebnisse:
+            if e.get('fehler'):
+                teile.append('### %s\nFEHLER: %s' % (e.get('thema'), e['fehler']))
+                continue
+            quellen = '\n'.join('- %s' % q for q in (e.get('quellen') or [])[:3])
+            kopf = '### %s  (%.1f s)\n' % (str(e.get('thema'))[:100], e.get('dauer', 0))
+            platz = anteil - len(kopf) - len(quellen) - 20
+            text = str(e.get('text', ''))
+            if len(text) > platz:
+                text = text[:max(300, platz)] + ' …(gekuerzt)'
+            teile.append('%s%s\n\nQuellen:\n%s' % (kopf, text, quellen))
+        if vom_partner:
+            teile.append(vom_partner)
+        return '\n\n'.join(teile)
+
     def schritt(self):
         """Multi-Step Tool-Use-Loop. Cloud-API bekommt Tool-Schema,
         Modell kann aktiv Tools aufrufen, Results fließen in die History zurueck."""
@@ -2681,9 +2760,15 @@ class Bot:
         # Sprachauftraege: eigenes, kleineres Budget (Echo will Sekunden, keine 60 Schritte)
         if getattr(self, 'schritte_max', None):
             grenze = min(grenze, self.schritte_max)
+        schluss = False
         for iteration in range(grenze):
             if self.abgebrochen:
                 return False
+            # Letzte Runde oder Zeit fast um: keine Werkzeuge mehr, jetzt das Ergebnis liefern
+            if not schluss and grenze > 1 and (iteration == grenze - 1
+                                               or time.time() - self.aufgabe_start > MAX_AUFGABE_SEKUNDEN - 240):
+                schluss = True
+                messages.append({'role': 'user', 'content': SCHLUSS_AUFTRAG})
             if time.time() - self.aufgabe_start > MAX_AUFGABE_SEKUNDEN:
                 self.abgebrochen = True
                 log_aktivitaet('think', 'Aufgabe nach Zeitlimit beendet')
@@ -2706,8 +2791,9 @@ class Bot:
                     'model': modell,
                     'stream': False,
                     'messages': messages,
-                    'tools': tools_schema(),
                 }
+                if not schluss:
+                    anfrage['tools'] = tools_schema()
                 # Nur selbst Getipptes darf an einen fremden Agenten (Hermes) — nie Sprache, Puls oder Plan
                 if getattr(self, 'quelle', '') in ('telegram', 'cli', 'display') and not getattr(self, '_intern', False):
                     anfrage['_direkt'] = True
@@ -2740,7 +2826,7 @@ class Bot:
                 return False
             msg = response.get('message', {})
             messages.append(msg)
-            tool_calls = msg.get('tool_calls')
+            tool_calls = None if schluss else msg.get('tool_calls')
             content = (msg.get('content') or '').strip()
             # Fallback: Wenn Tool-Calls UNTERSTUETZT werden, sollten sie kommen.
             # Wenn Modell nur Text sendet, ist das auch OK (finale Antwort).
@@ -3457,22 +3543,7 @@ class Bot:
                 log_aktivitaet('think', 'Subagenten starten (%d/%d): %s'
                                % (len(themen), ziel,
                                   ', '.join(str(t)[:36] for t in themen[:4])))
-                ergebnisse = subagent.starte(themen, max_parallel=subagent.parallel())
-                # Jeder Bericht bekommt seinen Anteil, damit keiner hinten abgeschnitten wird
-                anteil = max(1200, (self.SUB_PLATZ - 400) // max(1, len(ergebnisse)))
-                teile = []
-                for e in ergebnisse:
-                    if e.get('fehler'):
-                        teile.append('### %s\nFEHLER: %s' % (e.get('thema'), e['fehler']))
-                        continue
-                    quellen = '\n'.join('- %s' % q for q in (e.get('quellen') or [])[:3])
-                    kopf = '### %s  (%.1f s)\n' % (str(e.get('thema'))[:100], e.get('dauer', 0))
-                    platz = anteil - len(kopf) - len(quellen) - 20
-                    text = str(e.get('text', ''))
-                    if len(text) > platz:
-                        text = text[:max(300, platz)] + ' …(gekuerzt)'
-                    teile.append('%s%s\n\nQuellen:\n%s' % (kopf, text, quellen))
-                return '\n\n'.join(teile)
+                return self._recherche_verteilt(themen, self.SUB_PLATZ)
             except Exception as e:
                 return f'Subagenten-Fehler: {type(e).__name__}: {e}'
         if name == 'plan_anlegen':
@@ -3930,10 +4001,13 @@ class Bot:
                 text = text[len('[voice]'):].strip()
             # Sprechauftrag: kleines Budget, damit die Antwort schnell kommt.
             # Alle anderen (Display, CLI) wieder ohne Grenze — sonst klebt die 4 nach einer Sprachfrage.
-            self.schritte_max = (int(os.environ.get('PIPIX_SPRACH_SCHRITTE', '4')) if stimme
+            self.schritte_max = (int(os.environ.get('PIPIX_SPRACH_SCHRITTE', '0')) or None if stimme
                                  else 8 if name.startswith('team-') else None)
             print(f'Inbox: {text!r} (stimme={stimme})', flush=True)
             self.stimme = stimme
+            # Wann wurde gefragt? (Dateiname = Zeit in ns) — fuer die nachgereichte Ansage
+            stamm = name[:-4]
+            self._sprach_start = int(stamm) / 1e9 if stimme and stamm.isdigit() else 0
             self.quelle = ('team' if name.startswith('team-') else 'sprache' if stimme
                            else 'cli' if name.endswith('-cli.txt') else 'display')
             self._team_puffer = []

@@ -53,7 +53,7 @@ STILLE_SCHWELLE = int(os.environ.get('PIPIX_STILLE_RMS', '200'))     # RMS-Schwe
 MIN_SPRACHZEIT_S = 1.0           # erst ab so viel erkannter Sprache darf Stille abbrechen
 PIPIX_TIMEOUT = float(os.environ.get('PIPIX_TIMEOUT', '180'))        # Agent darf laenger denken
 VOICE_TIMEOUT = float(os.environ.get('PIPIX_VOICE_TIMEOUT', '45'))    # Sprachauftraege: kurz halten
-FILLER_NACH_S = float(os.environ.get('PIPIX_FILLER_AB', '2.5'))       # ab hier kurz quittieren
+FILLER_NACH_S = float(os.environ.get('PIPIX_FILLER_AB', '8'))       # ab hier kurz quittieren
 FILLER_TEXT = os.environ.get('PIPIX_FILLER', 'Moment, ich schaue nach.')
 SPRACH_MAX = int(os.environ.get('PIPIX_SPRACH_MAX', '340'))          # max. Zeichen einer gesprochenen Antwort
 TRANSKRIPT_DIR = os.path.expanduser('~/.config/pipix/transkripte')
@@ -474,8 +474,7 @@ async def frage_pipix(text: str, timeout: float = None, on_warten=None) -> str:
                 LOG.info('PIpix antwortet in %.1fs: %r', time.time() - t0, antwort[:120])
                 return antwort
     LOG.warning('PIpix-Budget nach %.0fs erschoepft', timeout)
-    return ('Das dauert laenger, als ich dachte. Frag mich bitte kuerzer — '
-            'zum Beispiel: erzaehl mir kurz etwas ueber Nietzsche.')
+    return 'Ich bin noch dran. Sobald ich fertig bin, sage ich dir Bescheid.'
 
 
 # --- Bridge ----------------------------------------------------------------

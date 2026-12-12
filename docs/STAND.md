@@ -1,6 +1,12 @@
 # Stand und Fahrplan
 
-Stand: 10. Dezember 2026
+Stand: 12. Dezember 2026
+
+## Keine Abbrüche mehr und Arbeitsteilung (12. Dezember 2026)
+- Sprachfragen haben keine Grenze von 4 Schritten mehr; Zeitplan-Läufe erben sie nicht mehr.
+- Die letzte Runde läuft ohne Werkzeuge und liefert ein Ergebnis statt „sag weiter“.
+- Dauert eine Sprachfrage länger als der Echo wartet, wird die Antwort nachgereicht (Code und Tests, am Echo noch nicht gehört).
+- Recherchen mit mehreren Themen teilen sich beide Geräte; fällt das zweite aus, macht das erste alles selbst. Am echten Paar getestet.
 
 ## Läuft (auf Raspberry Pi 3B+ und, teils, Pi 2 B; Kali)
 - Telegram, Terminal, Display, Echo Dot mit gemeinsamem Gespräch
