@@ -54,7 +54,7 @@ Gebrauchte Teile gibt es für wenig Geld. Mehr in der [Geschichte](docs/STORY.md
 
 ## Zwei Pis, 40 Subagenten
 
-Zwei Raspberry Pis arbeiten als Verbund: Jeder übernimmt die Hälfte und startet bis zu 20 Subagenten. Auf dem Display sieht man jeden einzelnen mit Fortschritt. 40 Paketversionen nachschlagen: **60 Sekunden, 40 von 40 belegt** (Einzellauf, Modell in der Cloud). Alle Zahlen, auch die schlechten Ausgangswerte: [Schwarm-Messungen](docs/SCHWARM.md).
+Zwei Raspberry Pis arbeiten als Verbund: Jeder übernimmt die Hälfte und startet bis zu 20 Subagenten. Auf dem Display sieht man jeden einzelnen mit Fortschritt. 40 Paketversionen nachschlagen: **48 bis 87 Sekunden, zweimal 40 von 40 richtig**, direkt bei PyPI nachgeprüft (Modell in der Cloud). Alle Zahlen, auch die schlechten Ausgangswerte: [Schwarm-Messungen](docs/SCHWARM.md).
 
 | | |
 |---|---|

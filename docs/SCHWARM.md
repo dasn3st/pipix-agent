@@ -8,6 +8,22 @@ Gemessen am 12.12.2026. Ein Raspberry Pi 3B+ (1 GB) und ein Raspberry Pi 2 B (1 
 |---|---|
 | ![Arbeitsansicht mit zehn Subagenten](bilder/schwarm-pi-haupt.png) | ![Arbeitsansicht am zweiten Pi](bilder/schwarm-pi2.png) |
 
+## Saubere Läufe: neue Themen, nach allen Korrekturen
+
+Jede Aufgabe wurde zum ersten Mal gestellt. Bei den Paketen wurde jede genannte Version direkt bei PyPI nachgeprüft.
+
+| Aufgabe (40 Einträge) | Dauer | Ergebnis | Tokens Subagenten | Tokens Haupt-Agent | Runden |
+|---|---|---|---|---|---|
+| Python-Pakete, Satz A | 48 s | **40 von 40 richtig** | 19.968 | 74.812 | 3 |
+| Python-Pakete, Satz B | 87 s | **40 von 40 richtig** | 23.339 | 90.571 | 3 |
+| Städte Deutschland | 84 s | 7 ohne Treffer | 63.625 | 90.510 | 3 |
+| Städte Österreich/Schweiz | 207 s | 2 ohne Treffer | 71.650 | nicht erfasst | – |
+| Lizenzen von Programmen | 75 s | 9 ohne Treffer | 65.353 | 86.614 | 3 |
+
+Bei Städten und Lizenzen ist nur gezählt, ob etwas gefunden wurde, die Richtigkeit ist nicht geprüft.
+
+**Was die Läufe noch aufgedeckt haben (beides behoben):** Speicherte der Haupt-Agent sein Wissen im selben Zug, in dem er die Liste schrieb, kam nur der Schlusssatz an. Und als der zweite Pi mitten in der Messung vom Strom ging, recherchierte der Haupt-Pi nur 20 der 40 Themen. Diese beiden Läufe sind nicht in der Tabelle.
+
 ## Vorher und nachher
 
 Gleiche Aufgabe, gleiche Geräte, am selben Abend. Jeder Lauf ist ein Einzellauf, kein Mittelwert.
@@ -69,6 +85,8 @@ Der Messlauf sucht und liest nur, ohne Modell, und kostet keine Tokens. Jeder Mo
 ---
 
 ## English
+
+**Clean runs (new topics, after all fixes):** two sets of 40 Python packages, **40 of 40 versions correct each** (checked against PyPI), 48 s and 87 s. German cities 84 s (7 of 40 without a result), Austrian and Swiss cities 207 s (2 without), 40 software licences 75 s (9 without). For cities and licences only the presence of a result was counted, not its correctness.
 
 Measured on 12 December 2026. A Raspberry Pi 3B+ (1 GB) and a Raspberry Pi 2 B (1 GB), linked by a network cable. Each Pi runs up to 20 subagents, each as its own process. The language model does **not** run on the Pis; it runs in the cloud (Ollama Cloud, paid Pro plan, `glm-5.3-flash`).
 
