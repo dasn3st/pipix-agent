@@ -614,7 +614,7 @@ def _spiegeln(text):
     threading.Thread(target=los, daemon=True).start()
 
 
-def frage(partner, text, thread=None, timeout=170):
+def frage(partner, text, thread=None, timeout=260):
     """Dem Partner eine Frage stellen. Antwort ist Text; Fehler und Budget stehen im Text.
     Der Agent soll bei "Budget" den Menschen fragen."""
     text = str(text or '').strip()
@@ -658,6 +658,53 @@ def frage(partner, text, thread=None, timeout=170):
             % (p['name'], thread, max(0, rest), antwort))
 
 
+_schwarm_frei = threading.Lock()
+
+
+def schwarm(partner, themen, timeout=420):
+    """Der Partner recherchiert die Themen mit seinen Subagenten und gibt die Ergebnisse zurueck."""
+    pid, p = _partner_finden(partner)
+    if not p:
+        raise OSError('kein Partner')
+    r = _anfrage(p, 'POST', '/schwarm', {'themen': list(themen)[:20]}, timeout=timeout)
+    return r['ergebnisse']
+
+
+def _schwarm_eingang(p, d):
+    """Server: Themen eines Partners mit eigenen Subagenten bearbeiten. Nur Netz-Recherche, ohne Agenten-Schleife."""
+    import subagent
+    if not subagent.ist_an():
+        return 403, {'fehler': 'Subagenten aus'}
+    themen = [str(t).strip()[:300] for t in (d.get('themen') or []) if str(t).strip()][:20]
+    if not themen:
+        return 400, {'fehler': 'leer'}
+    if not _schwarm_frei.acquire(blocking=False):
+        return 409, {'fehler': 'schwaermt schon'}
+    try:
+        _anzeige('Schwarm: %d Themen fuer %s' % (len(themen), p['name']), True)
+        ergebnisse = subagent.starte(themen)
+    finally:
+        _schwarm_frei.release()
+        _anzeige('Schwarm fertig', False)
+    return 200, {'ergebnisse': [{'thema': e.get('thema'), 'text': str(e.get('text', ''))[:1200],
+                                 'quellen': (e.get('quellen') or [])[:3], 'dauer': e.get('dauer', 0),
+                                 'fehler': str(e.get('fehler') or '')[:200]} for e in ergebnisse]}
+
+
+def _anzeige(text, arbeitet):
+    """Bildschirm mitnehmen: waehrend des Schwarms Arbeitsansicht mit Messwerten."""
+    try:
+        with open(os.path.join(ORDNER, 'activity.log'), 'a', encoding='utf-8') as f:
+            f.write(json.dumps({'typ': 'think', 'text': text, 'ts': time.time()}, ensure_ascii=False) + '\n')
+        pfad = os.path.join(ORDNER, 'state.json')
+        with open(pfad + '.tmp', 'w', encoding='utf-8') as f:
+            json.dump({'emotion': 'confused' if arbeitet else 'happy', 'text': text, 'busy': arbeitet,
+                       'ts': time.time()}, f)
+        os.replace(pfad + '.tmp', pfad)
+    except Exception:
+        pass
+
+
 def _chat_eingang(p, d):
     """Server: Frage eines Partners an den Agenten dieses Pis weiterreichen und auf die Antwort warten."""
     jetzt = time.time()
@@ -690,7 +737,7 @@ def _chat_eingang(p, d):
         f.write(kopf + text)
     os.replace(pfad + '.tmp', pfad)
     antwort_datei = os.path.join(ANTWORT_ORDNER, name + '.json')
-    ende = time.time() + 150
+    ende = time.time() + 240
     while time.time() < ende:
         if os.path.exists(antwort_datei):
             try:
@@ -873,6 +920,9 @@ class Griff(http.server.BaseHTTPRequestHandler):
                 return self._senden(200 if b else 404, {'b64': b})
             if pfad == '/post/gelesen':
                 return self._senden(200, {'ok': post_als_gelesen(json.loads(body or b'{}').get('namen', []))})
+            if pfad == '/schwarm':
+                code, antwort = _schwarm_eingang(p, json.loads(body or b'{}'))
+                return self._senden(code, antwort)
             if pfad == '/chat':
                 code, antwort = _chat_eingang(p, json.loads(body or b'{}'))
                 return self._senden(code, antwort)

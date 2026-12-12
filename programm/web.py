@@ -37,6 +37,9 @@ ZEIT_LIMIT = 12              # Sekunden
 VERBOTEN = {'localhost', 'localhost.localdomain', 'ip6-localhost'}
 
 
+SPERREN = []        # Zeichen, dass die Suche uns drosselt (je Prozess, also je Subagent)
+
+
 class NetzFehler(Exception):
     pass
 
@@ -207,6 +210,7 @@ def suche(frage, anzahl=5):
             letzter = 'keine Trefferliste erhalten'
         except NetzFehler as e:
             letzter = str(e)
+        SPERREN.append(letzter)
         time.sleep(2 + 2 * versuch)
     if 'b_algo' not in roh:
         raise NetzFehler('Die Suche ist gerade blockiert (%s). Andere Begriffe versuchen oder '

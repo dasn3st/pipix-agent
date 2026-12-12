@@ -26,6 +26,7 @@ sys.path.insert(0, HIER)
 
 ORDNER = os.path.expanduser('~/.config/pipix')
 SCHALTER = os.path.join(ORDNER, 'subagenten.json')
+SCHWARM = os.path.join(ORDNER, 'schwarm.json')     # gelernte Wellengroesse
 FRIST = float(os.environ.get('PIPIX_SUBAGENT_FRIST', '300'))
 MAX_SEITEN = 3            # so viele Seiten muessen WIRKLICH Text liefern (Fehlschlaege zaehlen nicht)
 MAX_ZEICHEN_SEITE = 3000  # je Seite: die passendsten Absaetze, nicht der Seitenanfang
@@ -56,7 +57,7 @@ def setze(an):
     return ist_an()
 
 
-STUFEN = {'niedrig': 2, 'mittel': 3, 'hoch': 6, 'extrem': 10}
+STUFEN = {'niedrig': 2, 'mittel': 3, 'hoch': 6, 'extrem': 20}
 
 
 def frei_mb():
@@ -71,11 +72,63 @@ def frei_mb():
     return 0
 
 
+# --------------------------------------------------------------------------
+# Selbstregelung: wie gross darf eine Welle sein, ohne dass die Suche sperrt?
+# --------------------------------------------------------------------------
+BODEN, SCHRITT, PAUSE = 4, 2, 10        # kleinste Welle, Zuwachs je sauberer Welle, Pause nach Sperre (s)
+ERHOLUNG_JE_STUNDE = 6                  # Sperren verfallen: nach ein paar Stunden wieder gross
+
+
+def _schwarm():
+    try:
+        with open(SCHWARM) as f:
+            return json.load(f)
+    except Exception:
+        return {}
+
+
+def grenze():
+    d = _schwarm()
+    if not d.get('grenze'):
+        return STUFEN['extrem']
+    stunden = max(0.0, time.time() - float(d.get('ts', 0))) / 3600
+    return min(STUFEN['extrem'], int(d['grenze']) + int(stunden * ERHOLUNG_JE_STUNDE))
+
+
+def lernen(gestartet, gesperrt, leer):
+    """Nach jeder Welle: viele Sperren -> halbieren, sauber -> langsam wieder hoch."""
+    if gestartet < BODEN:
+        return grenze()
+    jetzt = grenze()
+    if gesperrt >= 0.25 * gestartet or leer > 0.5 * gestartet:
+        neu = max(BODEN, min(jetzt, gestartet) // 2)
+    elif gesperrt == 0 and gestartet >= jetzt:
+        neu = min(STUFEN['extrem'], jetzt + SCHRITT)
+    else:
+        return jetzt
+    try:
+        verlauf = _schwarm().get('verlauf', [])[-19:]
+        verlauf.append({'ts': round(time.time()), 'welle': gestartet, 'gesperrt': gesperrt, 'leer': leer, 'neu': neu})
+        os.makedirs(os.path.dirname(SCHWARM), exist_ok=True)
+        with open(SCHWARM + '.neu', 'w') as f:
+            json.dump({'grenze': neu, 'ts': time.time(), 'verlauf': verlauf}, f)
+        os.replace(SCHWARM + '.neu', SCHWARM)
+    except Exception:
+        pass
+    return neu
+
+
 def parallel():
-    """Wie viele Subagenten gleichzeitig laufen duerfen.
+    """So viele Subagenten laufen gleichzeitig: Stufe, Speicher und Erfahrung mit Sperren."""
+    return max(1, min(plaetze(), grenze()))
+
+
+def plaetze():
+    """So viele Themen nimmt dieser Pi in einem Auftrag an.
 
     Die Stufe sagt, was gewuenscht ist; der Speicher sagt, was geht.
-    Jeder Subagent braucht rund 30 MB, 120 MB bleiben fuer das System.
+    Gemessen (12.12.2026): rund 9 MB je Subagent, wir rechnen mit 12; 120 MB bleiben fuer das System.
+    Ueber 20 staut sich die CPU (4 Kerne), mehr bringt dann keine Ergebnisse je Sekunde.
     """
     try:
         with open(SCHALTER) as f:
@@ -86,7 +139,7 @@ def parallel():
     frei = frei_mb()
     if not frei:
         return gewuenscht
-    moeglich = max(1, (frei - 120) // 30)
+    moeglich = max(1, (frei - 120) // 12)
     return max(1, min(gewuenscht, moeglich))
 
 
@@ -214,6 +267,15 @@ def saeubern(thema):
 
 
 def recherchiere(thema, frist=FRIST):
+    """Ein Thema recherchieren; meldet mit, ob die Suche dabei gedrosselt hat."""
+    import web
+    web.SPERREN.clear()
+    r = _recherchiere(thema, frist)
+    r['gesperrt'] = bool(web.SPERREN) or any('429' in s for s in r.get('schritte', []))
+    return r
+
+
+def _recherchiere(thema, frist=FRIST):
     """Eine Teilrecherche. Rueckgabe: dict mit thema, text, quellen, dauer, schritte.
 
     quellen = nur Seiten, die wirklich gelesen und ins Material genommen wurden."""
@@ -401,14 +463,26 @@ def recherchiere(thema, frist=FRIST):
 # Mehrere parallel starten (vom Hauptagenten benutzt)
 # --------------------------------------------------------------------------
 def starte(themen, max_parallel=None, frist=FRIST):
-    """Startet bis zu `max_parallel` Subagenten gleichzeitig und sammelt die Ergebnisse.
+    """Alle Themen recherchieren, in Wellen der gelernten Groesse.
 
     Rueckgabe: Liste von dicts (thema, text, quellen, dauer) oder fehler."""
-    if max_parallel is None:
-        max_parallel = parallel()
-    themen = [str(t).strip() for t in (themen or []) if str(t).strip()][:max_parallel]
-    if not themen:
-        return []
+    welle = max_parallel or parallel()
+    themen = [str(t).strip() for t in (themen or []) if str(t).strip()][:max(plaetze(), welle)]
+    ergebnisse = []
+    while themen:
+        jetzt, themen = themen[:welle], themen[welle:]
+        teil = _welle(jetzt, frist)
+        ergebnisse += teil
+        gesperrt = sum(bool(e.get('gesperrt')) for e in teil)
+        leer = sum(str(e.get('fehler', '')).startswith('keine passenden') for e in teil)
+        welle = max(1, min(welle, lernen(len(jetzt), gesperrt, leer)))
+        if themen and gesperrt:
+            time.sleep(PAUSE)
+    return ergebnisse
+
+
+def _welle(themen, frist):
+    """Eine Welle Subagenten gleichzeitig starten und einsammeln."""
     if len(themen) == 1:
         return [recherchiere(themen[0], frist)]
 

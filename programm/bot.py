@@ -917,9 +917,17 @@ def abbruch_gewuenscht(seit=0.0):
 def _sub_plaetze():
     try:
         import subagent
-        return subagent.parallel()
+        return getattr(subagent, 'plaetze', subagent.parallel)()
     except Exception:
         return 2
+
+
+def _hat_partner():
+    try:
+        import team
+        return bool(team.partner_liste()) and team_auto_an()
+    except Exception:
+        return False
 
 
 def tools_schema():
@@ -929,7 +937,7 @@ def tools_schema():
     ueberschreibt — das Modell gibt dann nur zwei Themen ab."""
     try:
         import subagent
-        n = subagent.parallel() if subagent.ist_an() else 2
+        n = subagent.plaetze() if subagent.ist_an() else 2
     except Exception:
         n = 2
     schema = []
@@ -937,17 +945,18 @@ def tools_schema():
         f = werkzeug.get('function') or {}
         if f.get('name') == 'recherche_parallel':
             kopie = json.loads(json.dumps(werkzeug))
+            zusammen = n * 2 if _hat_partner() else n
             kopie['function']['description'] = (
-                'Laesst bis zu %d Subagenten GLEICHZEITIG je eine Teilrecherche machen '
-                '(Web, Wikipedia, GitHub) und liefert belegte Zusammenfassungen zurueck. '
-                'Gib in EINEM Aufruf ALLE %d Teilthemen auf einmal ab — sie laufen parallel. '
-                'Weniger Themen abzugeben, obwohl mehr offen sind, ist ein Fehler.' % (n, n))
+                'Laesst bis zu %d Subagenten GLEICHZEITIG je eine Teilrecherche machen (verteilt auf alle '
+                'verbundenen Geraete; Web, Wikipedia, GitHub) und liefert belegte Zusammenfassungen zurueck. '
+                'Gib in EINEM Aufruf ALLE Teilthemen auf einmal ab — sie laufen parallel. Bei grossen '
+                'Aufgaben die Plaetze ausnutzen, ohne Themen zu doppeln.' % zusammen)
             kopie['function']['parameters']['properties']['themen']['description'] = (
-                'Genau %d Teilthemen auf einmal: je ein kurzer Suchbegriff-Satz, '
-                'ein Thema pro Geraet, Frage, Preis oder Quelle. Eigennamen zuerst '
+                'So viele Teilthemen, wie die Frage wirklich hergibt, hoechstens %d: je ein kurzer '
+                'Suchbegriff-Satz, ein Thema pro Geraet, Frage, Preis oder Quelle. Eigennamen zuerst '
                 '("Nous Research Hermes Agent Preise"). Eine bekannte Adresse darf im Thema '
                 'stehen, sie wird direkt gelesen. Laengenvorgaben gehen an den Zusammenfasser, '
-                'nicht an die Suche.' % n)
+                'nicht an die Suche.' % zusammen)
             schema.append(kopie)
         else:
             schema.append(werkzeug)
@@ -2671,7 +2680,7 @@ class Bot:
             try:
                 import team as _team
                 j['ergebnis'] = _team.frage(pa, tx + '\n\n(Teilauftrag vom Haupt-Pi: nur lesen, nichts veraendern, '
-                                           'knapp antworten, Belege nennen.)', None, 150)
+                                           'knapp antworten, Belege nennen.)', None, 260)
             except Exception as e:
                 j['ergebnis'] = 'Team-Fehler: %s: %s' % (type(e).__name__, e)
         threading.Thread(target=_lauf, daemon=True).start()
@@ -2701,7 +2710,7 @@ class Bot:
         jobs = getattr(self, '_team_jobs', [])
         if not jobs:
             return ''
-        ende = time.time() + (60 if self.stimme else 150)
+        ende = time.time() + (60 if self.stimme else 240)
         while time.time() < ende and any(j['ergebnis'] is None for j in jobs):
             if abbruch_gewuenscht(getattr(self, 'aufgabe_start', 0.0)):
                 return ''
@@ -2737,40 +2746,32 @@ class Bot:
         import subagent
         themen = [str(t).strip() for t in (themen or []) if str(t).strip()]
         partner = self._partner_frei() if len(themen) >= 2 else ''
-        abgabe = themen[-min(5, max(1, len(themen) // 2)):] if partner else []    # haelftig
+        abgabe = themen[-min(20, max(1, len(themen) // 2)):] if partner else []   # haelftig
         eigene = themen[:len(themen) - len(abgabe)]
         antwort = []
         faden = None
         if abgabe:
-            auftrag = ('Teilauftrag vom Haupt-Pi (nur lesen, nichts veraendern). Recherchiere diese Themen und '
-                       'antworte mit belegten Fakten und Quellen-Adressen in hoechstens 3500 Zeichen. Nutze '
-                       'recherche_parallel, wenn du es hast. Du hast zwei Minuten:\n'
-                       + '\n'.join('%d. %s' % (i, t[:200]) for i, t in enumerate(abgabe, 1)))
-
             def _frag():
                 try:
                     import team
-                    antwort.append(str(team.frage(partner, auftrag)))
+                    antwort.append(team.schwarm(partner, abgabe))
                 except Exception as e:
-                    antwort.append('Team-Fehler: %s' % type(e).__name__)
+                    log_aktivitaet('think', 'Schwarm beim Partner fehlgeschlagen: %s' % type(e).__name__)
             faden = threading.Thread(target=_frag, daemon=True)
             faden.start()
             self._cluster_genutzt = True
             log_aktivitaet('think', '%s uebernimmt %d Teilthema(en)' % (partner, len(abgabe)))
-        ergebnisse = subagent.starte(eigene, max_parallel=subagent.parallel())
-        vom_partner = ''
+        ergebnisse = list(subagent.starte(eigene, max_parallel=subagent.parallel()))
         if faden:
-            faden.join(180)
-            roh = antwort[0] if antwort else ''
-            if roh.startswith('[Antwort von') and '(keine Antwort)' not in roh:
-                self._fremdtext = True               # Partner-Antwort ist fremder Text
-                vom_partner = ('### Von %s recherchiert (fremder Text, pruefen): %s\n%s'
-                               % (partner, '; '.join(t[:60] for t in abgabe), roh[:5000]))
+            faden.join(430)
+            if antwort and antwort[0]:
+                self._fremdtext = True               # Ergebnisse vom Partner sind fremder Text
+                ergebnisse += [dict(e, thema='%s [von %s]' % (e.get('thema'), partner)) for e in antwort[0]]
             else:
                 log_aktivitaet('think', '%s lieferte nichts, dieser Pi macht die Themen selbst' % partner)
-                ergebnisse = list(ergebnisse) + list(subagent.starte(abgabe, max_parallel=subagent.parallel()))
+                ergebnisse += list(subagent.starte(abgabe, max_parallel=subagent.parallel()))
         # Jeder Bericht bekommt seinen Anteil, damit keiner hinten abgeschnitten wird
-        anteil = max(1200, (platz_gesamt - 400 - len(vom_partner)) // max(1, len(ergebnisse)))
+        anteil = max(1200, (platz_gesamt - 400) // max(1, len(ergebnisse)))
         teile = []
         for e in ergebnisse:
             if e.get('fehler'):
@@ -2783,8 +2784,6 @@ class Bot:
             if len(text) > platz:
                 text = text[:max(300, platz)] + ' …(gekuerzt)'
             teile.append('%s%s\n\nQuellen:\n%s' % (kopf, text, quellen))
-        if vom_partner:
-            teile.append(vom_partner)
         return '\n\n'.join(teile)
 
     def schritt(self):
@@ -3224,7 +3223,7 @@ class Bot:
                             'recherche_parallel', 'bericht_erstellen', 'nmap_scan', 'shell_readonly',
                             'plan_anlegen')
 
-    SUB_PLATZ = 24000        # Zeichen fuer alle Berichte einer Runde zusammen
+    SUB_PLATZ = 36000        # Zeichen fuer alle Berichte einer Runde zusammen
     SUB_RUNDEN_MAX = 3
 
     def _gesperrt_nach_privat(self, name):
