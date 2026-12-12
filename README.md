@@ -17,7 +17,7 @@ der immer erreichbar ist, dazulernt und dir selbst gehört.
 
 **Läuft:** Telegram, Terminal, Display (mit Touch-Kalibrierung per Knopf) und Echo Dot mit gemeinsamem Gespräch, Anbieter-Kette, Lernschleife, Puls, der eigene MCP-Client,
 Einrichtung über das Handy mit nur drei Schlüsseln, und mehrere Geräte als [Team](docs/TEAM.md) (gemeinsames Gedächtnis, gemeinsamer Postkasten, Mini-Chat).
-**Noch nicht ausreichend getestet:** Installation auf einer frischen SD-Karte von vorn bis hinten, Team zwischen zwei echten Geräten (bisher zwei Instanzen auf einem Rechner und ein Pi 2), Automodus in Telegram mit echten Befehlen, Sprachnachrichten nach der letzten Fehlerbehebung, Spracheingabe am Pi 2 (kein Mikrofon angeschlossen).
+**Noch nicht ausreichend getestet:** Installation auf einer frischen SD-Karte von vorn bis hinten, Postkasten-Spiegelung zwischen zwei echten Geräten (Kopplung, Mini-Chat und Schwarm laufen auf Pi 3B+ und Pi 2 B), Automodus in Telegram mit echten Befehlen, Sprachnachrichten nach der letzten Fehlerbehebung, Spracheingabe am Pi 2 (kein Mikrofon angeschlossen).
 **Bekannte Grenzen:** Sprache nur Deutsch, das Display zeigt nur die letzte Antwort (im Team zusätzlich die Gespräche der Agenten), der Touch ist resistiv (ganz am Rand ungenauer), Unterspannung durch schwache Netzteile.
 
 <img src="docs/bilder/geraet.jpg" alt="PIpix Agent auf dem Echo Dot: Pi, Touch-Display und gedruckter Halter" width="100%">
@@ -42,7 +42,7 @@ Druckdatei: [STL](hardware/halter/exports/EchoPi_Schale_5mm_v3_ohne_Noppen.stl) 
 
 **Die drei Teile:**
 - **Echo Dot (2016):** Ohr und Stimme. Nötig ist ein Echo Dot mit ESPHome-Firmware, das Umflashen ist nicht Teil dieses Projekts. Die Sprache ist auf Deutsch ausgelegt.
-- **Raspberry Pi 3B+ (2018):** das Gehirn, mit kleinem Touch-Display. Im Test liefen 10 bis 11 Subagenten gleichzeitig flüssig, bei rund 52 °C mit Kühlkörper und ohne Lüfter. Auch ein **Pi 2 B** läuft (ohne WLAN, mit USB-Stick), siehe [Geräte](docs/GERAETE.md).
+- **Raspberry Pi 3B+ (2018):** das Gehirn, mit kleinem Touch-Display. Im Test liefen 20 Subagenten gleichzeitig, bei höchstens 54 °C mit Kühlkörper und ohne Lüfter. Auch ein **Pi 2 B** läuft (ohne WLAN, mit USB-Stick), siehe [Geräte](docs/GERAETE.md).
 - **Gedruckte Schale:** sitzt als Ring auf dem Echo Dot und neigt Pi und Display leicht nach hinten. Mit Druckanleitung sowie 3MF-, STL- und SCAD-Datei.
 
 Alles gebraucht zusammen: oft für etwa 30–40 €.

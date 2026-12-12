@@ -45,4 +45,4 @@ Wie viel das tatsächlich spart, ist nicht gemessen.
 
 ## Stand
 Getestet: Kopplung und Abgleich mit zwei Instanzen auf einem Rechner, Mini-Chat und Budget auf einem Pi 2 (der Pi fragt sich selbst),
-Postkasten-Spiegelung mit zwei Instanzen. **Noch nicht** getestet: Kopplung zwischen zwei echten Geräten.
+Postkasten-Spiegelung mit zwei Instanzen. Seit dem 11. und 12. Dezember 2026 laufen Kopplung, Mini-Chat, Teilaufträge und der [Schwarm](SCHWARM.md) auf zwei echten Geräten (Pi 3B+ und Pi 2 B). **Noch nicht** dort getestet: die Postkasten-Spiegelung.

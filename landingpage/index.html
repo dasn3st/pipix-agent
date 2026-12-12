@@ -82,6 +82,19 @@
         <p class="stimme">Und per Sprache über den Echo Dot. Gewöhnungsbedürftig, aber es funktioniert.</p>
       </div>
 
+      <div class="erw" id="schwarm">
+        <p class="klein">Zwei Pis, ein Schwarm</p>
+        <h3>Bis zu 40 Unter-Agenten auf einmal.</h3>
+        <p class="lead2">Bei vielen kleinen Fragen teilt der Haupt-Pi die Arbeit auf, die <strong>Hälfte übernimmt ein zweiter Pi</strong>, per Netzwerkkabel oder WLAN. Jeder lässt bis zu 20 Unter-Agenten gleichzeitig Seiten lesen, und auf dem Display siehst du jeden einzelnen mit seinem Balken. Das Denken passiert beim Modell in der Cloud (kostet wie jede Cloud-KI), die Pis steuern und holen die Seiten.</p>
+        <div class="erw-bilder">
+          <figure><img src="assets/schwarm-pi-haupt.png" width="320" height="480" loading="lazy" alt="Display des Haupt-Pi: zehn Unter-Agenten prüfen Lizenzen"><figcaption><b>Haupt-Pi</b>Zehn Lizenz-Fragen gleichzeitig, eine je Unter-Agent.</figcaption></figure>
+          <figure><img src="assets/schwarm-pi2.png" width="320" height="480" loading="lazy" alt="Display des zweiten Pi: zehn Unter-Agenten suchen Paketversionen"><figcaption><b>Zweiter Pi</b>Ein Pi 2 B sucht zehn Paketversionen, die Balken zeigen den Fortschritt.</figcaption></figure>
+        </div>
+        <p class="sw-zahl"><b>40 von 40 richtig:</b> Aktuelle Versionen von 40 Python-Paketen in 48 Sekunden, ein zweiter Satz in 87 Sekunden. Jede Antwort bei PyPI nachgeprüft (12. Dezember 2026).</p>
+        <p class="sw-hinweis">Das ist der dankbarste Fall, weil es eine eindeutige Quelle gibt. Bei freier Recherche (Städte, Lizenzen) blieben je Lauf 2 bis 9 von 40 offen, und ob der Rest stimmt, haben wir nicht geprüft.</p>
+        <a class="sw-link" href="https://github.com/dasn3st/pipix-agent/blob/main/docs/SCHWARM.md" target="_blank" rel="noopener">Alle Messwerte auf GitHub ↗</a>
+      </div>
+
       <div class="erw" id="erweiterung">
         <p class="klein">Chrome-Erweiterung</p>
         <h3>Ein Klick. PIpix weiß Bescheid.</h3>
@@ -127,7 +140,7 @@
         <p class="klein">Der Aufbau</p>
         <ol class="schritte">
           <li class="an"><h2>Ein Echo Dot als Ohr und Stimme.</h2><p>Er steht auf dem Tisch, hört zu und spricht. Nötig ist ein Echo Dot mit ESPHome-Firmware; das Umflashen ist nicht Teil des Projekts. Die Sprache ist auf Deutsch ausgelegt.</p></li>
-          <li><h2>Der Raspberry Pi ist das Gehirn.</h2><p>Ein alter Pi 3B+ mit kleinem Touch-Display denkt, lernt und antwortet. Im Test liefen 10 bis 11 Unter-Agenten gleichzeitig flüssig, bei rund 52 °C mit Kühlkörper und ohne Lüfter.</p></li>
+          <li><h2>Der Raspberry Pi ist das Gehirn.</h2><p>Ein alter Pi 3B+ mit kleinem Touch-Display denkt, lernt und antwortet. Im Test liefen 20 Unter-Agenten gleichzeitig, bei höchstens 54 °C mit Kühlkörper und ohne Lüfter.</p></li>
           <li><h2>Eine gedruckte Schale hält alles.</h2><p>Sie sitzt als Ring auf dem Echo Dot und neigt Pi und Display leicht nach hinten. Du druckst sie selbst, mit Druckanleitung sowie 3MF-, STL- und SCAD-Datei.</p></li>
           <li><h2>Zusammen: ein Agent zum Hinstellen.</h2><p>Hören, denken, anzeigen. In einem Gerät, das auf den Tisch passt: ein Chat am Handy, im Terminal, auf dem Schirm und per Stimme, alles mit demselben Gedächtnis.</p>
             <p class="preis">Alles Schrott im besten Sinn: gebraucht zusammen oft für etwa 30–40 €.</p>

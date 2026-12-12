@@ -45,6 +45,9 @@ Frische Kali-Installation (32-Bit), PIpix per `install.sh --desktop`, Display 32
 - Touch auf dem Pi 2 mit dem Button im Maschinenraum kalibriert, funktioniert gut. Resistiver Touch: am äußersten Rand ungenauer.
 - Neu aus dem Test: Spitzname, Avatar-Farbe, Team (siehe [Team](TEAM.md)).
 
+## Schwarm auf zwei Geräten (12. Dezember 2026)
+Der Haupt-Pi teilt viele Teilfragen mit dem zweiten Pi, jeder startet bis zu 20 Subagenten. 40 Paketversionen: 48 und 87 Sekunden, zweimal 40 von 40 richtig. Freie Recherche (Städte, Lizenzen): 2 bis 9 von 40 ohne Treffer, Richtigkeit nicht geprüft. Alle Werte: [Schwarm-Messungen](SCHWARM.md). Offen: wie viel schneller zwei Pis gegenüber einem sind, ist noch nicht gemessen.
+
 ## Belastung auf dem Pi 3B+
 Beobachtet im Betrieb (8. Dezember 2026):
 - 10 bis 11 Subagenten gleichzeitig liefen flüssig, samt Werkzeugaufrufen
@@ -59,7 +62,7 @@ Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Kar
 - **Geräte ohne eingebautes WLAN:** Der USB-Stick wurde erst nach mehreren Anläufen erkannt und verbunden (Treiber, Firmware, falsches Passwort, Befehl am falschen Rechner). Gelöst und in [Geräte](GERAETE.md) mit Prüfreihenfolge beschrieben. Nur ein Stick-Typ (RTL8188ETV) getestet.
 
 ## Gebaut, aber noch nicht ausreichend getestet
-- Team: Kopplung zwischen zwei echten Geräten, Postkasten-Spiegelung mit der Chrome-Erweiterung, Knopf zum Angleichen des Modells
+- Team: Postkasten-Spiegelung mit der Chrome-Erweiterung, Knopf zum Angleichen des Modells
 - Spracheingabe auf dem Pi 2 (dort ist kein Mikrofon angeschlossen)
 - Installation auf einem frischen Gerät, inklusive Display-Skript und ZIP-Paket (bisher nur Probelauf in leeren Ordnern, ohne Paket-Downloads und Einrichtungsseite)
 - Automodus in Telegram mit echten Befehlen
