@@ -427,6 +427,11 @@ def _recherchiere(thema, frist=FRIST):
                           'englisch oder mit bekannter Adresse neu stellen' % such,
                 'schritte': schritte}
 
+    if os.environ.get('PIPIX_TROCKEN'):         # Messlauf: nur suchen und lesen, keine Tokens
+        _fortschritt_weg()
+        return {'thema': thema, 'text': 'trocken', 'quellen': quellen[:8], 'suchbegriff': such,
+                'dauer': round(time.time() - start, 1), 'schritte': schritte}
+
     # 5) Ein Modellaufruf: belegte Zusammenfassung mit Quellennummern und Luecken
     _fortschritt(thema, 6, 'Fasst zusammen')
     prompt = (
