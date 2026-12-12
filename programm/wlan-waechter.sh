@@ -6,7 +6,8 @@
 log() { logger -t pipix-wlan "$*"; echo "$*"; }
 
 netz_da() {
-    gw=$(ip -4 route show default | awk '{print $3; exit}')
+    # Das Kabel zum anderen Pi (10.55.0.x) zaehlt nicht: sonst bliebe ein totes WLAN unbemerkt
+    gw=$(ip -4 route show default | grep -v 'via 10\.55\.0\.' | awk '{print $3; exit}')
     [ -n "$gw" ] && ping -c 1 -W 3 "$gw" >/dev/null 2>&1 && return 0
     # manche Router antworten nicht auf Ping: Nachbareintrag zaehlt auch
     [ -n "$gw" ] && ip neigh show "$gw" | grep -q 'REACHABLE'

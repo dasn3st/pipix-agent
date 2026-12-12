@@ -2665,7 +2665,7 @@ class Bot:
             import team
             for p in team.partner_liste().values():
                 try:
-                    team._roh(p['host'], p['port'], '/hallo', timeout=4)
+                    team._roh(team.adresse(p), p['port'], '/hallo', timeout=4)
                     return p['name']
                 except Exception:
                     continue

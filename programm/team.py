@@ -140,8 +140,11 @@ def partner_liste():
 
 def partner_speichern(pid, name, host, port, key):
     d = _lies()
+    kabel = d.get('peers', {}).get(pid, {}).get('kabel')
     d.setdefault('peers', {})[pid] = {'name': name, 'host': host, 'port': port,
                                       'key': key.hex(), 'seit': time.time(), 'zuletzt': 0}
+    if kabel:
+        d['peers'][pid]['kabel'] = kabel
     _schreibe(d)
 
 
@@ -156,12 +159,24 @@ def _mac(key, zeit, pfad, body):
     return hmac.new(key, ('%s\n%s\n' % (zeit, pfad)).encode() + body, hashlib.sha256).hexdigest()
 
 
+def adresse(peer):
+    """Unter welcher Adresse ist der Partner gerade zu erreichen? Erst das direkte Kabel, sonst WLAN."""
+    kabel = peer.get('kabel')
+    if kabel:
+        try:
+            _roh(kabel, peer['port'], '/hallo', timeout=1.5)
+            return kabel
+        except Exception:
+            pass
+    return peer['host']
+
+
 def _anfrage(peer, methode, pfad, daten=None, timeout=15):
     """Signierter Aufruf bei einem gekoppelten Partner."""
     body = json.dumps(daten, ensure_ascii=False).encode() if daten is not None else b''
     zeit = str(int(time.time()))
     key = bytes.fromhex(peer['key'])
-    req = urllib.request.Request('http://%s:%d%s' % (peer['host'], peer['port'], pfad),
+    req = urllib.request.Request('http://%s:%d%s' % (adresse(peer), peer['port'], pfad),
                                  data=body if methode == 'POST' else None, method=methode)
     req.add_header('X-Team-Id', meine_id())
     req.add_header('X-Team-Zeit', zeit)
@@ -414,7 +429,7 @@ def stand():
                'rest': max(0, int(_z['offen_bis'] - time.time())) if phase in ('offen', 'vergleich') else 0,
                'ja_ich': _z['ja_ich'], 'ja_partner': _z['ja_partner'],
                'abgleich': _z.get('abgleich', {}), 'letzter_abgleich': _z['letzter_abgleich']}
-    out['partner_liste'] = [{'id': k, 'name': v['name'], 'host': v['host'], 'zuletzt': v.get('zuletzt', 0)}
+    out['partner_liste'] = [{'id': k, 'name': v['name'], 'host': v['host'], 'kabel': v.get('kabel', ''), 'zuletzt': v.get('zuletzt', 0)}
                             for k, v in partner_liste().items()]
     return out
 

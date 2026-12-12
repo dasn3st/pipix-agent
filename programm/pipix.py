@@ -2637,11 +2637,15 @@ class PIpix:
                     else:
                         ok = False
                         for pa in liste:
-                            try:
-                                with urllib.request.urlopen('http://%s:8790/hallo' % pa['host'], timeout=2.5) as a:
-                                    ok = ok or a.status == 200
-                            except Exception:
-                                pass
+                            for host in (pa.get('kabel'), pa['host']):      # Kabel zuerst, sonst WLAN
+                                if not host:
+                                    continue
+                                try:
+                                    with urllib.request.urlopen('http://%s:8790/hallo' % host, timeout=2.5) as a:
+                                        ok = ok or a.status == 200
+                                        break
+                                except Exception:
+                                    pass
                         self._link = ok
                 except Exception:
                     self._link = None

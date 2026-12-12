@@ -8,6 +8,17 @@ Stand: 12. Dezember 2026
 - Dauert eine Sprachfrage länger als der Echo wartet, wird die Antwort nachgereicht (Code und Tests, am Echo noch nicht gehört).
 - Recherchen mit mehreren Themen teilen sich beide Geräte; fällt das zweite aus, macht das erste alles selbst. Am echten Paar getestet.
 
+## Netzwerkkabel zwischen zwei Geräten (12. Dezember 2026)
+Ein normales Kabel direkt von Pi zu Pi. Haupt-Pi fest auf `10.55.0.1` und gibt sein Internet weiter (`ipv4.method shared`), der zweite fest auf `10.55.0.2` mit dem Kabel als Ersatzweg ins Internet. Das Team nimmt das Kabel (Feld `kabel` in `team.json`) und fällt ohne Kabel aufs WLAN zurück. Getestet: Frage und Abgleich über das Kabel, abgeschalteter Anschluss, wieder angeschaltet. Noch nicht getestet: Neustart beider Geräte.
+
+Unter Kali verwaltet `ifupdown` den Anschluss: erst `/etc/network/interfaces.d/eth0` wegsichern und NetworkManager neu starten, dann
+```
+# Haupt-Pi
+sudo nmcli con add type ethernet ifname eth0 con-name pipix-kabel ipv4.method shared ipv4.addresses 10.55.0.1/24
+# zweiter Pi
+sudo nmcli con add type ethernet ifname eth0 con-name pipix-kabel ipv4.method manual ipv4.addresses 10.55.0.2/24 ipv4.gateway 10.55.0.1 ipv4.dns 10.55.0.1 ipv4.route-metric 700
+```
+
 ## Läuft (auf Raspberry Pi 3B+ und, teils, Pi 2 B; Kali)
 - Telegram, Terminal, Display, Echo Dot mit gemeinsamem Gespräch
 - Anbieter-Kette mit Ersatz
