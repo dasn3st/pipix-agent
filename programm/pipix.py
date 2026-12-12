@@ -999,7 +999,7 @@ class PIpix:
         self._sans(12, 128, 'WIE VIELE GLEICHZEITIG', 8, f['soft'], 'w')
         for i, (kennung, beschriftung, wert) in enumerate(
                 (('niedrig', 'NIEDRIG', 2), ('mittel', 'MITTEL', 3),
-                 ('hoch', 'HOCH', 6), ('extrem', 'EXTREM', 10))):
+                 ('hoch', 'HOCH', 6), ('extrem', 'EXTREM', 20))):
             x = 8 + (i % 2) * 154
             y = 140 + (i // 2) * 52
             aktiv = (stufe_name == kennung)
@@ -1562,7 +1562,7 @@ class PIpix:
         self.terminal_jetzt_ziel = self._sans(20, 104, '', 9, t['muted'], 'w',
                                               tags='jetzt', width=274)
         self.terminal_jetzt_sek = self._sans(304, 58, '', 8, t['accent'], 'e', tags='jetzt')
-        self._sans(20, 164, 'SCHRITTE', 8, t['muted'], 'w')
+        self.term_schritte = self._sans(20, 160, 'SCHRITTE', 8, t['muted'], 'w')
         self.terminal_log_items = []
         # Messwerte unten, damit man waehrend der Arbeit Temperatur, Speicher und Last sieht
         self._karte(8, 366, 304, 72, fill=t['panel'], outline=t['border'], width=1)
@@ -1603,7 +1603,7 @@ class PIpix:
                 raus.append(d)
         except Exception:
             pass
-        return sorted(raus, key=lambda d: int(d.get('pid', 0)))[:2]
+        return sorted(raus, key=lambda d: int(d.get('pid', 0)))[:20]
 
     def _terminal_render(self):
         """Die letzten Werkzeugschnitte kompakt unter dem GERADE-Block."""
@@ -1618,22 +1618,20 @@ class PIpix:
         except Exception:
             pass
         self.terminal_log_items = []
-        # Laufende Subagenten: je ein Balken mit Thema und Schritt
+        # Laufende Subagenten: eine Kachel je Arbeiter, zwei Spalten, alle 20 sichtbar
         y = 178
         laufend = self._subagenten_stand()
+        self.c.itemconfigure(self.term_schritte,
+                             text='SCHWARM  %d aktiv' % len(laufend) if laufend else 'SCHRITTE')
         if laufend:
             for i, lauf in enumerate(laufend):
-                yy = 166 + i * 30
+                xx, yy = 20 + (i % 2) * 146, 176 + (i // 2) * 18
+                name = str(lauf.get('thema') or '').split(':')[0]
+                name = re.sub(r'\s+(neueste Version|latest release)$', '', name)[:22]
                 anteil = min(1.0, float(lauf.get('nr', 0)) / max(1, float(lauf.get('gesamt', 6))))
-                self.terminal_log_items.append(
-                    self._sans(20, yy, str(lauf.get('thema') or '')[:34], 8, f['ink'], 'w'))
-                self._balken(20, yy + 11, 200, 5, anteil * 100, f['accent'],
-                             tags='lauf')
-                self.terminal_log_items.append(
-                    self._sans(226, yy + 8, '%d/%d %s' % (lauf.get('nr', 0), lauf.get('gesamt', 6),
-                                                         str(lauf.get('text') or '')[:16]),
-                               7, f['soft'], 'w'))
-            y = 166 + len(laufend) * 30 + 14
+                self.terminal_log_items.append(self._sans(xx, yy, name, 7, f['ink'], 'w'))
+                self._balken(xx, yy + 7, 132, 3, anteil * 100, f['accent'], tags='lauf')
+            return                      # waehrend des Schwarms gehoert die Flaeche den Subagenten
         eintraege = [e for e in lese_activity(20) if e[0] == 'tool'][-6:]
         for typ, text, ts in reversed(eintraege):
             if y > 340:
@@ -1659,7 +1657,13 @@ class PIpix:
         busy = bool(state.get('busy'))
         try:
             jetzt = self._jetzt()
-            if jetzt:
+            schwarm = len(self._subagenten_stand())
+            if schwarm:
+                self.c.itemconfigure(self.terminal_jetzt_was, text='Schwarm arbeitet')
+                self.c.itemconfigure(self.terminal_jetzt_sek, text='')
+                self.c.itemconfigure(self.terminal_jetzt_ziel,
+                                     text='%d Subagenten lesen gerade' % schwarm)
+            elif jetzt:
                 was, ziel, sek = jetzt
                 self.c.itemconfigure(self.terminal_jetzt_was, text=was)
                 self.c.itemconfigure(self.terminal_jetzt_sek, text='%ds' % int(sek))

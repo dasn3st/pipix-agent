@@ -68,6 +68,9 @@ def main():
             tief[0] = min(tief[0], frei())
             last[0] = max(last[0], os.getloadavg()[0])
             time.sleep(0.5)
+    import team                                   # Bildschirm mitnehmen
+    was = 'Messlauf %s: %d Themen, Welle %d' % (a.form, len(themen), a.welle)
+    team._anzeige(was, True)
     t = threading.Thread(target=messen)
     t.start()
     t0, ergebnisse = time.time(), []
@@ -75,6 +78,7 @@ def main():
         ergebnisse += subagent._welle(themen[i:i + a.welle], subagent.FRIST)    # ohne Selbstregelung
     ende.append(1)
     t.join()
+    team._anzeige('Messlauf %s fertig' % a.form, False)
     fehlt = [(PROGRAMME[a.von + i][0], grund(e)) for i, e in enumerate(ergebnisse) if e.get('fehler')]
     gruende = {}
     for _, g in fehlt:
