@@ -478,7 +478,7 @@ def _liste(d):
     return aus
 
 
-def starten(name):
+def starten(name, wechsel=True):
     global AKTUELL
     name = finde(name) or sauber(name)
     if not name:
@@ -492,7 +492,8 @@ def starten(name):
     if not os.path.lexists(md):
         with open(md, 'w', encoding='utf-8') as f:
             f.write(VORLAGE % name)
-    AKTUELL = name
+    if wechsel:
+        AKTUELL = name
     return 'Projekt %s: %s\n%s' % ('angelegt' if neu else 'geoeffnet', d, '\n'.join(_liste(d)))
 
 

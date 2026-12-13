@@ -37,6 +37,8 @@ import desktop                                     # noqa: E402
 import surfen                                      # noqa: E402
 import gespraech                                   # noqa: E402
 import kanban                                      # noqa: E402
+import denkbrett                                   # noqa: E402
+import denkbrett_ki                                # noqa: E402
 import kalender                                    # noqa: E402
 import vorlesen                                    # noqa: E402
 import subagent                                    # noqa: E402
@@ -974,6 +976,41 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
             return self._raus(200, {'karten': kanban.lesen()})
+        if pfad == '/denkbrett' or pfad.startswith('/denkbrett/'):
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            frage = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            try:
+                if pfad == '/denkbrett':
+                    with open(os.path.join(HIER, 'denkbrett.html'), 'rb') as f:
+                        return self._raus(200, f.read(), 'text/html', csp="default-src 'none'; script-src 'unsafe-inline'; "
+                                          "style-src 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; "
+                                          "base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
+                if pfad == '/denkbrett/liste':
+                    return self._raus(200, {'liste': denkbrett.liste(), 'projekte': projekt.liste()})
+                if pfad == '/denkbrett/datei':
+                    return self._raus(200, denkbrett.laden(frage.get('id', [''])[0]))
+                if pfad == '/denkbrett/export':
+                    with denkbrett.exportieren(frage.get('id', [''])[0]) as f:
+                        self.send_response(200)
+                        self.send_header('Content-Type', 'application/zip')
+                        self.send_header('Content-Length', str(os.fstat(f.fileno()).st_size))
+                        self.send_header('Content-Disposition', 'attachment; filename="Mindmap.zip"')
+                        self.send_header('X-Content-Type-Options', 'nosniff')
+                        self.send_header('Cache-Control', 'no-store')
+                        self.end_headers()
+                        shutil.copyfileobj(f, self.wfile, 65536)
+                    return
+                if pfad == '/denkbrett/bild':
+                    p = denkbrett.bild_pfad(frage.get('file', [''])[0])
+                    if p:
+                        with open(p, 'rb') as f:
+                            return self._raus(200, f.read(), {'.jpg': 'image/jpeg', '.png': 'image/png', '.webp': 'image/webp'}[os.path.splitext(p)[1]])
+                return self._raus(404, {'fehler': 'nicht gefunden'})
+            except denkbrett.Denkfehler as e:
+                return self._raus(e.code, {'fehler': str(e)})
+            except (OSError, ValueError, TypeError):
+                return self._raus(400, {'fehler': 'Die Mindmap konnte nicht gelesen werden.'})
         if pfad == '/maschine':
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
@@ -1000,13 +1037,14 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         if not self._darf() or (herkunft and herkunft.split('://', 1)[-1] != self.headers.get('Host')) \
                 or not (self.headers.get('Content-Type') or '').startswith('application/json'):
             return self._raus(403, {'fehler': 'abgelehnt'})
-        gross = self.path in ('/datei', '/sprache')
+        gross = self.path in ('/datei', '/sprache', '/denkbrett', '/denkbrett/bild')
         if gross and not self._angemeldet():               # erst pruefen, dann die grossen Daten lesen
             self.close_connection = True
             return self._raus(401, {'fehler': 'bitte anmelden'})
         try:
             laenge = int(self.headers.get('Content-Length') or 0)
-            if not 0 < laenge <= (DATEI_MAX * 4 // 3 + 20000 if gross else 20000):
+            grenze = denkbrett.MAX_JSON if self.path == '/denkbrett' else DATEI_MAX * 4 // 3 + 20000 if gross else 20000
+            if not 0 < laenge <= grenze:
                 return self._raus(413, {'fehler': 'zu gross'})
             daten = json.loads(self.rfile.read(laenge))
             assert isinstance(daten, dict)
@@ -1026,6 +1064,26 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                               % (kennung, SITZUNG_TAGE * 86400))
         if not self._angemeldet():
             return self._raus(401, {'fehler': 'bitte anmelden'})
+        if self.path == '/denkbrett/satz':
+            try:
+                return self._raus(200, {'canvas': denkbrett.satz(daten.get('text'))})
+            except denkbrett.Denkfehler as e:
+                return self._raus(e.code, {'fehler': str(e)})
+        if self.path == '/denkbrett/ki':
+            try:
+                return self._raus(200, denkbrett_ki.entwurf(daten.get('text')))
+            except denkbrett.Denkfehler as e:
+                return self._raus(e.code, {'fehler': str(e)})
+            except (TypeError, ValueError, OSError):
+                return self._raus(502, {'fehler': 'Die KI-Mindmap konnte nicht gelesen werden. Bitte erneut versuchen.'})
+        if self.path in ('/denkbrett', '/denkbrett/bild'):
+            try:
+                erg = denkbrett.bild_speichern(daten) if self.path.endswith('/bild') else denkbrett.speichern(daten)
+                return self._raus(200, erg)
+            except denkbrett.Denkfehler as e:
+                return self._raus(e.code, {'fehler': str(e)})
+            except (OSError, ValueError, TypeError):
+                return self._raus(400, {'fehler': 'Nicht gespeichert. Bitte deinen Entwurf exportieren und erneut versuchen.'})
         if self.path == '/universum':
             if not self._verschluesselt():
                 return self._raus(403, {'fehler': 'HTTPS erforderlich'})

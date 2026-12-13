@@ -66,10 +66,11 @@ python3 ~/pipix/web_ui.py --passwort
 
 | Bereich | Inhalt |
 |---|---|
-| Chat | Schreiben, Dateien anhängen (Text, PDF, Bilder bis 5 MB), Spracheingabe, anklickbare Links |
-| Kopfzeile | „Live“ und „Maschinenraum“ (öffnen als Fenster darüber), Geräte-Anzeige, ganz rechts Stopp; der Griff „Board“ auf der Trennlinie darunter klappt das Board auf |
+| Chat | Schreiben, Dateien anhängen (Text, PDF, Bilder bis 5 MB), Spracheingabe, anklickbare Links; eigene Nachrichten rosa, Agententext ohne Sprechblase |
+| Kopfzeile | Geräte-Anzeige, ganz rechts das rote Stopp-Symbol; der Griff „Board“ auf der Trennlinie darunter klappt das Board auf |
+| Unten links | „Maschinenraum“, daneben das Display-Symbol (Bildschirm) und Live-Symbol (Pulslinie); öffnen als Fenster darüber und bleiben beim Scrollen der Projektliste sichtbar |
 | Live | Welche Subagenten auf welchem Pi gerade arbeiten |
-| Board | Aufträge sammeln (Offen), per Knopf oder Ziehen an PIpix geben, Ergebnis steht auf der Karte |
+| Board | Canvas für freie Mindmaps; im Reiter „Aufträge“ bleibt das bisherige Kanban-Board erreichbar |
 | Ergebnisse | Alle Berichte durchsuchen, filtern, sortieren und direkt daneben lesen |
 | Maschinenraum | Zweiter Pi, Subagenten, Stärke, Modell, Telegram, neuer Chat, Systemwerte, Befehlsprotokoll, Dienste, Wecker, Pläne, Memos, Skills, Neustart |
 
@@ -125,11 +126,29 @@ Bei „Ergebnisse“ im Ansichtsmenü **Universum** wählen: Notizen, deine Frag
 
 **Zweiter Pi:** Er kann mitsurfen („lass pipix2 nebenbei auf … nachsehen“), aber nur ansehen, suchen und filtern. Auf einem Pi 2 geht das, ist aber langsamer; am besten wenige Seiten.
 
-**Zuschauen:** Sobald PIpix im Browser ist, blinkt oben der Knopf „Live“. Im Live-Fenster siehst du dann, welche Seite er gerade offen hat (nur ansehen, nicht mitklicken). Nach dem Ende bleibt das letzte Bild drei Minuten stehen.
+**Zuschauen:** Sobald PIpix im Browser ist, blinkt unten links das Live-Symbol (Pulslinie). Im Live-Fenster siehst du dann, welche Seite er gerade offen hat (nur ansehen, nicht mitklicken). Nach dem Ende bleibt das letzte Bild drei Minuten stehen.
 
 ## Display ansehen
 
-Knopf „Display“ oben in der Weboberfläche. Ist ein zweiter Pi gekoppelt, stehen beide Bildschirme nebeneinander (beide brauchen denselben Programmstand). Solange das Fenster offen ist, bleibt der Bildschirmschoner am Pi aus.
+Display-Symbol (Bildschirm) unten links neben „Maschinenraum“ in der Weboberfläche. Ist ein zweiter Pi gekoppelt, stehen beide Bildschirme nebeneinander (beide brauchen denselben Programmstand). Solange das Fenster offen ist, bleibt der Bildschirmschoner am Pi aus.
+
+## Ideen als Mindmap (Canvas)
+
+Oben „Board“ aufklappen. Der Reiter **Canvas** ist eine freie Zeichenfläche; **Aufträge** zeigt das bisherige Board.
+
+- **Freie Notizfläche:** Eine Projektzuordnung ist optional. Du kannst das Board einfach für schnelle Gedanken und To-do-Blöcke verwenden. Das Checklisten-Symbol legt eine Liste mit abhakbaren Aufgaben an; im Kartentext wird dafür `- [ ] Aufgabe` bzw. `- [x] Erledigt` verwendet.
+- **Notizen:** Doppelklick auf eine freie Stelle oder unten auf das Notiz-Symbol. Doppelklick auf die Karte zum Schreiben; `# Überschrift` ergibt eine Überschrift. Karten ziehen, an der Ecke vergrößern, rechts Farbe und Schriftgröße wählen.
+- **Verbindungen:** Einen Punkt am Kartenrand auf eine andere Karte ziehen. Oder links „Karten verbinden“, dann Start und Ziel anklicken. Eine ausgewählte Verbindung lässt sich rechts beschriften und mit oder ohne Pfeil anzeigen.
+- **Einfügen:** Text, Links und Bilder kopieren und auf der Fläche mit `⌘ V` / `Strg V` einfügen. Rechtsklick → „Einfügen“ geht ebenfalls; dafür kann der Browser eine Freigabe verlangen. Bilder können auch hineingezogen oder über das Bild-Symbol ausgewählt werden (PNG, JPEG, WebP).
+- **Ordnen:** Mit Umschalt mehrere Karten auswählen oder einen Auswahlrahmen ziehen; anschließend gruppieren. Leertaste halten und ziehen verschiebt die Fläche, die Hand links geht auch. Zoom unten rechts, „Alles zeigen“ passt die Ansicht an. Rückgängig und Wiederholen sind links.
+- **Mit KI anlegen:** In der unteren Zeile ist „KI“ voreingestellt. Beschreibe deine Idee; ein eigener Aufruf an `gpt-oss:20b` über deinen Ollama-Cloud-Zugang gliedert sie in Haupt- und Unterthemen. Die Zeichenfläche setzt daraus eine geordnete Mindmap zusammen. Ein nicht lesbarer Entwurf wird einmal neu angefordert; vorhandene Karten bleiben bei einem Fehler erhalten. Das Chat-Modell wird dadurch nicht umgeschaltet.
+- **Direkt anlegen:** Über „KI“ auf „Direkt“ umschalten. Unten etwa `Erstelle zehn Karten: Recherche, Technik, Budget, Zeitplan, Display, Sprache, Browser, Notizen, Tests, Nächste Schritte in violett mit Schriftgröße 18`. Einfache Sätze können Anzahl, Beschriftungen, Farben, Schriftgröße und Verbindungen vorgeben. `Eine Mindmap zum Thema Urlaub mit Flüge, Hotel und Packliste` legt das Thema mit verbundenen Unterpunkten an. „Anlegen“ oder Enter übernimmt den Satz als einen rückgängig machbaren Schritt.
+- **Diktieren:** Mikrofon neben der Satzzeile, sprechen, nochmals tippen. PIpix schreibt den Satz über die bestehende Spracherkennung ab; danach „Anlegen“. Dafür ist die HTTPS-Adresse und die eingerichtete Spracherkennung nötig.
+- **Speichern:** Oben Namen und optional `#Projekt` eingeben; neue Projektnamen werden beim Übernehmen angelegt, ohne den Chat umzuschalten. Änderungen werden automatisch gespeichert. „Gespeichert“ bestätigt den Stand. Das Raster-Symbol oben links öffnet die Mindmap-Bibliothek.
+- **Als Bild in einen Chat:** Das Kamera-Symbol „Board als Bild kopieren“ erfasst alle Karten, Verbindungen und Bilder, auch außerhalb des gerade sichtbaren Ausschnitts. Danach im gewünschten Projektchat `⌘ V` / `Strg V`: Das PNG hängt an der Nachricht; deinen Auftrag dazuschreiben und senden. Die Mindmap selbst braucht dazu kein `#Projekt`. Unter „…“ gibt es auch „Als PNG speichern“.
+- **Mitnehmen:** Unter „…“ als `.canvas` exportieren oder als ZIP mit Bildern. `.canvas` lässt sich auch importieren; fremde Bilddateien bitte separat einfügen. Bei einem Konflikt mit einem anderen Fenster bleibt der Entwurf erhalten und kann exportiert oder als Kopie gespeichert werden.
+
+Die Canvas-KI erstellt Vorschläge im Editor. Aus der Mindmap werden noch keine Agentenaufträge automatisch gestartet. Ein kopiertes Board-Bild kannst du mit deinem Auftrag an einen Projektchat schicken. Karten, Verbindungen und Beschriftungen werden als lesbare Daten gespeichert; die direkte Agenten-Anbindung folgt gesondert.
 
 ## Von Chrome aufs Board
 

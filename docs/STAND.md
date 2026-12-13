@@ -2,6 +2,14 @@
 
 Stand: 13. Dezember 2026
 
+## Canvas-Editor (13. Dezember 2026, vorbereitet)
+
+- Freie Mindmaps im aufklappbaren Board: Karten, Gruppen, beschriftete Pfeile, Farben, Schriftgröße, Bilder und Links, Zwischenablage, Zoom und Rückgängig/Wiederholen. Das bisherige Kanban bleibt unter „Aufträge“ erreichbar.
+- Satzzeile mit eigenem Canvas-Modell `gpt-oss:20b` (Ollama Cloud), alternativ direkte Karten aus Anzahl und Liste; Mikrofon über die bestehende Spracherkennung. Live erfolgreich: 17 Karten mit 16 Verbindungen aus einem Satz; ein kleinerer Entwurf mit 10 Karten in rund 4 s. Unlesbare KI-Antworten werden einmal neu angefordert. Automatisches Speichern, Bibliothek, `#Projekt`-Zuordnung, `.canvas`-Import und Export mit Bildern als ZIP. Gleichzeitige Änderungen werden erkannt; der vorherige Speicherstand bleibt erhalten.
+- Auch als freie Notizfläche ohne Projektzuordnung: Checklisten mit Häkchen, komplettes Board als PNG in die Zwischenablage, Bild per Einfügen als Chat-Anhang. Im Browser geprüft, Rechtsklick-Bildeinfügen von Marcel selbst bestätigt.
+- Ohne zusätzliche Pakete und ohne laufende Canvas-Animation; DOM-Karten und SVG-Verbindungen. Auf dem Mac nachgemessen: 200 Karten + 400 Verbindungen in rund 20 ms gespeichert, rund 772 KiB zusätzlicher Python-Spitzenbedarf. Noch keine Messung auf dem Pi.
+- Lokal im Browser und mit eigener Testsuite geprüft. Öffentliches Commit/Push und Einspielen auf dem Haupt-Pi warten auf Marcels Freigabe. Mikrofon noch nicht live geprüft; direkte Agentenaufträge aus der Mindmap folgen später.
+
 ## Browser, Display, Board (13. Dezember 2026)
 
 - `browser.py`: Chromium über `--remote-debugging-pipe`, Netzfilter gegen Heimnetz-Zugriffe, Rückfrage vor heiklen Schritten. `test_browser.py`: 19 Prüfungen auf Mac und Pi 3B+; Wikipedia in 28 s, 358 MB frei.
