@@ -850,6 +850,9 @@ def nur_reden(text):
     return not AUFTRAGSWORT.search(text)
 
 
+# Groessere Arbeit: vorher fragen, wohin damit
+GROSSE_ARBEIT = re.compile(r'recherch|rechach|bericht|\bbau|programmier|projekt|erstell|analys|entwickl|\bsammel|vergleich', re.I)
+KANAELE = ('telegram', 'cli', 'sprache', 'display', 'web')
 BERICHT_GEWUENSCHT = re.compile(r'bericht|report|html|recherch|rechachier|zweiten? lauf', re.I)
 BERICHT_NACHHOLEN = ('[System] Du hast den Bericht noch nicht gebaut, nur angekuendigt oder zusammengefasst. Rufe jetzt '
                      'bericht_erstellen auf, mit dem, was du hast, NUR zum Thema dieses Auftrags.')
@@ -1822,6 +1825,7 @@ class Bot:
         anzeige = sprach_fassung(text) if self.stimme else str(text)[:6000]
         schreibe_state('happy', anzeige, busy=False)
         intern = getattr(self, '_intern', False) or str(text).startswith('PIpix ist online.')
+        self._geantwortet = True
         if not intern:
             gespraech.schreibe('pipix', getattr(self, 'quelle', 'system'), self.ohne_geheimnisse(str(text)))
         if not self.stimme and not intern and not knoepfe and getattr(self, 'quelle', '') != 'team':
@@ -2115,15 +2119,104 @@ class Bot:
             self._dokument = False
 
     # --- Verarbeitung ------------------------------------------------------
+    def _unterbrochenes_melden(self):
+        try:
+            import unfertig
+            offen = [e for e in unfertig.liste() if time.time() - e['ts'] < 1800]
+            if offen:
+                self.quelle, self._intern = 'system', False
+                self.sende('Ein Neustart hat mich unterbrochen bei: „%s“. Schick es mir nochmal oder tippe es unter „Unfertig“ an.'
+                           % offen[0]['text'][:200])
+        except Exception as e:
+            print('Unterbrochenes:', type(e).__name__, flush=True)
+
+    def _projekt_setzen(self, name, chat=''):
+        """Projekt wechseln: eigener Gespraechsverlauf, eigene Protokollzeilen, eigene Berichte."""
+        name = name or ''
+        projekt.AKTUELL = gespraech.PROJEKT = bericht.PROJEKT = name
+        gespraech.CHAT = chat
+        wo, name = name, name + '|' + chat if chat else name
+        alt = getattr(self, '_verlauf_von', '')
+        if name == alt:
+            return
+        if not hasattr(self, '_verlaeufe'):
+            self._verlaeufe = {}
+        self._verlaeufe[alt] = self.verlauf
+        if name not in self._verlaeufe:
+            frueher = [e for e in gespraech.letzte(400)
+                       if e.get('projekt', '') == wo and e.get('chat', '') == chat][-8:]
+            self._verlaeufe[name] = [{'role': 'user' if e.get('rolle') == 'du' else 'assistant',
+                                      'content': str(e.get('text') or '')[:1500]} for e in frueher]
+        self.verlauf, self._verlauf_von = self._verlaeufe[name], name
+
+    def _projekt_befehl(self, text, quelle):
+        rest = text.split(None, 1)[1].strip() if len(text.split()) > 1 else ''
+        if not rest:
+            return 'Projekte: %s\nÖffnen oder anlegen: /projekt Name · verlassen: /projekt aus' % (
+                ', '.join(projekt.liste()) or 'noch keine')
+        if rest.lower() in ('aus', 'allgemein', 'zu', 'ende'):
+            projekt.waehle(quelle, '')
+            self._projekt_setzen('')
+            return 'Zurück in Allgemein.'
+        neu = not projekt.finde(rest)
+        if neu:
+            projekt.starten(rest)
+        name = projekt.finde(rest)
+        if not name:
+            return 'Diesen Namen kann ich nicht verwenden.'
+        projekt.waehle(quelle, name)
+        self._projekt_setzen(name)
+        return ('Neues Projekt angelegt. Was ist das Ziel, und worauf soll ich achten?' if neu
+                else 'Projekt geöffnet. Womit geht es weiter?')
+
+    def _projekt_weiche(self, text, quelle):
+        """Vor groesserer Arbeit fragen, wohin sie gehoert. Liefert (Text, schon erledigt?)."""
+        t = str(text).strip()
+        m = re.match(r'^(?:bitte )?(?:öffne|oeffne|wechs[el]+ (?:zu|in)|zurück zu|zurueck zu)\s+(?:das |dem |ins )?(?:projekt\s+)?(\S+)[.!]?$', t, re.I)
+        if m and (projekt.finde(m.group(1)) or m.group(1).lower() == 'allgemein'):
+            gespraech.schreibe('du', quelle, t)
+            self.sende(self._projekt_befehl('/projekt ' + m.group(1), quelle))
+            return text, True
+        wartet = projekt.frage_offen(quelle)
+        if wartet:
+            projekt.frage_merken(quelle)
+            name = projekt.antwort(t, wartet)
+            if name is not None:
+                projekt.waehle(quelle, name)
+                self._projekt_setzen(name)
+                return wartet, False
+        eigen = getattr(self, '_dokument', False) or getattr(self, '_foto', False)
+        if projekt.AKTUELL or eigen or nur_reden(t) or not GROSSE_ARBEIT.search(t):
+            return text, False
+        genannt = re.search(r'\b(?:projekt|im)\s+([\wÄÖÜäöüß.-]+)', t, re.I)
+        if genannt and projekt.finde(genannt.group(1)):
+            projekt.waehle(quelle, projekt.finde(genannt.group(1)))
+            self._projekt_setzen(projekt.finde(genannt.group(1)))
+            return text, False
+        gespraech.schreibe('du', quelle, self.ohne_geheimnisse(t))
+        projekt.frage_merken(quelle, t)
+        self.sende(projekt.frage_text())
+        return text, True
+
     def nachricht(self, text):
         befehl = text.split()[0].split('@')[0].lower() if text.startswith('/') else ''
         # Gemeinsames Gespraech: Fragen aus jeder Quelle protokollieren und nach Telegram spiegeln.
         # Steuerbefehle von CLI/Display bleiben dort (kein Rauschen auf dem Handy).
         quelle = getattr(self, 'quelle', 'system')
         self._intern = bool(befehl) and quelle != 'telegram'
+        if quelle in KANAELE:
+            self._projekt_setzen(projekt.wahl(quelle), projekt.chatwahl(quelle))
+        if befehl == '/projekt':
+            return self.sende(self._projekt_befehl(text, quelle))
+        if not befehl and quelle in KANAELE:
+            text, fertig = self._projekt_weiche(text, quelle)
+            if fertig:
+                return None
         if not befehl:
             frage = self.ohne_geheimnisse(text)
             gespraech.schreibe('du', quelle, frage)
+            if gespraech.CHAT:
+                projekt.chat_benennen(gespraech.CHAT, frage)
             if quelle not in ('telegram', 'team') and telegram_modus():
                 try:
                     zeichen = {'sprache': '🎙', 'cli': '⌨️', 'display': '📟', 'web': '🌐'}.get(quelle, '💬')
@@ -2611,10 +2704,13 @@ class Bot:
         Sonst arbeitet PIpix nach einem Plan-Lauf an dessen Thema weiter statt an deinem."""
         namen = ('verlauf', 'auftrag', 'fertig', '_schwarm_gelaufen', '_schwarm_ab', '_nachgehakt', '_reden')
         vorher = {n: getattr(self, n) for n in namen if hasattr(self, n)}
+        wo = (projekt.AKTUELL, gespraech.PROJEKT, bericht.PROJEKT, gespraech.CHAT)
         self.verlauf, self.auftrag, self.fertig = [], '', []
+        projekt.AKTUELL = gespraech.PROJEKT = bericht.PROJEKT = gespraech.CHAT = ''
         try:
             return arbeit()
         finally:
+            projekt.AKTUELL, gespraech.PROJEKT, bericht.PROJEKT, gespraech.CHAT = wo
             for n, wert in vorher.items():
                 setattr(self, n, wert)
 
@@ -2863,7 +2959,8 @@ class Bot:
         # Retain: der Auftrag landet im Langzeitgedaechtnis und ist spaeter auffindbar
         try:
             automatik = getattr(self, '_intern', False) or getattr(self, 'quelle', '') in ('plan', 'puls')
-            erinnerung.merke(text, quelle='system' if automatik else 'frage' if self.stimme else 'telegram',
+            if not projekt.AKTUELL:
+                erinnerung.merke(text, quelle='system' if automatik else 'frage' if self.stimme else 'telegram',
                              wichtig=1 if self.stimme else 0)
         except Exception as e:
             print('Gedaechtnis-Retain fehlgeschlagen:', type(e).__name__, flush=True)
@@ -2873,19 +2970,27 @@ class Bot:
         merken = self.quelle != 'team' and not self.stimme and not getattr(self, '_intern', False)
         if merken:
             _unfertig('beginn', self.auftrag)
+        self._geantwortet = False
         try:
             erledigt = self.schritt()
-        except Exception:
+        except Exception as e:
+            if not automatik:
+                self.sende('Dabei ist etwas schiefgegangen (%s). Schreib „weiter“, dann mache ich dort weiter.' % type(e).__name__)
             if merken:
                 _unfertig('ende', self.auftrag, False)
             raise
         if merken:
             _unfertig('ende', self.auftrag, erledigt is not False)
+        if not automatik and not self._geantwortet:
+            self.sende('Ich habe dazu noch kein Ergebnis. Schreib „weiter“, oder sag mir, was anders sein soll.')
+        if projekt.AKTUELL and not automatik:
+            projekt.verlauf_notieren(self.auftrag, getattr(self, '_letzte_antwort', ''))
         # Gedaechtnis sofort sichern — vor allem anderen, damit ein Absturz nichts kostet
         try:
             with open(STATE) as _f:
                 _zustand = json.load(_f)
-            self._gedaechtnis_sichern(_zustand.get('text', ''))
+            if not projekt.AKTUELL:
+                self._gedaechtnis_sichern(_zustand.get('text', ''))
         except Exception as e:
             print('Sicherung nach Aufgabe fehlgeschlagen:', type(e).__name__, flush=True)
         try:
@@ -3143,7 +3248,7 @@ class Bot:
         # messages aufbauen (System + History)
         gedaechtnis_block = ''
         try:
-            gedaechtnis_block = erinnerung.kontext(self.auftrag)
+            gedaechtnis_block = projekt.wissen() or erinnerung.kontext(self.auftrag)
         except Exception as e:
             print('Gedaechtnis-Kontext fehlgeschlagen:', type(e).__name__, flush=True)
         erfahrung = ''
@@ -3156,9 +3261,9 @@ class Bot:
         messages = [{'role': 'system', 'content': ('' if self.stimme else subagenten_prompt())
                      + (erfahrung + '\n\n' if erfahrung else '') + ort.anpassen(SYSTEM + charakter.zusatz() + grundausstattung.system_zusatz())
                      + ('\n\n' + gedaechtnis_block if gedaechtnis_block else '')
-                     + gedaechtnis.kontext(self.auftrag)
-                     + self._skill_katalog() + uebergabe.system_zusatz() + profil.system_zusatz()
-                     + ('\n' + lernen.kontext_block() if lernen.kontext_block() else '')
+                     + ('' if projekt.AKTUELL else gedaechtnis.kontext(self.auftrag))
+                     + self._skill_katalog() + ('' if projekt.AKTUELL else uebergabe.system_zusatz()) + profil.system_zusatz()
+                     + ('\n' + lernen.kontext_block() if not projekt.AKTUELL and lernen.kontext_block() else '')
                      + (SPRACH_ZUSATZ if self.stimme else CLI_ZUSATZ if getattr(self, 'quelle', '') == 'cli' else '')
                      # Sprachauftraege bekommen KEINE Denkstufen-Anweisung:
                      # "mindestens 6 Quellen" wuerde jede Sprechantwort zur Recherche machen.
@@ -3203,6 +3308,9 @@ class Bot:
                 }
                 if not schluss:
                     anfrage['tools'] = tools_schema()
+                    if projekt.AKTUELL:       # nichts aus dem allgemeinen Gedaechtnis hinein oder hinaus
+                        anfrage['tools'] = [t for t in anfrage['tools'] if t.get('function', {}).get('name')
+                                            not in ('gedaechtnis_suche', 'wissen_merken', 'memos_holen')]
                     if getattr(self, '_reden', False):
                         anfrage['tools'] = [t for t in anfrage['tools']
                                             if t.get('function', {}).get('name') not in SCHWERE_WERKZEUGE]
@@ -3651,7 +3759,12 @@ class Bot:
         if name in projekt.NAMEN:
             if getattr(self, 'quelle', '') == 'team':
                 return 'Fehler: Projekte nur auf Auftrag deines Menschen.'
-            return self.ohne_geheimnisse(projekt.werkzeug(name, args))
+            aus = projekt.werkzeug(name, args)
+            if name == 'projekt_starten' and projekt.AKTUELL and getattr(self, 'quelle', '') in KANAELE:
+                projekt.waehle(self.quelle, projekt.AKTUELL)
+                gespraech.CHAT = ''
+                gespraech.PROJEKT = bericht.PROJEKT = self._verlauf_von = projekt.AKTUELL
+            return self.ohne_geheimnisse(aus)
         if name == 'shell_readonly':
             cmd = args.get('command', '')
             timeout = min(int(args.get('timeout', 30)), 300)
@@ -4319,6 +4432,7 @@ class Bot:
                     self._kontext_aktualisieren()
                 if not gemeldet:
                     self.sende('PIpix ist online. /hilfe')
+                    self._unterbrochenes_melden()
                     gemeldet = True
                 if kontext.reset_gefordert(getattr(self, '_reset_gesehen', 0.0)):
                     self._reset_gesehen = time.time()

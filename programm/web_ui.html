@@ -10,7 +10,10 @@ header b{font-size:18px}.g{color:var(--g)}.spacer{flex:1}
 #termknopf{background:transparent;border:0;border-top:1px solid var(--r);border-radius:0;color:var(--g);padding:6px;font-size:12px;font-weight:600}#termknopf:hover{color:var(--t)}
 #f-chat.mitterm>.chat{flex:1 1 0;min-height:0}#qteiler{flex:0 0 12px;cursor:row-resize;touch-action:none;display:flex;align-items:center;justify-content:center;border-top:1px solid var(--v)}#qteiler::after{content:'';width:46px;height:4px;border-radius:4px;background:var(--r)}#qteiler:hover::after,#qteiler:focus-visible::after,#qteiler.zieht::after{background:var(--v)}#qteiler.hide{display:none}#term.zieht iframe{pointer-events:none}
 #term{flex:1 1 0;min-height:0;display:flex;flex-direction:column}#term.hide{display:none}#term iframe{flex:1;width:100%;border:0}#term p{padding:14px;color:var(--g)}
-main{flex:1;display:grid;grid-template-columns:minmax(330px,var(--l,1fr)) 14px minmax(0,var(--r2,1.3fr));padding:14px;min-height:0}main.nur{grid-template-columns:1fr}main.nur>#f-chat,main.nur>#teiler{display:none}
+main{flex:1;display:grid;grid-template-columns:210px minmax(300px,var(--l,1fr)) 14px minmax(0,var(--r2,1.3fr));padding:14px;min-height:0}main.nur{grid-template-columns:1fr}main.nur>#f-links,main.nur>#f-chat,main.nur>#teiler{display:none}
+#f-rechts>h2.rt{display:flex;gap:4px;padding:8px 10px}h2.rt button{background:transparent;border:0;border-bottom:2px solid transparent;color:var(--g);font:inherit;font-weight:600;padding:5px 10px;cursor:pointer;margin:0}h2.rt button.an{color:inherit;border-bottom-color:#af87ff}
+#f-links{display:flex;flex-direction:column;min-height:0;overflow:auto;margin-right:14px;gap:8px}.lk{display:flex;flex-direction:column;gap:6px}.lk button{background:transparent;color:inherit;border:1px solid var(--r);border-radius:8px;padding:7px 10px;text-align:left;font:inherit;cursor:pointer}#baum button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;color:inherit;font:inherit;padding:6px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#baum button.p{font-weight:600;margin-top:8px}#baum button.c{padding-left:24px;color:var(--g)}#baum button:hover,.lk button:hover{background:#ffffff12}#baum button.an{background:#af87ff2e;color:inherit}
+@media(max-width:900px){#f-links{margin:0;max-height:180px}.lk{flex-direction:row}}
 #teiler{cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}#teiler:after{content:"";width:4px;height:44px;border-radius:4px;background:var(--r)}#teiler:hover:after,#teiler:focus-visible:after,#teiler.zieht:after{background:var(--v)}main.zieht{user-select:none;cursor:col-resize}main.zieht iframe{pointer-events:none}
 #leiste-oben{display:flex;align-items:center;gap:8px;flex-wrap:wrap}@media(max-width:900px){#leiste-oben{width:100%}}
 section{background:var(--k);border:1px solid var(--r);border-radius:14px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -87,7 +90,7 @@ header{position:relative;z-index:8;background:#0b0b0d}#griff{position:absolute;l
 #browser{padding:14px;text-align:center;overflow:auto}#wbild{display:block;margin:10px auto 0;width:100%;max-height:calc(100vh - 340px);object-fit:contain;border:1px solid var(--r);border-radius:10px;background:#000}#fenster .box.breit{width:min(1000px,100%)}#t-pis.laeuft{border-color:#ff87d7;animation:puls 1s infinite alternate}
 
 /* PIPIX-UNIVERSUM-1.0 */
-#f-rechts.ppx-on #arten,#f-rechts.ppx-on #ordnung{display:none}
+#f-rechts.ppx-on #arten,#f-rechts.ppx-on #ordnung,#f-rechts.ppx-on #ansicht{display:none}
 #f-rechts.ppx-on #leiste{padding-bottom:12px}
 #liste.ppx-view{padding:0;overflow:hidden;position:relative;border-top:1px solid #ffffff0d;min-height:0}
 #ppx-universum.big{position:fixed;inset:0;z-index:1000;width:100%;height:100%;height:100dvh;background:#050610;border-radius:0}
@@ -100,9 +103,9 @@ header{position:relative;z-index:8;background:#0b0b0d}#griff{position:absolute;l
 <p class="g" id="ltext"></p><form id="lform" style="flex-direction:column;padding:0"><input type="password" id="pw" autocomplete="current-password" placeholder="Passwort"><button>Anmelden</button></form><div class="err" id="lerr"></div></div>
 <header class="app hide"><canvas class="kopf" width="60" height="54"></canvas><div><b>PIpix</b><div class="g" id="gerade">bereit</div></div><span class="spacer"></span><div id="leiste-oben"><button class="oben" id="t-pis">Live</button><button class="oben" id="t-raum">Maschinenraum</button><button class="oben" id="t-display">Display</button></div><span id="pille"></span><button class="stop" id="stopp">■ Stopp</button><button id="griff" aria-expanded="false" aria-controls="klapp">Board ▾</button></header>
 <main class="app hide">
-<section id="f-chat"><h2>CHAT</h2><div class="chat" id="chat"></div><div class="hinweis hide" id="best">PIpix fragt, ob er etwas ausführen darf. Bitte in Telegram, Terminal oder am Display bestätigen.</div>
+<nav id="f-links" aria-label="Projekte und Chats"><div class="lk"><button type="button" id="l-chat">＋ Neuer Chat</button><button type="button" id="l-projekt">＋ Projekt</button></div><div id="baum"></div></nav><section id="f-chat"><h2>CHAT<span id="wobinich" style="margin-left:8px;text-transform:none;letter-spacing:0"></span></h2><div class="chat" id="chat"></div><div class="hinweis hide" id="best">PIpix fragt, ob er etwas ausführen darf. Bitte in Telegram, Terminal oder am Display bestätigen.</div>
 <div class="err" id="cerr" style="padding:0 14px;min-height:0"></div><div id="chip" class="hide"><span></span><button type="button" aria-label="Anhang entfernen">✕</button></div><input type="file" id="datei" class="hide"><form id="cform"><button type="button" class="ic" id="klammer" aria-label="Datei anhängen" title="Datei anhängen"><svg viewBox="0 0 24 24"><path d="M21 11l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9.2-9.2a3.7 3.7 0 015.2 5.2l-9.2 9.2a1.8 1.8 0 01-2.6-2.6L15.700 6"/></svg></button><input id="text" autocomplete="off" placeholder="Nachricht an PIpix …" maxlength="4000"><button type="button" class="ic" id="mikro" aria-label="Spracheingabe" title="Spracheingabe"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button type="button" class="ic" id="laut" aria-pressed="false" aria-label="Antworten vorlesen" title="Antworten vorlesen"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button><button>Senden</button></form><div id="qteiler" class="hide" role="separator" aria-orientation="horizontal" aria-label="Höhe des Terminals ändern (Pfeiltasten)" tabindex="0"></div><div id="term" class="hide"></div><button type="button" id="termknopf" aria-expanded="false">⌨ Terminal</button></section>
-<div id="teiler" role="separator" aria-orientation="vertical" aria-label="Breite ändern (Pfeiltasten)" tabindex="0"></div><section id="f-rechts"><h2>ERGEBNISSE <button type="button" id="surfknopf">🌐 Browser</button><button type="button" id="deskknopf">🖥 Desktop</button></h2><div id="surf" class="hide"><form id="surfauf"><p>Der Browser auf dem Pi, von dir bedient. Anmeldungen bleiben dort gespeichert.</p><input id="surfpw" type="password" placeholder="Web-Passwort" autocomplete="current-password" aria-label="Web-Passwort"><button class="kn">Browser öffnen</button></form><div class="kopfz hide" id="surfleiste"><button class="kn" type="button" id="szurueck" title="Zurück">←</button><button class="kn" type="button" id="sladen" title="Neu laden">↻</button><form id="sform"><input id="surl" placeholder="Adresse oder Suche" aria-label="Adresse" autocapitalize="off" autocomplete="off" spellcheck="false"></form><button class="kn" type="button" id="szu">Schließen</button></div><div id="surfbild" class="hide"><img id="simg" alt="Bildschirm des Browsers auf dem Pi" draggable="false"><textarea id="stasten" aria-label="Tippen im Browser" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></div><small id="surfinfo" class="g" role="status"></small><div id="surfuss"><label><input type="checkbox" id="sagent"> PIpix darf meine Anmeldungen benutzen</label><button type="button" class="kn" id="sweg">Alle Anmeldungen löschen</button></div></div><div id="leiste"><div class="z"><input id="suche" type="search" placeholder="Ergebnisse durchsuchen …" autocomplete="off"><select id="ordnung" aria-label="Sortierung"><option value="neu">Neueste</option><option value="alt">Älteste</option><option value="az">A–Z</option></select><select id="ansicht" aria-label="Ansicht"><option value="liste">Liste</option><option value="kacheln">Kacheln</option><option value="gross">Große Kacheln</option><option value="universum">Universum</option></select></div><div id="arten"></div></div><div class="liste" id="liste"></div><div id="blatt" class="hide"><div class="kopfz"><button class="kn" id="zu">← zurück</button><span id="titel"></span><button class="kn" id="gross">⤢ groß</button><a class="kn" id="neu" target="_blank" rel="noopener">neuer Tab</a></div><iframe id="rahmen" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" title="Bericht"></iframe><div id="text-md"></div></div></section>
+<div id="teiler" role="separator" aria-orientation="vertical" aria-label="Breite ändern (Pfeiltasten)" tabindex="0"></div><section id="f-rechts"><h2 class="rt"><button type="button" id="t-erg">Ergebnisse</button><button type="button" id="t-uni">Universum</button><button type="button" id="surfknopf">Browser</button><button type="button" id="deskknopf">Desktop</button></h2><div id="surf" class="hide"><form id="surfauf"><p>Der Browser auf dem Pi, von dir bedient. Anmeldungen bleiben dort gespeichert.</p><input id="surfpw" type="password" placeholder="Web-Passwort" autocomplete="current-password" aria-label="Web-Passwort"><button class="kn">Browser öffnen</button></form><div class="kopfz hide" id="surfleiste"><button class="kn" type="button" id="szurueck" title="Zurück">←</button><button class="kn" type="button" id="sladen" title="Neu laden">↻</button><form id="sform"><input id="surl" placeholder="Adresse oder Suche" aria-label="Adresse" autocapitalize="off" autocomplete="off" spellcheck="false"></form><button class="kn" type="button" id="szu">Schließen</button></div><div id="surfbild" class="hide"><img id="simg" alt="Bildschirm des Browsers auf dem Pi" draggable="false"><textarea id="stasten" aria-label="Tippen im Browser" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea></div><small id="surfinfo" class="g" role="status"></small><div id="surfuss"><label><input type="checkbox" id="sagent"> PIpix darf meine Anmeldungen benutzen</label><button type="button" class="kn" id="sweg">Alle Anmeldungen löschen</button></div></div><div id="leiste"><div class="z"><input id="suche" type="search" placeholder="Ergebnisse durchsuchen …" autocomplete="off"><select id="ordnung" aria-label="Sortierung"><option value="neu">Neueste</option><option value="alt">Älteste</option><option value="az">A–Z</option></select><select id="ansicht" aria-label="Ansicht"><option value="liste">Liste</option><option value="kacheln">Kacheln</option><option value="gross">Große Kacheln</option><option value="universum">Universum</option></select></div><div id="arten"></div></div><div class="liste" id="liste"></div><div id="blatt" class="hide"><div class="kopfz"><button class="kn" id="zu">← zurück</button><span id="titel"></span><button class="kn" id="gross">⤢ groß</button><a class="kn" id="neu" target="_blank" rel="noopener">neuer Tab</a></div><iframe id="rahmen" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" title="Bericht"></iframe><div id="text-md"></div></div></section>
 </main>
 <div id="klapp"><div class="err" id="berr"></div><div id="board"><form id="bform"><input id="btext" maxlength="2000" placeholder="Neuer Auftrag …" autocomplete="off"><button type="button" id="bmerk" class="kn">Nur merken</button><button>An PIpix geben</button></form><div id="spalten"></div></div></div>
 <div id="fenster" class="hide"><div class="box" role="dialog" aria-modal="true" aria-labelledby="fname"><div class="kopfz"><span id="fname"></span><button class="kn" id="fzu">✕ schließen</button></div><div class="pis hide" id="pis"></div><div class="hide" id="browser"><small class="g" id="wtext">Nur zum Zuschauen</small><img id="wbild" alt="Was PIpix im Browser sieht"></div><div class="hide" id="display"></div><div class="err" id="rerr" style="padding:0 14px;min-height:0"></div><div class="hide" id="schalter"><h3>Schwarm</h3><div class="sz"><label class="s">Zweiter Pi hilft<span class="sw" role="switch" tabindex="0" id="s-team" aria-label="Zweiter Pi hilft"></span></label><label class="s">Subagenten<span class="sw" role="switch" tabindex="0" id="s-subagenten" aria-label="Subagenten"></span></label><label class="s">Stärke<select id="stufe" aria-label="Stärke"></select></label></div></div><div class="liste hide" id="raum"></div></div></div>
@@ -134,8 +137,23 @@ async function oeffne(datei,titel){
   const t=await (await fetch(url)).text();
   $('text-md').replaceChildren(...t.split('\n').map(z=>{const h=/^#{1,4}\s+/.exec(z);const d=el(h?'span':'div',h?'h':'');reich(d,h?z.slice(h[0].length):z);if(!z)d.append(' ');return d}));
   $('text-md').scrollTop=0}
+let projektJetzt='',chatJetzt='',baumStand='';
+function projektStand(s){
+  const p=s.projekt||'',c=s.chat||'',k=JSON.stringify([s.baum,p,c]);
+  if(k!==baumStand){baumStand=k;const z=[];
+    for(const g of s.baum||[]){
+      const zeile=(text,klasse,an,chat)=>{const b=el('button',klasse+(an?' an':''),text);b.type='button';b.title=text;b.onclick=()=>wechsle({name:g.name,chat});z.push(b)};
+      zeile(g.name?'📁 '+g.name:'Allgemein','p',g.name===p&&!c,'');
+      for(const x of g.chats)zeile(x.titel,'c',x.id===c,x.id)}
+    $('baum').replaceChildren(...z);
+    const x=((s.baum||[]).find(g=>g.name===p)||{chats:[]}).chats.find(x=>x.id===c);
+    $('wobinich').textContent='· '+(p?'📁 '+p:'Allgemein')+(x?' · '+x.titel:'')}
+  chatJetzt=c;if(p!==projektJetzt){projektJetzt=p;holeListe()}}
+async function wechsle(d){const r=await post('projekt',d);if(r.ok){baumStand='';letzte='';hole()}}
+$('l-chat').onclick=()=>wechsle({name:projektJetzt,neuer_chat:true});
+$('l-projekt').onclick=()=>{const n=(prompt('Wie soll das Projekt heißen?')||'').trim();if(n)wechsle({name:n,neu:true})};
 async function holeListe(){
-  listeStand=Date.now();const r=await fetch('berichte');if(!r.ok)return;const antwort=await r.json(),l=antwort.liste,offenNeu=antwort.unfertig||[];
+  listeStand=Date.now();const r=await fetch('berichte');if(!r.ok)return;const antwort=await r.json(),l=antwort.liste.filter(e=>(e.projekt||'')===projektJetzt),offenNeu=antwort.unfertig||[];
   const neu=new Map();for(const e of l){if(e.html)neu.set(e.name+'.html',e.titel);if(e.md)neu.set(e.name+'.md',e.titel)}
   if(($('ansicht').value!=='universum'||PIpixSterne.active())&&JSON.stringify(l)===JSON.stringify(liste)&&JSON.stringify(offenNeu)===JSON.stringify(unfertig))return;unfertig=offenNeu;liste=l;dateien=neu;letzte='';male_liste()}
 let unfertig=[];const gesehen=JSON.parse(localStorage.getItem('gesehen')||'{}'),angestossen=new Set();
@@ -328,7 +346,7 @@ $('mikro').onclick=async()=>{
 function male(s){
   $('gerade').textContent=s.arbeitet?(s.gerade||'arbeitet …'):'bereit';
   $('best').classList.toggle('hide',!s.bestaetigung);
-  piListe=s.pis.map(p=>p.name);tlsPort=s.tls;vorlies(s.nachrichten);browserStand(s.browser);
+  piListe=s.pis.map(p=>p.name);tlsPort=s.tls;projektStand(s);vorlies(s.nachrichten);browserStand(s.browser);
   const k=JSON.stringify(s.nachrichten);
   if(k!==letzte){letzte=k;const c=$('chat');c.replaceChildren(...s.nachrichten.map(n=>{const m=el('div',n.du?'m ich':'m');if(n.du&&n.quelle!=='web')m.append(el('span','q',n.quelle));let t=String(n.text||'');const d=n.du&&/^Datei: (.+?) \(liegt unter [^)]*\)\n([^\n]*)/.exec(t),f=n.du&&/^Foto geschickt/.test(t);if(d)t='📎 '+d[1]+(d[2]?'\n'+d[2]:'');else if(f)t='📎 Bild geschickt';reich(m,t);return m}));c.scrollTop=c.scrollHeight}
   $('pille').replaceChildren(...s.pis.map(p=>{const e=el('span','pill');e.append(el('span',p.da?'ok':'g','● '),document.createTextNode(p.name+(p.da?' · '+(p.temp??'?')+' °C · '+(p.ram??'?')+' % RAM':' · nicht erreichbar')));return e}));
@@ -367,7 +385,7 @@ function surf(daten,still){surfOffen++;if(!still)$('surfinfo').textContent='Der 
     surfMalen(r.d);if(!surfOffen)$('surfinfo').textContent='';return true}).catch(()=>{surfOffen=0;$('surfinfo').textContent='Verbindung verloren.';return false});return surfKette}
 function surfZeigen(auf){surfAuf=auf;$('surfauf').classList.toggle('hide',auf);$('surfleiste').classList.toggle('hide',!auf);$('surfbild').classList.toggle('hide',!auf);clearInterval(surfUhr);
   if(auf)surfUhr=setInterval(()=>{if(!surfOffen&&!document.hidden&&!$('surf').classList.contains('hide'))surf({was:'bild'},true)},3500)}
-$('surfknopf').onclick=async()=>{const s=$('surf'),auf=s.classList.contains('hide');s.classList.toggle('hide',!auf);$('f-rechts').classList.toggle('surft',auf);$('surfknopf').textContent=auf?'✕ Ergebnisse':'🌐 Browser';
+$('surfknopf').onclick=async()=>{const s=$('surf'),auf=s.classList.contains('hide');s.classList.toggle('hide',!auf);$('f-rechts').classList.toggle('surft',auf);
   if(!auf)return;
   if(!surfSicher()){$('surfinfo').textContent='';const a=el('a','','Zur https-Seite wechseln');a.href='https://'+location.hostname+':'+tlsPort+'/';$('surfinfo').append('Der Browser geht nur verschlüsselt. ',a);$('surfauf').classList.add('hide');return}
   const r=await post('surfen',{was:'stand'});if(r.ok)$('sagent').checked=r.d.agent};
@@ -391,12 +409,25 @@ async function surfMitPasswort(daten,frage){const pw=$('surfpw').value||prompt(f
 $('sagent').onchange=async()=>{const an=$('sagent').checked;if(!await surfMitPasswort({was:'agent',an},an?'PIpix darf dann in deinen angemeldeten Seiten nachsehen.':'Zugriff wieder sperren.'))$('sagent').checked=!an};
 $('sweg').onclick=async()=>{if(confirm('Alle gespeicherten Anmeldungen auf dem Pi löschen?')&&await surfMitPasswort({was:'loeschen'},'Anmeldungen löschen.')){surfZeigen(false);$('surfinfo').textContent='Gelöscht.'}};
 // Desktop des Pi: eigene Seite im Rahmen; Schliessen nimmt den Rahmen weg, der Pi beendet ihn dann selbst
-function deskZu(){const r=$('pult');if(r)r.remove();$('f-rechts').classList.remove('pult');$('deskknopf').textContent='🖥 Desktop'}
+function deskZu(){const r=$('pult');if(r)r.remove();$('f-rechts').classList.remove('pult');}
 $('deskknopf').onclick=()=>{if($('pult'))return deskZu();
   if(!$('surf').classList.contains('hide'))$('surfknopf').click();
   if(!surfSicher()){location.href='https://'+location.hostname+':'+tlsPort+'/';return}
-  const r=document.createElement('iframe');r.id='pult';r.src='/desktop';r.title='Desktop des Pi';$('f-rechts').classList.add('pult');$('f-rechts').append(r);$('deskknopf').textContent='✕ Ergebnisse'};
+  const r=document.createElement('iframe');r.id='pult';r.src='/desktop';r.title='Desktop des Pi';$('f-rechts').classList.add('pult');$('f-rechts').append(r);};
 $('surfknopf').addEventListener('click',()=>{if($('pult'))deskZu()});
+// Rechte Spalte: vier Reiter, immer genau einer an
+let zuletztAnsicht='liste';
+function reiterRechts(){const k=$('f-rechts').classList,v=$('ansicht').value,an=k.contains('surft')?'surfknopf':k.contains('pult')?'deskknopf':v==='universum'?'t-uni':'t-erg';
+  if(v!=='universum')zuletztAnsicht=v;
+  for(const id of ['t-erg','t-uni','surfknopf','deskknopf'])$(id).classList.toggle('an',id===an)}
+function ergebnisseZeigen(v){if($('pult'))deskZu();if(!$('surf').classList.contains('hide'))$('surfknopf').click();schliesse();
+  if($('ansicht').value!==v){$('ansicht').value=v;$('ansicht').dispatchEvent(new Event('change'))}reiterRechts()}
+$('t-erg').onclick=()=>ergebnisseZeigen(zuletztAnsicht);
+$('t-uni').onclick=()=>ergebnisseZeigen('universum');
+new MutationObserver(reiterRechts).observe($('f-rechts'),{attributes:true,attributeFilter:['class']});
+$('ansicht').addEventListener('change',reiterRechts);
+const uniWahl=$('ansicht').querySelector('option[value="universum"]');if(uniWahl)uniWahl.hidden=true;
+reiterRechts();
 // Terminal: der Chat rutscht in die obere Haelfte, unten eine echte Shell
 let tlsPort=0;
 // Hoehe per Griff: merkt sich der Browser. Oben bleibt immer Platz fuer Chat und Eingabe.
@@ -425,7 +456,7 @@ function breite(p,merken){anteil=Math.max(22,Math.min(75,p));haupt.style.setProp
 try{const g=parseFloat(localStorage.getItem('pipix-breite'));if(g)breite(g)}catch(e){}
 const teiler=$('teiler');
 teiler.onpointerdown=e=>{e.preventDefault();teiler.setPointerCapture(e.pointerId);teiler.classList.add('zieht');haupt.classList.add('zieht')};
-teiler.onpointermove=e=>{if(!teiler.classList.contains('zieht'))return;const k=haupt.getBoundingClientRect();breite(100*(e.clientX-k.left)/k.width)};
+teiler.onpointermove=e=>{if(!teiler.classList.contains('zieht'))return;const k=haupt.getBoundingClientRect(),li=$('f-links').offsetWidth+14;breite(100*(e.clientX-k.left-li)/(k.width-li))};
 teiler.onpointerup=teiler.onpointercancel=()=>{teiler.classList.remove('zieht');haupt.classList.remove('zieht');breite(anteil,true)};
 teiler.ondblclick=()=>breite(43,true);
 teiler.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();breite(anteil+(e.key==='ArrowLeft'?-3:3),true)}};

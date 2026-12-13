@@ -8,11 +8,16 @@ import re
 import signal
 import subprocess
 import tempfile
+import time
 
 import abschottung
 
 ORT = os.environ.get('PIPIX_PROJEKTE') or os.path.expanduser('~/projekte')
 MERKER = os.path.join(abschottung.CONF, 'projekt.json')
+AKTUELL = ''      # Projekt, in dem gerade gearbeitet wird ('' = Allgemein); setzt der Bot je Nachricht
+VORLAGE = '# %s\n\n## Ziel\n\n## Regeln\n\n## Stand\n\n## Verlauf\n'
+CHATS = os.path.join(abschottung.CONF, 'chats.json')
+FRAGE = os.path.join(abschottung.CONF, 'projekt_frage.json')
 NAMEN = ('projekt_starten', 'datei_schreiben', 'datei_aendern', 'datei_lesen', 'projekt_befehl')
 
 
@@ -33,13 +38,168 @@ def schemas():
           'hoechstens 120 s, keine dauerhaft laufenden Server.', ['befehl'], befehl='Shell-Befehl')]
 
 
-def aktiv():
+def _lies(pfad):
     try:
-        with open(MERKER) as f:
-            d = os.path.join(ORT, json.load(f)['name'])
-        return d if os.path.isdir(d) and not os.path.islink(d) else ''
+        with open(pfad, encoding='utf-8') as f:
+            return json.load(f)
     except Exception:
+        return {}
+
+
+def _schreib(pfad, daten):
+    os.makedirs(abschottung.CONF, exist_ok=True)
+    with open(pfad + '.neu', 'w', encoding='utf-8') as f:
+        json.dump(daten, f, ensure_ascii=False)
+    os.replace(pfad + '.neu', pfad)
+
+
+def _ordner(name):
+    d = os.path.join(ORT, str(name))
+    ok = name and name == sauber(name) and os.path.isdir(d) and not os.path.islink(d)
+    return d if ok else ''
+
+
+def sauber(name):
+    return re.sub(r'[^A-Za-z0-9ÄÖÜäöüß._-]+', '-', str(name or '').strip()).strip('.-')[:50]
+
+
+def liste():
+    try:
+        return sorted((n for n in os.listdir(ORT) if _ordner(n)), key=str.lower)
+    except OSError:
+        return []
+
+
+def finde(name):
+    s = sauber(name).lower()
+    return next((n for n in liste() if n.lower() == s), '')
+
+
+def wahl(kanal):
+    """Welches Projekt ist in diesem Kanal (web, telegram, cli ...) offen?"""
+    n = (_lies(MERKER).get('kanal') or {}).get(kanal, '')
+    return n if _ordner(n) else ''
+
+
+def waehle(kanal, name, chat=''):
+    d = _lies(MERKER)
+    d.setdefault('kanal', {})[kanal] = name if _ordner(name) else ''
+    d.setdefault('chat', {})[kanal] = chat
+    _schreib(MERKER, d)
+
+
+def chatwahl(kanal):
+    """Welcher Chat ist offen ('' = der Hauptchat des Projekts)?"""
+    c = (_lies(MERKER).get('chat') or {}).get(kanal, '')
+    return c if (_lies(CHATS).get(c) or {}).get('projekt') == wahl(kanal) else ''
+
+
+def neuer_chat(name):
+    d = _lies(CHATS)
+    kennung = 'c%x' % int(time.time() * 1000)
+    d[kennung] = {'projekt': name if _ordner(name) else '', 'titel': '', 'ts': time.time()}
+    _schreib(CHATS, d)
+    return kennung
+
+
+def chat_benennen(kennung, text):
+    """Ein neuer Chat heisst nach der ersten Nachricht darin."""
+    d = _lies(CHATS)
+    if kennung in d and not d[kennung].get('titel'):
+        d[kennung]['titel'] = ' '.join(str(text).split())[:40]
+        _schreib(CHATS, d)
+
+
+def chats(name):
+    d = _lies(CHATS)
+    eigene = sorted((k for k, c in d.items() if c.get('projekt') == name), key=lambda k: -d[k].get('ts', 0))[:30]
+    return [{'id': k, 'titel': d[k].get('titel') or 'Neuer Chat'} for k in eigene]
+
+
+def baum():
+    return [{'name': n, 'chats': chats(n)} for n in [''] + liste()]
+
+
+def aktiv():
+    return _ordner(AKTUELL)
+
+
+def frage_merken(kanal, text=None):
+    d = _lies(FRAGE)
+    d.pop(kanal, None)
+    if text is not None:
+        d[kanal] = {'text': text, 'ts': time.time()}
+    _schreib(FRAGE, d)
+
+
+def frage_offen(kanal):
+    e = _lies(FRAGE).get(kanal) or {}
+    return e.get('text', '') if time.time() - e.get('ts', 0) < 1800 else ''
+
+
+def frage_text():
+    namen = liste()[:9]
+    zeilen = ['Bevor ich loslege: Wohin damit?', '0 · nur diese eine Sache (kein Projekt)']
+    zeilen += ['%d · %s' % (i + 1, n) for i, n in enumerate(namen)]
+    zeilen += ['%d · neues Projekt (oder: „neu Name“)' % (len(namen) + 1), 'Antworte mit der Zahl oder dem Namen.']
+    return '\n'.join(zeilen)
+
+
+def antwort(text, auftrag):
+    """Antwort auf frage_text: Projektname, '' fuer keins, None wenn es keine Antwort darauf war."""
+    t = str(text or '').strip().rstrip('.!').lower()
+    namen = liste()[:9]
+    if t in ('0', 'nur so', 'einmal', 'einzeln', 'kein projekt', 'keins', 'nur diese', 'allgemein', 'egal'):
         return ''
+    m = re.match(r'^(?:neu|neues projekt)\b[:\s]*(.*)$', t)
+    if t.isdigit() and 1 <= int(t) <= len(namen):
+        return namen[int(t) - 1]
+    if m or t == str(len(namen) + 1):
+        name = sauber(str(text).strip()[m.start(1):]) if m and m.group(1) else ''
+        name = name or vorschlag(auftrag)
+        starten(name)
+        return finde(name)
+    return finde(t) or None
+
+
+def vorschlag(auftrag):
+    fuell = ('bitte', 'mach', 'mal', 'mir', 'uns', 'einmal', 'alles', 'ueber', 'über', 'den', 'die', 'das', 'der', 'ein', 'eine',
+             'einen', 'fuer', 'für', 'mich', 'und', 'mit', 'findet', 'finde', 'recherchiere', 'recherchiert', 'baue', 'bau',
+             'erstelle', 'kannst', 'ich', 'du', 'zu', 'projekt', 'bericht', 'starte', 'lege', 'leg', 'an')
+    w = [x for x in re.findall(r'[A-Za-z0-9ÄÖÜäöüß]+', str(auftrag)) if x.lower() not in fuell]
+    return sauber('-'.join(w[:3])) or time.strftime('projekt-%Y%m%d-%H%M')
+
+
+def wissen():
+    """Was der Agent ueber das offene Projekt wissen muss - und nur darueber."""
+    d = aktiv()
+    if not d:
+        return ''
+    try:
+        with open(os.path.join(d, 'PROJEKT.md'), encoding='utf-8', errors='replace') as f:
+            md = f.read()
+    except OSError:
+        md = ''
+    if len(md) > 4000:
+        md = md[:2000] + '\n…\n' + md[-2000:]
+    return ('PROJEKT „%s“. Du arbeitest NUR an diesem Projekt; Themen aus anderen Chats gehen dich hier nichts an.\n'
+            'Dateien (lesen mit datei_lesen): %s\nWas feststeht (Ziel, Regeln, Stand) haeltst du in PROJEKT.md aktuell.\n\n%s'
+            % (AKTUELL, ', '.join(_liste(d)) or '-', md))
+
+
+def verlauf_notieren(auftrag, ergebnis):
+    d = aktiv()
+    if not d:
+        return
+    def kurz(t):
+        return next((z.strip() for z in str(t or '').split('\n') if z.strip()), '')[:160]
+    try:
+        ziel = os.path.realpath(os.path.join(d, 'PROJEKT.md'))
+        if ziel.startswith(os.path.realpath(d) + os.sep):
+            with open(ziel, 'a', encoding='utf-8') as f:
+                f.write('- %s · %s → %s\n' % (time.strftime('%d.%m. %H:%M'), kurz(auftrag), kurz(ergebnis) or '(ohne Antwort)'))
+    except OSError:
+        pass
 
 
 def _liste(d):
@@ -53,18 +213,21 @@ def _liste(d):
 
 
 def starten(name):
-    name = re.sub(r'[^A-Za-z0-9._-]+', '-', str(name).strip()).strip('.-')[:50]
+    global AKTUELL
+    name = finde(name) or sauber(name)
     if not name:
         return 'Fehler: Name fehlt.'
     d = os.path.join(ORT, name)
     if os.path.islink(d):
         return 'Fehler: %s ist eine Verknuepfung.' % name
     neu = not os.path.isdir(d)
-    os.makedirs(d, exist_ok=True)
-    os.makedirs(abschottung.CONF, exist_ok=True)
-    with open(MERKER, 'w') as f:
-        json.dump({'name': name}, f)
-    return 'Projekt %s: %s\n%s' % ('angelegt' if neu else 'geoeffnet', d, '\n'.join(_liste(d)) or '(noch leer)')
+    os.makedirs(os.path.join(d, 'wissen'), exist_ok=True)
+    md = os.path.join(d, 'PROJEKT.md')
+    if not os.path.lexists(md):
+        with open(md, 'w', encoding='utf-8') as f:
+            f.write(VORLAGE % name)
+    AKTUELL = name
+    return 'Projekt %s: %s\n%s' % ('angelegt' if neu else 'geoeffnet', d, '\n'.join(_liste(d)))
 
 
 def _pfad(pfad):

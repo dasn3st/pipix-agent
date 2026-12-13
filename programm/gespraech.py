@@ -16,6 +16,9 @@ NAMEN = {'telegram': 'Telegram', 'cli': 'CLI', 'sprache': 'Echo', 'display': 'Di
          'puls': 'Puls', 'plan': 'Plan'}
 
 
+PROJEKT = CHAT = ''     # setzt der Bot: in welchem Projekt und Chat gerade geredet wird
+
+
 def schreibe(rolle, quelle, text):
     text = str(text or '').strip()
     if not text:
@@ -24,8 +27,12 @@ def schreibe(rolle, quelle, text):
         os.makedirs(ORDNER, exist_ok=True)
         neu = not os.path.exists(DATEI)
         with open(DATEI, 'a', encoding='utf-8') as f:
-            f.write(json.dumps({'ts': time.time(), 'rolle': rolle, 'quelle': quelle, 'text': text[:6000]},
-                               ensure_ascii=False) + '\n')
+            eintrag = {'ts': time.time(), 'rolle': rolle, 'quelle': quelle, 'text': text[:6000]}
+            if PROJEKT:
+                eintrag['projekt'] = PROJEKT
+            if CHAT:
+                eintrag['chat'] = CHAT
+            f.write(json.dumps(eintrag, ensure_ascii=False) + '\n')
         if neu:
             os.chmod(DATEI, 0o600)
         if os.path.getsize(DATEI) > 600000:

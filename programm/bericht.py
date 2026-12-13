@@ -996,7 +996,16 @@ def _videos_finden(md, videos):
 
 # ------------------------------------------------------------------ Bauen
 AUTOMATIK = False      # setzt der Bot waehrend eines Plan-Laufs: solche Berichte heissen auto-...
+PROJEKT = ''           # setzt der Bot: Berichte gehoeren dann zu diesem Projekt
 GLEICH_STUNDEN = 24    # so lange ueberschreibt derselbe Titel seine eigene Datei, statt eine neue anzulegen
+
+
+def _zuordnung():
+    try:
+        with open(os.path.join(os.path.dirname(ORDNER), 'berichte_projekt.json'), encoding='utf-8') as f:
+            return json.load(f)
+    except (OSError, ValueError):
+        return {}
 
 
 def _dateiname(ziel, titel):
@@ -1005,7 +1014,7 @@ def _dateiname(ziel, titel):
     muster = re.compile(r'^%s\d{8}-\d{4}-%s\.md$' % (praefix, re.escape(_slug(titel))))
     try:
         alte = sorted(n for n in os.listdir(ziel) if muster.match(n)
-                      and time.time() - os.path.getmtime(os.path.join(ziel, n)) < GLEICH_STUNDEN * 3600)
+                      and _zuordnung().get(n[:-3], '') == PROJEKT and time.time() - os.path.getmtime(os.path.join(ziel, n)) < GLEICH_STUNDEN * 3600)
     except OSError:
         alte = []
     return alte[-1][:-3] if alte else '%s%s-%s' % (praefix, time.strftime('%Y%m%d-%H%M'), _slug(titel))
@@ -1020,6 +1029,11 @@ def bauen(titel, inhalt, untertitel='', videos=None, quellen=None, bilder=None,
     ziel = ordner or ORDNER
     os.makedirs(ziel, exist_ok=True)
     name = name or _dateiname(ziel, titel)                # fester Name = wird ueberschrieben
+    if PROJEKT and ziel == ORDNER:
+        zu = _zuordnung()
+        zu[name] = PROJEKT
+        with open(os.path.join(os.path.dirname(ORDNER), 'berichte_projekt.json'), 'w', encoding='utf-8') as f:
+            json.dump(zu, f, ensure_ascii=False)
     pfad_md = os.path.join(ziel, name + '.md')
     pfad_html = os.path.join(ziel, name + '.html')
 

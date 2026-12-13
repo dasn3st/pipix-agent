@@ -13,6 +13,7 @@ import http.server
 import ipaddress
 import json
 import os
+import projekt
 import re
 import secrets
 import shutil
@@ -180,10 +181,11 @@ def berichte():
         e['kurz'] = kurz
         e['titel'] = titel[:90] or re.sub(r'^(auto-)?\d{8}-\d{4}-', '', e['name']).replace('-', ' ')
     # Automatik (Plan-Laeufe, Waechter) und aeltere Fassungen gehoeren nicht zwischen die Ergebnisse
-    intern, gesehen = set(lese('berichte_intern.json', [])), set()
+    intern, gesehen, zu = set(lese('berichte_intern.json', [])), set(), lese('berichte_projekt.json', {})
     for e in liste:                                          # neueste zuerst
         e['auto'] = e['name'].startswith('auto-') or e['name'] in intern
-        schluessel = (e['auto'], e['titel'].lower())
+        e['projekt'] = zu.get(e['name'], '')
+        schluessel = (e['auto'], e['projekt'], e['titel'].lower())
         e['alt'] = bool(re.match(r'^(auto-)?\d{8}-', e['name'])) and schluessel in gesehen
         gesehen.add(schluessel)
     return liste
@@ -202,8 +204,10 @@ def bericht_pfad(name):
 def stand():
     zustand = lese('state.json', {})
     offen = lese('bestaetigung.json', {})
-    return {'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text')}
-                            for n in gespraech.letzte(40)],
+    wo, chat = projekt.wahl('web'), projekt.chatwahl('web')
+    return {'projekt': wo, 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text')}
+                            for n in [n for n in gespraech.letzte(400)
+                                      if n.get('projekt', '') == wo and n.get('chat', '') == chat][-40:]],
             'arbeitet': bool(zustand.get('busy')), 'gerade': str(zustand.get('text') or '')[:200],
             'bestaetigung': bool(offen.get('kennung')) and time.time() - float(offen.get('ts') or 0) < 600,
             'pis': pis(),
@@ -1060,6 +1064,14 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                 return self._raus(400, {'fehler': 'Schluessel nur ueber die https-Adresse eingeben.'})
             fehler = anbieter_tun(daten)
             return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
+        if self.path == '/projekt':
+            name = str(daten.get('name') or '')
+            if daten.get('neu') and projekt.sauber(name):
+                projekt.starten(name)
+                name = projekt.finde(name)
+            chat = projekt.neuer_chat(name) if daten.get('neuer_chat') else str(daten.get('chat') or '')
+            projekt.waehle('web', name, chat)
+            return self._raus(200, {'ok': True, 'projekt': projekt.wahl('web'), 'chat': projekt.chatwahl('web')})
         if self.path == '/tun':
             fehler = tun(daten)
             return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
