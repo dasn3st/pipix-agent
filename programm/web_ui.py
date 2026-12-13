@@ -459,6 +459,7 @@ def maschine():
             'memos': _sicher(memos_, []), 'skills': _sicher(_skills, []),
             'abschottung': _sicher(lambda: abschottung.eingeschaltet() and abschottung.bereit(), False),
             'anbieter': _sicher(_anbieter_liste, []), 'arten': {k: v[0] for k, v in ANBIETER.items()},
+            'update': _sicher(_update, {}),
             'befunde': _sicher(_befunde, {'zahl': {}, 'liste': []}), 'netze': _sicher(_netze, []),
             'vpn': _sicher(_vpn, {'aktiv': False, 'datei': False}), 'geraet': _sicher(_geraet, {}),
             'partner': _sicher(lambda: [p.get('name') for p in team.partner_liste().values()], []),
@@ -466,9 +467,36 @@ def maschine():
                         for b in abschottung.letzte(40)]}
 
 
+def update_tun(aktion):
+    """Pruefen und Sichern laufen hier; Einspielen als eigener Dienst, weil es diese Seite neu startet."""
+    import update
+    if aktion == 'update_pruefen':
+        update.main(['--pruefen'])
+    elif aktion == 'sicherung':
+        update.main(['--sichern'])
+    else:
+        if lese('update.json', {}).get('laeuft') and time.time() - lese('update.json', {}).get('ts', 0) < 300:
+            return 'Ein Update laeuft schon.'
+        befehl = ['sudo', '-n', 'systemd-run', '--quiet', '--collect', '--unit=pipix-update',
+                  '--uid=%d' % os.getuid(), '--setenv=HOME=%s' % os.path.expanduser('~'),
+                  sys.executable, os.path.join(HIER, 'update.py')] + (['--zurueck'] if aktion == 'update_zurueck' else [])
+        lauf = subprocess.run(befehl, capture_output=True, text=True, timeout=30)
+        if lauf.returncode:
+            return 'Konnte nicht starten: %s' % lauf.stderr.strip()[:120]
+    return ''
+
+
+def _update():
+    import update
+    return {'version': str(update.version().get('commit') or '')[:7], 'meldung': lese('update.json', {}).get('meldung', ''),
+            'laeuft': bool(lese('update.json', {}).get('laeuft'))}
+
+
 def tun(daten):
     """Knoepfe des Maschinenraums. Nur diese festen Aktionen, nie ein Befehl aus der Anfrage."""
     aktion, wert = daten.get('aktion'), daten.get('wert')
+    if aktion in ('update_pruefen', 'update', 'update_zurueck', 'sicherung'):
+        return update_tun(aktion)
     if aktion == 'telegram':
         schreibe('telegram_mode.json', {'enabled': bool(wert), 'ts': time.time()})
     elif aktion == 'modell' and wert in _modelle()['liste']:

@@ -2126,6 +2126,9 @@ def veraltet_melden():
 def main():
     GESTARTET[0] = time.time()
     args = sys.argv[1:]
+    if args and args[0] == 'update':
+        import update
+        sys.exit(update.main(args[1:]))
     if args and args[0] in ('-h', '--hilfe', '--help'):
         print(__doc__)
         print('Modi: --auto  --plan   (z. B.  pipix --plan "richte einen Nachtscan ein")')

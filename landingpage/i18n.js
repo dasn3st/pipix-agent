@@ -1,5 +1,6 @@
 // Zweisprachig (DE/EN): Deutsch steht im HTML, Englisch hier. Auswahl wird gemerkt.
 const EN = [
+  ['#selbst', 'Or do it yourself, one line on the Pi:'],
   ['#tour-k', 'In the browser'],
   ['#tour-h', 'One page for everything.'],
   ['#tour-p', 'The Pi serves its own interface, <strong>on your own network, with a password</strong>. On the left you talk to PIpix, on the right is what it made for you.'],

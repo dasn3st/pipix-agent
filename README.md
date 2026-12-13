@@ -209,6 +209,15 @@ Netzteil nicht sparen: Unterspannung lässt den Pi drosseln und kann die SD-Kart
 Du brauchst: Raspberry Pi (getestet 3B+ und 2 B; der Pi 2 braucht einen USB-WLAN-Stick), microSD-Karte (am besten 16 GB oder mehr) mit Kartenleser, ordentliches Netzteil, ein 3,5-Zoll-SPI-Touchdisplay (optional), Internet,
 Telegram-Bot-Token und einen Modell-Schlüssel (Ollama). Mehr brauchst du nicht; ein Deepgram-Schlüssel für bessere Sprache ist optional.
 
+**In einer Zeile** (auf dem Pi, als normaler Benutzer):
+```sh
+curl -fsSL https://pipix-agent.d4sn3st.dev/holen.sh | sh
+```
+Das lädt den neuesten Stand nach `~/pipix-quelle`, startet [`install.sh`](install.sh) und zeigt am Ende die Adresse zur Einrichtung.
+Mit Touchdisplay danach `sh ~/pipix-quelle/display/display-einrichten.sh` (siehe Weg 2). Wer nicht blind ausführen mag, liest vorher [`holen.sh`](holen.sh).
+
+**Aktualisieren:** `pipix update` oder im Browser unter Maschinenraum → Update & Sicherung. Vorher wird gesichert; startet ein Dienst danach nicht, kommt der alte Stand von selbst zurück.
+
 **Weg 1: ein Agent richtet alles ein (empfohlen zum Ausprobieren)**
 1. SD-Karte normal flashen, Pi ins Netz, SSH an.
 2. [`pipix-paket.zip`](zip-bauen.sh) bauen (`sh zip-bauen.sh`) und auf den Pi kopieren.

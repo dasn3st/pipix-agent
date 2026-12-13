@@ -87,6 +87,19 @@ Unter „Modelle & Schlüssel“ lassen sich weitere Anbieter anbinden (OpenRout
 DeepSeek, Mistral oder ein eigener Server im OpenAI-Format). Jeder wird vor dem Speichern getestet, als Ersatz oder
 als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und zeigt sie nie wieder an.
 
+## Aktualisieren und sichern
+| Befehl | Was passiert |
+|---|---|
+| `pipix update --pruefen` | nachsehen, ob es etwas Neues gibt |
+| `pipix update` | holen, sichern, einspielen, Dienste neu starten; fällt einer um, kommt der alte Stand zurück |
+| `pipix update --zurueck` | das letzte Update zurücknehmen |
+| `pipix update --sichern` | Gedächtnis, Skills, Einstellungen und Schlüssel in eine Datei unter `~/.pipix-backups` |
+| `pipix update --daten-zurueck DATEI` | diese Datei zurückspielen (der Stand davor wird zuerst gesichert) |
+
+Dasselbe gibt es im Browser unter Maschinenraum → „Update & Sicherung“. Aktualisiert wird nur, wenn du es anstößt.
+Die Sicherung enthält deine Schlüssel und liegt auf derselben SD-Karte: für den Ernstfall auf einen anderen Rechner kopieren.
+Ändern sich Systempakete oder Dienste, sagt das Update dazu, dass `install.sh` noch einmal laufen soll.
+
 ## Zugang absichern
 Nach der Einrichtung zwei Dinge tun: Die Passwörter aus dem Kartenabbild ändern (`passwd`), und SSH auf Schlüssel
 umstellen. Erst den eigenen Schlüssel hinterlegen und in einem zweiten Fenster prüfen (`ssh-copy-id benutzer@pi`), dann auf dem Pi:

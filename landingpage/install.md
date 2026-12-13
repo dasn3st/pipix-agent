@@ -16,12 +16,10 @@ Quelle (öffentlich, MIT-Lizenz): https://github.com/dasn3st/pipix-agent
 
 ## Installieren
 ```sh
-cd ~
-git clone https://github.com/dasn3st/pipix-agent.git pipix-quelle
-cd pipix-quelle
-sh install.sh            # mit Display-Autostart: sh install.sh --desktop
+curl -fsSL https://pipix-agent.d4sn3st.dev/holen.sh | sh            # mit Display-Autostart: … | sh -s -- --desktop
 ```
-Ohne Änderungen am System vorab testen: `sh install.sh --probe /tmp/pipix-probe`.
+Die Zeile lädt den neuesten Stand nach `~/pipix-quelle` und startet `install.sh`. Ist PIpix schon da, aktualisiert sie nur.
+Ohne Änderungen am System vorab testen: `… | sh -s -- --probe /tmp/pipix-probe`. Später aktualisieren: `pipix update`.
 
 **Mit Touchdisplay** zuerst die Display-Einrichtung. Lies dafür `ANLEITUNG-FUER-AGENTEN.md` im Repo und folge ihr Schritt für Schritt (Display einrichten, neu starten, **nochmal** ausführen, prüfen, Touch kalibrieren). Das ist der vollständige Ablauf mit Prüfung nach jedem Schritt.
 
