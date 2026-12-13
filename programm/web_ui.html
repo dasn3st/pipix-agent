@@ -16,6 +16,7 @@ main{flex:1;display:grid;grid-template-columns:var(--li,210px) 14px minmax(300px
 #f-chat.planmodus{box-shadow:inset 0 0 0 1px #af87ff}
 .karte select.kp{font:inherit;font-size:12px;background:transparent;color:inherit;border:1px solid #af87ff;border-radius:8px;padding:3px 6px;max-width:100%}
 .karte textarea.kb{width:100%;min-height:90px;box-sizing:border-box;font:inherit;font-size:12px;background:transparent;color:inherit;border:1px solid #af87ff;border-radius:8px;padding:6px;resize:vertical}
+#baum button{position:relative}#baum .mehr{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:0 6px;border-radius:6px;opacity:0}#baum button:hover .mehr,#baum button.an .mehr{opacity:.8}#baum .mehr:hover{background:#af87ff3a}@media(hover:none){#baum .mehr{opacity:.6}}#zmenu{position:fixed;z-index:99;background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:10px;padding:4px;font-size:13px;box-shadow:0 8px 24px #0008}#zmenu div{padding:6px 12px;border-radius:7px;cursor:pointer}#zmenu div:hover{background:#af87ff3a}#zmenu .rot{color:#ff7a85}#mdfenster{position:fixed;inset:0;z-index:98;background:#000b;display:flex;align-items:center;justify-content:center}#mdfenster>div{width:min(640px,92vw);background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:14px;padding:16px}#mdfenster textarea{width:100%;height:50vh;box-sizing:border-box;background:transparent;color:inherit;border:1px solid var(--r);border-radius:8px;padding:10px;font:13px ui-monospace,monospace;margin:8px 0}
 #tagmenu{position:fixed;z-index:99;background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:10px;padding:4px;max-height:240px;overflow:auto;min-width:220px;max-width:340px;box-shadow:0 8px 24px #0008;font-size:13px}#tagmenu div{padding:5px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tagmenu div.an{background:#af87ff3a}#tagmenu small{color:#999;margin-left:8px}
 #f-links{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;gap:8px}main.zu{grid-template-columns:0 0 minmax(300px,var(--l,1fr)) 14px minmax(0,var(--r2,1.3fr))}main.zu.nur{grid-template-columns:1fr}main.zu>#f-links,main.zu>#teiler0{visibility:hidden;overflow:hidden}#klappl{background:transparent;border:1px solid var(--r);border-radius:8px;color:inherit;font:inherit;padding:1px 8px;margin-right:8px;cursor:pointer}.lk{display:flex;flex-direction:column;gap:6px}.lk button{background:transparent;color:inherit;border:1px solid var(--r);border-radius:8px;padding:7px 10px;text-align:left;font:inherit;cursor:pointer}#baum button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;color:inherit;font:inherit;padding:6px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#baum button.p{font-weight:600;margin-top:8px}#baum button.c{padding-left:24px;color:var(--g)}#baum button:hover,.lk button:hover{background:#ffffff12}#baum button.an{background:#af87ff2e;color:inherit}
 @media(max-width:900px){#f-links{margin:0;max-height:180px}.lk{flex-direction:row}}
@@ -156,7 +157,7 @@ $('klappl').onclick=()=>links(linksBreite,!linksZu(),true);
   t.ondblclick=()=>links(210,false,true);
   t.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();links(linksBreite+(e.key==='ArrowLeft'?-20:20),false,true)}}}
 function planZeigen(s){$('f-chat').classList.toggle('planmodus',!!s.planen);
-  $('text').placeholder=s.planen?'Planmodus · /planen los startet':'Nachricht an PIpix …  (/ Befehle, # Projekte)'}
+  $('text').placeholder=s.planen?'Planmodus · /planen los startet':'Nachricht …  / oder #'}
 // #-Menue: in jedem Textfeld nach "#" Projekt/Chat waehlen oder neu anlegen
 let tagMenu=null,tagFeld=null,tagWahl=0,tagListe=[];
 const BEFEHLE=[['planen','erst fragen, nichts ausführen'],['planen los','Plan ausführen'],['planen aus','Planmodus beenden'],
@@ -206,13 +207,32 @@ function projektStand(s){
       const farbe=g.name?projektFarbe(nr++):'';
       const zeile=(text,klasse,an,chat)=>{const b=el('button',klasse+(an?' an':''),text);b.type='button';b.title=text;b.onclick=()=>wechsle({name:g.name,chat});z.push(b)};
       zeile('#'+(g.name||'Allgemein'),'p',g.name===p&&!c,'');
+      if(g.name)mehr(z[z.length-1],{projekt:g.name});
       if(farbe){const punkt=el('span','pf');punkt.style.background=farbe;z[z.length-1].prepend(punkt)}
-      for(const x of g.chats)zeile('#'+(x.tag||x.titel),'c',x.id===c,x.id)}
+      for(const x of g.chats){zeile('#'+(x.tag||x.titel),'c',x.id===c,x.id);mehr(z[z.length-1],{chat:x.id,titel:x.titel})}}
     $('baum').replaceChildren(...z);
     const x=((s.baum||[]).find(g=>g.name===p)||{chats:[]}).chats.find(x=>x.id===c);
     if($('ansicht').value==='universum')male_liste();
     $('wobinich').textContent='· '+(p?'📁 '+p:'Allgemein')+(x?' · '+x.titel:'')}
   chatJetzt=c;if(p!==projektJetzt){projektJetzt=p;holeListe()}}
+// ⋯ an jeder Zeile: umbenennen, Ziel und Regeln bearbeiten, loeschen
+let zmenu=null;const zmenuZu=()=>{if(zmenu)zmenu.remove();zmenu=null};
+document.addEventListener('pointerdown',e=>{if(zmenu&&!zmenu.contains(e.target))zmenuZu()});
+async function verwalte(d){const r=await post('verwalten',d);if(!r.ok){alert(r.d.fehler||'Hat nicht geklappt.');return false}baumStand='';letzte='';projektJetzt=null;await hole();return r.d}
+function mehr(zeile,was){const m=el('span','mehr','⋯');m.title='Bearbeiten';zeile.append(m);
+  m.onclick=e=>{e.stopPropagation();zmenuZu();zmenu=el('div','');zmenu.id='zmenu';
+    const punkt=(t,f,k='')=>{const z=el('div',k,t);z.onclick=()=>{zmenuZu();f()};zmenu.append(z)};
+    if(was.projekt){const n=was.projekt;
+      punkt('Umbenennen',()=>{const neu=(prompt('Neuer Name für #'+n+':',n)||'').trim();if(neu&&neu!==n)verwalte({was:'umbenennen',ziel:n,neu})});
+      punkt('Ziel & Regeln bearbeiten',()=>bearbeite(n));
+      punkt('Löschen',()=>confirm('#'+n+' löschen? Der Ordner kommt in den Papierkorb, die Ergebnisse nach Allgemein.')&&verwalte({was:'loeschen',ziel:n}),'rot')}
+    else{punkt('Umbenennen',()=>{const neu=(prompt('Neuer Titel:',was.titel)||'').trim();if(neu)verwalte({was:'chat_umbenennen',ziel:was.chat,neu})});
+      punkt('Löschen',()=>confirm('Chat „'+was.titel+'“ löschen?')&&verwalte({was:'chat_loeschen',ziel:was.chat}),'rot')}
+    document.body.append(zmenu);const r=m.getBoundingClientRect();zmenu.style.left=r.left+'px';zmenu.style.top=Math.min(r.bottom+4,innerHeight-zmenu.offsetHeight-8)+'px'}}
+async function bearbeite(name){const r=await post('verwalten',{was:'lesen',ziel:name});if(!r.ok)return;
+  const h=el('div','');h.id='mdfenster';const k=el('div',''),t=el('textarea','');t.value=r.d.text;
+  const knopfzeile=el('div','kk');knopfzeile.append(knopf('Speichern',async()=>{if(await verwalte({was:'speichern',ziel:name,neu:t.value}))h.remove()}),knopf('Abbrechen',()=>h.remove()));
+  k.append(el('h3','','#'+name+' · Ziel, Regeln, Stand'),t,knopfzeile);h.append(k);document.body.append(h);t.focus()}
 async function wechsle(d){const r=await post('projekt',d);if(r.ok){baumStand='';letzte='';hole()}}
 $('l-chat').onclick=()=>wechsle({name:projektJetzt,neuer_chat:true});
 $('l-projekt').onclick=()=>{const n=(prompt('Wie soll das Projekt heißen?')||'').trim();if(n)wechsle({name:n,neu:true})};

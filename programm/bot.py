@@ -32,6 +32,7 @@ import charakter
 import grundausstattung
 import post
 import projekt
+import verwalten
 import eingang_auto
 
 # ---- Tool-Registry (Phase 1) -----------------------------------------
@@ -835,7 +836,7 @@ SCHWERE_WERKZEUGE = ('recherche_parallel', 'bericht_erstellen', 'team_delegiere'
                      'projekt_starten', 'datei_schreiben', 'datei_aendern', 'projekt_befehl')
 AUFTRAGSWORT = re.compile(r'recherch|rechach|\bsuch|\bfinde|\bmach|\bbau|erstell|\bpr(ü|ue)f|\bcheck|\bguck|\bschau|\bhol\b|\bholt\b|'
                           r'\blos\b|leg los|\bstarte|fang an|bericht|\bweiter\b|zweiten? lauf|\bschreib|\bvergleich|^\s*(ja|jo|jup|klar|gerne|ok|okay)\b|'
-                          r'\bleg(e)?\b|anlegen|programmier|\bfix|reparier|(ä|ae)nder|\bf(ü|ue)g|\bpass|\bentfern|benenn|\btest|\bstart', re.I)
+                          r'\bleg(e)?\b|anlegen|l(ö|oe)sch|verschieb|programmier|\bfix|reparier|(ä|ae)nder|\bf(ü|ue)g|\bpass|\bentfern|benenn|\btest|\bstart', re.I)
 REDEWUNSCH = re.compile(r'besprech|\breden\b|quatschen|was (meinst|denkst|h(ä|ae)ltst)|deine meinung|erst ?mal (nur )?(reden|fragen)|'
                         r'noch nicht|nicht (gleich )?los|^\s*(warum|wieso|weshalb|was soll)\b', re.I)
 REDEN_HINWEIS = ('[System] Er bespricht gerade etwas mit dir, das ist noch kein Auftrag. Antworte im Gespraech: kurz, '
@@ -853,8 +854,11 @@ def nur_reden(text):
 # Groessere Arbeit: vorher fragen, wohin damit
 GROSSE_ARBEIT = re.compile(r'recherch|rechach|bericht|\bbau|programmier|projekt|erstell|analys|entwickl|\bsammel|vergleich', re.I)
 KANAELE = ('telegram', 'cli', 'sprache', 'display', 'web')
+# Verwalten ("loesche/verschiebe/benenne ... Projekt") ist keine grosse Arbeit: nicht nach dem Wohin fragen
+VERWALTEN = re.compile(r'l(ö|oe)sch|umbenenn|\bbenenn|verschieb|neues? (projekt|chat)|projekt\b.{0,60}\banlegen|'
+                       r'\bleg\w*\b.{0,60}\b(projekt|chat)|hashtag|(ziel|regeln) (von|vom|für|fuer|bei)', re.I)
 # Planmodus: nur fragen und planen. Nichts anlegen, verschicken oder ausfuehren.
-PLAN_GESPERRT = SCHWERE_WERKZEUGE + ('plan_anlegen', 'plan_loeschen', 'telegram_senden', 'datei_schicken', 'telegram_dokument',
+PLAN_GESPERRT = SCHWERE_WERKZEUGE + ('ordnung', 'plan_anlegen', 'plan_loeschen', 'telegram_senden', 'datei_schicken', 'telegram_dokument',
                                      'kalender_eintragen', 'kalender_loeschen', 'wecker_stellen', 'wecker_loeschen',
                                      'browser', 'team_frage', 'nmap_scan')
 PLAN_HINWEIS = ('[System] PLANMODUS. Ihr plant nur, du fuehrst nichts aus. Frag wie ein kurzer Fragebogen: hoechstens 3 '
@@ -1067,6 +1071,7 @@ def tools_schema():
             schema.append(werkzeug)
     # MCP-Server: Werkzeuge aus dem Cache (startet keinen Server, kostet nichts)
     schema.extend(projekt.schemas())
+    schema.append(verwalten.schema())
     try:
         import mcp
         schema.extend(mcp.schemas())
@@ -1581,10 +1586,11 @@ ORDNUNG (immer einhalten)
 2. Alles gehoert zu einem Projekt oder ausdruecklich nach Allgemein. #Name in einer Nachricht oder Notiz ist die Zuordnung. Rate nie ein Projekt; bei Zweifel frag mit den vorhandenen Hashtags. Neue Projekte nur, wenn der Mensch es verlangt.
 3. Im Projekt gilt PROJEKT.md. Halte dort Ziel, Regeln und Stand aktuell. Nichts aus anderen Projekten hineinmischen.
 4. Post aus Chrome ohne klares Projekt bleibt im Board, bis der Mensch es zuordnet.
-5. /planen = Planmodus: nur fragen und den Plan festhalten, nichts ausfuehren.
-6. Antworte immer: Ergebnis, Rueckfrage oder warum es nicht ging. Nie still bleiben.
-7. Interne Waechter-, Puls- und Testarbeit gehoert nicht in seine Ergebnisse, Ueberschriften oder sein Gedaechtnis.
-8. Ueberschriften sagen, worum es wirklich geht, damit er es wiederfindet."""
+5. Projekte, Chats, Ergebnisse und Karten aenderst du auf Zuruf (auch gesprochen) mit projekt_starten und ordnung. Behaupte nie eine Aenderung ohne Werkzeug.
+6. /planen = Planmodus: nur fragen und den Plan festhalten, nichts ausfuehren.
+7. Antworte immer: Ergebnis, Rueckfrage oder warum es nicht ging. Nie still bleiben.
+8. Interne Waechter-, Puls- und Testarbeit gehoert nicht in seine Ergebnisse, Ueberschriften oder sein Gedaechtnis.
+9. Ueberschriften sagen, worum es wirklich geht, damit er es wiederfindet."""
 
 
 def lade(name, standard):
@@ -2234,7 +2240,7 @@ class Bot:
                 self._projekt_setzen(name)
                 return wartet, False
         eigen = getattr(self, '_dokument', False) or getattr(self, '_foto', False)
-        if projekt.AKTUELL or eigen or nur_reden(t) or not GROSSE_ARBEIT.search(t):
+        if projekt.AKTUELL or eigen or nur_reden(t) or VERWALTEN.search(t) or not GROSSE_ARBEIT.search(t):
             return text, False
         genannt = re.search(r'\b(?:projekt|im)\s+([\wÄÖÜäöüß.-]+)', t, re.I)
         if genannt and projekt.finde(genannt.group(1)):
@@ -2252,6 +2258,13 @@ class Bot:
         # Steuerbefehle von CLI/Display bleiben dort (kein Rauschen auf dem Handy).
         quelle = getattr(self, 'quelle', 'system')
         self._intern = bool(befehl) and quelle not in ('telegram', 'web')   # im Web-Chat Antwort zeigen
+        if quelle in KANAELE and not befehl and getattr(self, '_karten_projekt', None) is None:
+            meldung = verwalten.bestaetigt(quelle, text)      # Antwort auf „wirklich löschen?“
+            if meldung is not None:
+                self._intern = False
+                self._projekt_setzen(projekt.wahl(quelle), projekt.chatwahl(quelle))
+                gespraech.schreibe('du', quelle, text.strip())
+                return self.sende(meldung)
         ziel = getattr(self, '_karten_projekt', None)     # Board-Karte mit festem Projekt
         if quelle in KANAELE:
             if ziel is None:
@@ -3832,6 +3845,10 @@ class Bot:
             return t
         if getattr(self, '_planen', False) and name in PLAN_GESPERRT:
             return 'Planmodus: noch nicht ausfuehren. Frag weiter oder fasse den Plan zusammen.'
+        if name == verwalten.WERKZEUG:
+            if getattr(self, '_intern', False) or getattr(self, 'quelle', '') not in KANAELE:
+                return 'Fehler: Ordnung nur auf Auftrag deines Menschen.'
+            return verwalten.werkzeug(args, self.quelle)
         if name in projekt.NAMEN:
             if getattr(self, 'quelle', '') == 'team':
                 return 'Fehler: Projekte nur auf Auftrag deines Menschen.'

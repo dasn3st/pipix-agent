@@ -14,6 +14,7 @@ import ipaddress
 import json
 import os
 import projekt
+import verwalten
 import re
 import secrets
 import shutil
@@ -1025,6 +1026,18 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if not self._verschluesselt():
                 return self._raus(403, {'fehler': 'HTTPS erforderlich'})
             return self._raus(200, universum_daten(ORDNER, daten))
+        if self.path == '/verwalten':        # Menue links: umbenennen, beschreiben, loeschen
+            was, z, neu = daten.get('was'), str(daten.get('ziel') or ''), str(daten.get('neu') or '')
+            if was == 'lesen':
+                md = verwalten.beschreibung(z)
+                return self._raus(200, {'text': md}) if md is not None else self._raus(400, {'fehler': 'Gibt es nicht.'})
+            vtun = {'umbenennen': lambda: verwalten.umbenennen(z, neu), 'loeschen': lambda: verwalten.loeschen(z),
+                   'speichern': lambda: verwalten.beschreibung_schreiben(z, neu),
+                   'chat_umbenennen': lambda: verwalten.chat_aendern(z, titel=neu),
+                   'chat_loeschen': lambda: verwalten.chat_aendern(z, weg=True)}.get(was)
+            meldung = vtun() if vtun else 'Fehler: unbekannt.'
+            return self._raus(400 if meldung.startswith('Fehler') else 200,
+                              {'fehler': meldung} if meldung.startswith('Fehler') else {'ok': meldung})
         if self.path == '/tag-neu':          # nur anlegen, nichts umschalten
             name = str(daten.get('name') or '')
             if projekt.starten(name).startswith('Fehler'):
