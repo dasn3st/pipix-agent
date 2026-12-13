@@ -404,3 +404,5 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
   .tdrei{grid-template-columns:1fr;gap:1.4rem}
 }
 .selbst{margin-top:.8rem;font-size:.82rem;color:var(--dim);line-height:1.7}.selbst code{display:inline-block;font:500 .8rem ui-monospace,"SF Mono",Menlo,monospace;color:#e6e0f5;background:rgba(0,0,0,.6);border:1px solid var(--linie);border-radius:8px;padding:.3em .6em;user-select:all;overflow-wrap:anywhere}
+
+.tfenster.tpi{max-width:420px}
