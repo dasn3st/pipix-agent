@@ -113,11 +113,53 @@ def chat_benennen(kennung, text):
 def chats(name):
     d = _lies(CHATS)
     eigene = sorted((k for k, c in d.items() if c.get('projekt') == name), key=lambda k: -d[k].get('ts', 0))[:30]
-    return [{'id': k, 'titel': d[k].get('titel') or 'Neuer Chat'} for k in eigene]
+    return [{'id': k, 'titel': d[k].get('titel') or 'Neuer Chat', 'tag': sauber(d[k].get('titel') or 'Neuer-Chat')}
+            for k in eigene]
 
 
 def baum():
     return [{'name': n, 'chats': chats(n)} for n in [''] + liste()]
+
+
+def aus_tag(text):
+    """#Projekt, #Allgemein oder #Chat-Titel -> (Projekt, Chat-Kennung), sonst None."""
+    for wort in re.findall(r'(?<![\w/])#([\wÄÖÜäöüß._-]+)', str(text or '')):
+        wort = wort.strip('._-')
+        if wort.lower() == 'allgemein':
+            return '', ''
+        if wort and finde(wort):
+            return finde(wort), ''
+        for name in [''] + liste():
+            for c in chats(name):
+                if c['tag'].lower() == wort.lower():
+                    return name, c['id']
+    return None
+
+
+def aus_notiz(notiz):
+    """Wohin will der Mensch seine Post? (Name, neu_anlegen). Name None = unklar, '' = Allgemein."""
+    t = ' '.join(str(notiz or '').split())
+    m = re.search(r'(?:neue[sn]?\s+projekt|projekt\s+neu)(?:\s+an\b)?\s*[:,]?\s*(?:(?:namens|mit (?:dem )?namen|und nenne? es)\s+)?'
+                  r'(?:[„"\']([^“”"\']{2,50})[“”"\']|((?!an\b)[\wÄÖÜäöüß][\wÄÖÜäöüß-]+(?:\s+(?-i:[A-ZÄÖÜ0-9])[\wäöüß-]*)*))', t, re.I)
+    if m:
+        name = sauber(m.group(1) or m.group(2))
+        return (finde(name), False) if finde(name) else (name or None, bool(name))
+    glatt = lambda x: ' '.join(re.sub(r'[^a-z0-9äöüß]+', ' ', str(x).lower()).split())
+    g = ' %s ' % glatt(t)
+    treffer = []
+    for name in liste() + ['Allgemein']:
+        n = glatt(name)
+        if ' ' in n:                 # mehrteilige Namen sind eindeutig genug
+            passt = ' %s ' % n in g
+        else:                        # einzelne Woerter nur, wenn klar als Ziel gemeint
+            passt = bool(re.search(r' (?:projekt|zu|zum|für|fuer|in|ins|nach|bei) %s ' % re.escape(n), g)
+                         or re.match(r'\W*%s\s*(?:[:,–-]|$)' % re.escape(name), t, re.I)
+                         or re.search(r'[#@]%s\b' % re.escape(name), t, re.I))
+        if passt:
+            treffer.append(name)
+    if len(treffer) != 1:
+        return None, False
+    return ('' if treffer[0] == 'Allgemein' else treffer[0]), False
 
 
 def planen_seit(kanal):

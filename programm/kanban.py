@@ -42,13 +42,23 @@ def _finde(karten, kennung):
     return next((k for k in karten if k.get('id') == kennung), None)
 
 
-def neu(text):
+def merke(kennung, **felder):
+    """Zusatzfelder einer Karte setzen; laeuft sie gerade, bleibt sie wie sie ist."""
+    with aendern() as karten:
+        k = _finde(karten, kennung)
+        if not k or k['spalte'] == 'arbeit':
+            return False
+        k.update(felder)
+    return True
+
+
+def neu(text, **mehr):
     text = str(text or '').strip()[:2000]
     while text.lower().startswith('[voice]'):
         text = text[7:].strip()
     if not text or text.startswith('/'):
         return None
-    karte = {'id': secrets.token_hex(6), 'text': text, 'spalte': 'offen', 'ts': time.time(), 'ergebnis': ''}
+    karte = {'id': secrets.token_hex(6), 'text': text, 'spalte': 'offen', 'ts': time.time(), 'ergebnis': '', **mehr}
     with aendern() as karten:
         karten.append(karte)
     return karte

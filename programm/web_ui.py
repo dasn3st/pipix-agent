@@ -451,7 +451,29 @@ def board_tun(daten):
         if daten.get('los'):
             kanban.starte(karte['id'])
         return ''
-    if was == 'start':
+    if was == 'text':
+        text = str(daten.get('text') or '').strip()[:2000]
+        k = next((k for k in kanban.lesen() if k['id'] == kennung), None)
+        if not text or text.startswith('/') or not k:
+            return 'Bitte Text schreiben (Befehle mit / gehen hier nicht).'
+        felder = {'text': text, 'ergebnis': ''}
+        tag = projekt.aus_tag(text) if k.get('post') else None
+        if tag:
+            felder.update(projekt=tag[0], chat=tag[1])
+        return '' if kanban.merke(kennung, **felder) else 'Laeuft gerade, warte kurz.'
+    if was in ('start', 'projekt'):
+        k = next((k for k in kanban.lesen() if k['id'] == kennung), None)
+        if was == 'projekt':
+            name = str(daten.get('projekt') or '')
+            if daten.get('neu'):
+                if projekt.starten(name).startswith('Fehler'):
+                    return 'Diesen Namen kann ich nicht anlegen.'
+            if name and not projekt.finde(name):
+                return 'Dieses Projekt gibt es nicht.'
+            if not kanban.merke(kennung, projekt=projekt.finde(name), chat='', ergebnis=''):
+                return 'Laeuft schon oder gibt es nicht mehr.'
+        elif k and k.get('post') and 'projekt' not in k:
+            return 'Waehl zuerst auf der Karte ein Projekt aus.'
         return '' if kanban.starte(kennung) else 'Laeuft schon oder gibt es nicht mehr.'
     if was == 'spalte' and daten.get('spalte') in ('offen', 'fertig'):     # nach 'arbeit' nur ueber Start
         return '' if kanban.setze(kennung, daten['spalte']) else 'Gibt es nicht mehr.'
@@ -1007,6 +1029,11 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             else:
                 projekt.planen('web', False)
             return self._raus(200, {'ok': True})
+        if self.path == '/tag-neu':          # nur anlegen, nichts umschalten
+            name = str(daten.get('name') or '')
+            if projekt.starten(name).startswith('Fehler'):
+                return self._raus(400, {'fehler': 'Diesen Namen kann ich nicht anlegen.'})
+            return self._raus(200, {'name': projekt.finde(projekt.sauber(name))})
         if self.path == '/nachricht':
             fehler = nachricht(daten.get('text'))
             return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})

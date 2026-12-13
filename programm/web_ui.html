@@ -14,6 +14,9 @@ main{flex:1;display:grid;grid-template-columns:var(--li,210px) 14px minmax(300px
 #f-rechts>h2.rt{display:flex;gap:4px;padding:8px 10px}h2.rt button{background:transparent;border:0;border-bottom:2px solid transparent;color:var(--g);font:inherit;font-weight:600;padding:5px 10px;cursor:pointer;margin:0}h2.rt button.an{color:inherit;border-bottom-color:#af87ff}
 .pf{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px}#ppx-ebene{display:none;gap:4px;padding:0 14px 8px}#f-rechts.ppx-on #ppx-ebene{display:flex}#ppx-ebene button{background:transparent;border:1px solid var(--r);border-radius:99px;color:var(--g);font:inherit;padding:3px 14px;cursor:pointer}#ppx-ebene button.an{color:inherit;border-color:#af87ff;background:#af87ff2e}
 #planwahl{display:flex;align-items:center;gap:8px;padding:0 16px 8px;cursor:pointer;user-select:none;font-size:13px}#planwahl span{color:var(--g);font-size:12px}#planwahl input{flex:0 0 16px;width:16px;height:16px;margin:0;padding:0;accent-color:#af87ff}#f-chat:has(#planen:checked){box-shadow:inset 0 0 0 1px #af87ff}
+.karte select.kp{font:inherit;font-size:12px;background:transparent;color:inherit;border:1px solid #af87ff;border-radius:8px;padding:3px 6px;max-width:100%}
+.karte textarea.kb{width:100%;min-height:90px;box-sizing:border-box;font:inherit;font-size:12px;background:transparent;color:inherit;border:1px solid #af87ff;border-radius:8px;padding:6px;resize:vertical}
+#tagmenu{position:fixed;z-index:99;background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:10px;padding:4px;max-height:240px;overflow:auto;min-width:220px;max-width:340px;box-shadow:0 8px 24px #0008;font-size:13px}#tagmenu div{padding:5px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tagmenu div.an{background:#af87ff3a}#tagmenu small{color:#999;margin-left:8px}
 #f-links{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;gap:8px}main.zu{grid-template-columns:0 0 minmax(300px,var(--l,1fr)) 14px minmax(0,var(--r2,1.3fr))}main.zu.nur{grid-template-columns:1fr}main.zu>#f-links,main.zu>#teiler0{visibility:hidden;overflow:hidden}#klappl{background:transparent;border:1px solid var(--r);border-radius:8px;color:inherit;font:inherit;padding:1px 8px;margin-right:8px;cursor:pointer}.lk{display:flex;flex-direction:column;gap:6px}.lk button{background:transparent;color:inherit;border:1px solid var(--r);border-radius:8px;padding:7px 10px;text-align:left;font:inherit;cursor:pointer}#baum button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;color:inherit;font:inherit;padding:6px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#baum button.p{font-weight:600;margin-top:8px}#baum button.c{padding-left:24px;color:var(--g)}#baum button:hover,.lk button:hover{background:#ffffff12}#baum button.an{background:#af87ff2e;color:inherit}
 @media(max-width:900px){#f-links{margin:0;max-height:180px}.lk{flex-direction:row}}
 #teiler0,#teiler{cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}#teiler0:after,#teiler:after{content:"";width:4px;height:44px;border-radius:4px;background:var(--r)}#teiler0:hover:after,#teiler0:focus-visible:after,#teiler0.zieht:after,#teiler:hover:after,#teiler:focus-visible:after,#teiler.zieht:after{background:var(--v)}main.zieht{user-select:none;cursor:col-resize}main.zieht iframe{pointer-events:none}
@@ -158,6 +161,35 @@ $('planen').onchange=async e=>{const k=e.target;k.blur();
   if(k.checked){await post('planen',{an:true});return}
   const los=planStand&&confirm('Plan jetzt ausführen?\n\nOK = PIpix legt los · Abbrechen = nur den Planmodus beenden');
   await post('planen',{an:false,los});planStand=false};
+// #-Menue: in jedem Textfeld nach "#" Projekt/Chat waehlen oder neu anlegen
+let tagMenu=null,tagFeld=null,tagWahl=0,tagListe=[];
+const tagZu=()=>{if(tagMenu)tagMenu.remove();tagMenu=null};
+function tagStueck(f){const m=f.value.slice(0,f.selectionStart??0).match(/(?:^|\s)#([\wÄÖÜäöüß._-]*)$/);return m?m[1]:null}
+function tagAlle(){const l=[];let nr=0;for(const g of projektBaum){if(g.name)l.push({tag:g.name,art:'Projekt',farbe:projektFarbe(nr++)});
+  for(const c of g.chats)l.push({tag:c.tag||c.titel,art:'Chat in '+(g.name||'Allgemein')})}l.push({tag:'Allgemein',art:'ohne Projekt'});return l}
+function tagZeigen(f){const w=tagStueck(f);if(w===null)return tagZu();
+  const q=w.toLowerCase(),alle=tagAlle();tagListe=alle.filter(x=>x.tag.toLowerCase().includes(q)).slice(0,30);
+  if(!alle.some(x=>x.tag.toLowerCase()===q))tagListe.push({neu:true,tag:w,art:''});
+  if(!tagMenu){tagMenu=el('div','');tagMenu.id='tagmenu';document.body.append(tagMenu)}
+  tagFeld=f;tagWahl=Math.min(tagWahl,tagListe.length-1);tagMalen();
+  const r=f.getBoundingClientRect(),oben=r.top>innerHeight/2;tagMenu.style.left=Math.max(8,r.left)+'px';
+  tagMenu.style.top=oben?'':r.bottom+4+'px';tagMenu.style.bottom=oben?innerHeight-r.top+4+'px':''}
+function tagMalen(){tagMenu.replaceChildren(...tagListe.map((x,i)=>{const z=el('div',i===tagWahl?'an':'',x.neu?'+ Neues Projekt'+(x.tag?' „'+x.tag+'“':' …'):'#'+x.tag);
+  if(x.farbe){const p=el('span','pf');p.style.background=x.farbe;z.prepend(p)}if(x.art)z.append(el('small','',x.art));
+  z.onpointerdown=e=>{e.preventDefault();tagNehmen(i)};return z}));tagMenu.querySelector('.an')?.scrollIntoView({block:'nearest'})}
+async function tagNehmen(i){const x=tagListe[i],f=tagFeld;tagZu();if(!x||!f)return;let name=x.tag;
+  if(x.neu){name=name||(prompt('Name des neuen Projekts:')||'').trim();if(!name)return;
+    const r=await post('tag-neu',{name});if(!r.ok){alert(r.d.fehler||'Hat nicht geklappt.');return}name=r.d.name;
+    if(!projektBaum.some(g=>g.name===name))projektBaum.push({name,chats:[]})}
+  const pos=f.selectionStart,vor=f.value.slice(0,pos).replace(/#[\wÄÖÜäöüß._-]*$/,'#'+name+' ');
+  f.value=vor+f.value.slice(pos);f.focus();f.setSelectionRange(vor.length,vor.length)}
+const tagTauglich=f=>f&&(f.id==='text'||f.id==='btext'||f.classList?.contains('kb'));
+document.addEventListener('input',e=>{if(tagTauglich(e.target)){tagWahl=0;tagZeigen(e.target)}});
+document.addEventListener('keydown',e=>{if(!tagMenu||e.target!==tagFeld)return;
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){tagWahl=(tagWahl+(e.key==='ArrowDown'?1:tagListe.length-1))%tagListe.length;tagMalen()}
+  else if(e.key==='Enter'||e.key==='Tab')tagNehmen(tagWahl);else if(e.key==='Escape')tagZu();else return;
+  e.preventDefault();e.stopPropagation()},true);
+document.addEventListener('focusout',e=>{if(e.target===tagFeld)setTimeout(()=>{if(document.activeElement!==tagFeld)tagZu()},150)});
 let projektJetzt='',chatJetzt='',baumStand='',projektBaum=[],alleBerichte=[];
 const PFARBEN=['#ac82ff','#55ceff','#52efcc','#ffb76a','#ff72bf','#778dff','#ffe066','#8ae06a','#ff8a80','#4dd0e1'];
 function projektFarbe(i){return PFARBEN[i%PFARBEN.length]}
@@ -168,9 +200,9 @@ function projektStand(s){
     for(const g of s.baum||[]){
       const farbe=g.name?projektFarbe(nr++):'';
       const zeile=(text,klasse,an,chat)=>{const b=el('button',klasse+(an?' an':''),text);b.type='button';b.title=text;b.onclick=()=>wechsle({name:g.name,chat});z.push(b)};
-      zeile(g.name||'Allgemein','p',g.name===p&&!c,'');
+      zeile('#'+(g.name||'Allgemein'),'p',g.name===p&&!c,'');
       if(farbe){const punkt=el('span','pf');punkt.style.background=farbe;z[z.length-1].prepend(punkt)}
-      for(const x of g.chats)zeile(x.titel,'c',x.id===c,x.id)}
+      for(const x of g.chats)zeile('#'+(x.tag||x.titel),'c',x.id===c,x.id)}
     $('baum').replaceChildren(...z);
     const x=((s.baum||[]).find(g=>g.name===p)||{chats:[]}).chats.find(x=>x.id===c);
     if($('ansicht').value==='universum')male_liste();
@@ -308,7 +340,7 @@ let boardAlt='',boardStand=0;
 const SPALTEN={offen:'Offen',arbeit:'In Arbeit',fertig:'Fertig'};
 async function brett(d){const r=await post('board',d);$('berr').textContent=r.ok?'':r.d.fehler||'Hat nicht geklappt.';await holeBoard();return r.ok}
 async function holeBoard(){
-  boardStand=Date.now();const r=await fetch('board');if(!r.ok)return;const l=(await r.json()).karten,j=JSON.stringify(l);if(j===boardAlt)return;boardAlt=j;
+  boardStand=Date.now();const r=await fetch('board');if(!r.ok)return;const l=(await r.json()).karten,j=JSON.stringify(l);if(j===boardAlt||document.querySelector('textarea.kb'))return;boardAlt=j;
   $('spalten').replaceChildren(...Object.keys(SPALTEN).map(s=>{
     const karten=l.filter(k=>k.spalte===s).sort((a,b)=>b.ts-a.ts),sp=el('div','spalte');sp.append(el('h3','',SPALTEN[s]+' · '+karten.length));
     if(s!=='arbeit'){sp.ondragover=e=>{e.preventDefault();sp.classList.add('drop')};sp.ondragleave=()=>sp.classList.remove('drop');sp.ondrop=e=>{e.preventDefault();sp.classList.remove('drop');brett({was:'spalte',id:e.dataTransfer.getData('text'),spalte:s})}}
@@ -316,11 +348,19 @@ async function holeBoard(){
     for(const k of karten){const c=el('div','karte');c.draggable=true;c.ondragstart=e=>e.dataTransfer.setData('text',k.id);
       c.append(reich(el('div','kt'),k.text));
       if(s==='arbeit')c.append(el('small','g',$('gerade').textContent==='bereit'?'wartet oder fragt im Chat nach':'PIpix arbeitet …'));
-      if(k.ergebnis){const d=document.createElement('details');d.append(el('summary','','Ergebnis'),reich(el('div','kt'),k.ergebnis));c.append(d)}
+      if(k.ergebnis&&k.post&&k.projekt===undefined)c.append(el('small','g',k.ergebnis));
+      else if(k.ergebnis){const d=document.createElement('details');d.append(el('summary','','Ergebnis'),reich(el('div','kt'),k.ergebnis));c.append(d)}
       const kn=el('div','kk');
-      if(s!=='arbeit')kn.append(knopf(s==='fertig'?'Nochmal':'Starten',()=>brett({was:'start',id:k.id})));
+      if(k.post&&k.projekt!==undefined)c.append(el('small','g','Projekt: '+(k.projekt||'Allgemein')));
+      if(s!=='arbeit'&&k.post&&k.projekt===undefined){const w=el('select','kp');w.add(new Option('Projekt wählen …',''));w.add(new Option('Allgemein','a'));
+        for(const g of projektBaum)if(g.name)w.add(new Option(g.name,'p'+g.name));w.add(new Option('+ Neues Projekt …','n'));
+        w.onchange=()=>{const v=w.value;if(!v)return;const neu=v==='n',name=neu?(prompt('Name des neuen Projekts:')||'').trim():v.slice(1);
+          if(neu&&!name){w.value='';return}brett({was:'projekt',id:k.id,projekt:name,neu})};kn.append(w)}
+      else if(s!=='arbeit')kn.append(knopf(s==='fertig'?'Nochmal':'Starten',()=>brett({was:'start',id:k.id})));
       if(s==='offen')kn.append(knopf('Erledigt',()=>brett({was:'spalte',id:k.id,spalte:'fertig'})));
       if(s!=='offen')kn.append(knopf('Zurück',()=>brett({was:'spalte',id:k.id,spalte:'offen'})));
+      if(s!=='arbeit')kn.append(knopf('Bearbeiten',()=>{const t=el('textarea','kb');t.value=k.text;c.draggable=false;
+        const zu=()=>{t.classList.remove('kb');boardAlt=''},sp=knopf('Speichern',()=>{const v=t.value;zu();brett({was:'text',id:k.id,text:v})});c.querySelector('.kt').replaceWith(t);kn.replaceChildren(sp,knopf('Abbrechen',()=>{zu();holeBoard()}));t.focus()}));
       kn.append(knopf('✕',()=>confirm('Karte löschen?')&&brett({was:'weg',id:k.id}),'rot'));c.append(kn);sp.append(c)}
     return sp}))}
 async function neueKarte(los){const t=$('btext').value.trim();if(t&&await brett({was:'neu',text:t,los}))$('btext').value=''}
@@ -1068,7 +1108,7 @@ const PIpixSterne=(()=>{
   const worte=q.toLowerCase().trim().split(/\s+/),rows=[];
   (await r.json()).projekte.forEach((p,i)=>{
    if(kind&&kind!=='p'+i)return;
-   const neu=[...p.chats.map(c=>({title:'💬 '+c.titel,ts:c.ts,chat:{name:p.name,chat:c.id}})),
+   const neu=[...p.chats.map(c=>({title:'#'+(c.tag||c.titel),ts:c.ts,chat:{name:p.name,chat:c.id}})),
     ...alleBerichte.filter(e=>e.projekt===p.name&&!e.auto&&!e.alt).map(e=>({title:e.titel,text:e.kurz||'',ts:e.ts,report:e})),
     ...p.dateien.map(d=>({title:d.pfad,text:d.text,ts:d.ts}))];
    for(const z of [{title:p.name,text:neu.length+' Sachen in diesem Projekt',chat:{name:p.name,chat:''}},...neu])

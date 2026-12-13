@@ -275,3 +275,6 @@ Im Universum gibt es zwei Ebenen: „Gedächtnis“ (nach Art) und „Projekte�
 
 ### Planen
 Haken „Planen“ unter dem Chat: PIpix fragt wie ein Fragebogen und führt nichts aus. Haken raus, „Plan jetzt ausführen?“ bestätigen, dann legt er los. In Telegram: `/planen`, `/planen los`, `/planen aus`.
+
+### Hashtags und Post
+`#Projekt` oder `#Chat` im Chat, in der Post-Notiz oder auf einer Board-Karte ordnet zu; nach `#` erscheint eine Auswahlliste (mit „Neues Projekt“). Post aus Chrome ohne erkennbares Projekt wartet im Board, Karten lassen sich bearbeiten.
