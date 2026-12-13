@@ -701,6 +701,131 @@ def schalten(daten):
         schreibe('team_auto.json', {'an': bool(daten['team'])})
 
 
+# PIPIX-UNIVERSUM-1.0
+"""Lesefunktion für PIpix. Wird direkt in web_ui.py eingefügt."""
+def universum_daten(ordner, anfrage):
+    import collections
+    import datetime
+    import itertools
+    import json
+    import math
+    import re
+    import sqlite3
+    from pathlib import Path
+
+    basis = Path(ordner).resolve()
+    art = str(anfrage.get('art') or '')
+    wortfolge = str(anfrage.get('suche') or '')[:96].casefold().split()
+    try:
+        seite = min(100000, max(0, int(anfrage.get('seite', 0))))
+    except (ValueError, TypeError, OverflowError):
+        seite = 0
+    limit = 96 if art else 24
+    start = seite * limit
+    ergebnis, hinweise = [], []
+    weiter = False
+    privat = re.compile(
+        r'(?i)(?:\b(?:passwor[dt]|passphrase|api[ _-]?key|secret|zugangsdaten|'
+        r'access[ _-]?token|bearer|private[ _-]?key|pin[ -]?code)\b|'
+        r'\b(?:sk-[a-zA-Z0-9_-]{16,}|gh[pousr]_[a-zA-Z0-9]{20,}|[0-9]{7,}:[\w-]{25,}))')
+
+    def lokal(p):
+        return p.is_file() and not p.is_symlink() and basis in p.resolve().parents
+
+    def ausgabe(typ, ts, s, zusatz=''):
+        txt = ' '.join(str(s or '').split())
+        if not txt or privat.search(txt) or not all(w in txt.casefold() for w in wortfolge):
+            return None
+        try:
+            zeit = float(ts or 0)
+            if not math.isfinite(zeit) or abs(zeit) > 8640000000000:
+                zeit = 0
+        except (ValueError, OverflowError, TypeError):
+            zeit = 0
+        return dict(kind=typ, ts=zeit, title=txt[:72] + ('…' if len(txt) > 72 else ''),
+                    text=(zusatz + txt[:600] + (' …' if len(txt) > 600 else '')))
+
+    def wissen():
+        p = basis / 'gedaechtnis.db'
+        if not lokal(p):
+            return
+        db = sqlite3.connect(p.as_uri() + '?mode=ro', uri=True, timeout=.45)
+        try:
+            db.execute('PRAGMA query_only=ON')
+            # Nach der Einfügereihenfolge lesen, ohne die FTS-Tabelle zu sortieren.
+            for ts, txt, quelle in db.execute('SELECT zeit, inhalt, quelle FROM notizen ORDER BY rowid DESC'):
+                if str(quelle).casefold() not in ('system-seed', 'system', 'intern', 'secret'):
+                    yield ausgabe('wissen', ts, txt)
+        finally:
+            db.close()
+
+    def fragen():
+        p = basis / 'gespraech.jsonl'
+        if not lokal(p):
+            return
+        # PIpix bewahrt höchstens 400 Beiträge für die aktive Unterhaltung auf.
+        with p.open('rb') as f:
+            if p.stat().st_size > 3200000:
+                f.seek(-3200000, 2)
+                f.readline()
+            letzte = collections.deque(f, maxlen=400)
+        for zeile in reversed(letzte):
+            try:
+                n = json.loads(zeile)
+            except (ValueError, UnicodeError):
+                continue
+            if isinstance(n, dict) and n.get('rolle') == 'du':
+                txt = str(n.get('text') or '').strip()
+                if not txt.startswith(('/', 'Datei:', 'Foto geschickt')):
+                    yield ausgabe('fragen', n.get('ts'), txt)
+
+    def aufgaben():
+        p = basis / 'kanban.json'
+        if not lokal(p):
+            return
+        if p.stat().st_size > 3200000:
+            raise ValueError('Board zu groß')
+        status = {'offen': 'Offen', 'arbeit': 'In Arbeit', 'fertig': 'Fertig'}
+        karten = json.loads(p.read_text(encoding='utf-8'))
+        for k in sorted((e for e in karten if isinstance(e, dict)),
+                        key=lambda e: float(e.get('ts') or 0), reverse=True):
+            yield ausgabe('aufgaben', k.get('ts'), k.get('text'), status.get(k.get('spalte'), 'Board') + ' · ')
+
+    def memos():
+        d = basis / 'transkripte'
+        if not d.is_dir() or d.is_symlink():
+            return
+        kopf = re.compile(r'^## (\d{2}:\d{2}:\d{2}) \(\d+s Audio\)\s*$', re.M)
+        for p in sorted(d.glob('????-??-??.md'), reverse=True):
+            if not lokal(p) or not re.fullmatch(r'\d{4}-\d\d-\d\d', p.stem):
+                continue
+            if p.stat().st_size > 2000000:
+                hinweise.append('Große Memodatei übersprungen')
+                continue
+            teile = kopf.split(p.read_text(encoding='utf-8', errors='replace'))
+            for i in range(len(teile)-2, 0, -2):
+                try:
+                    ts = datetime.datetime.fromisoformat(p.stem + 'T' + teile[i]).timestamp()
+                except ValueError:
+                    continue
+                yield ausgabe('memos', ts, teile[i+1])
+
+    for typ, fn, name in [('wissen', wissen, 'Wissen'), ('fragen', fragen, 'Fragen'),
+                          ('aufgaben', aufgaben, 'Aufgaben'), ('memos', memos, 'Memos')]:
+        if art and typ != art:
+            continue
+        daten = fn()
+        try:
+            gruppe = list(itertools.islice(filter(None, daten), start, start + limit + 1))
+            weiter |= len(gruppe) > limit
+            ergebnis.extend(gruppe[:limit])
+        except (OSError, sqlite3.Error, ValueError, TypeError, OverflowError):
+            hinweise.append(name + ' nicht verfügbar')
+        finally:
+            daten.close()
+    return {'rows': ergebnis, 'more': weiter, 'warn': '. '.join(dict.fromkeys(hinweise))}
+
+
 class Anfrage(http.server.BaseHTTPRequestHandler):
     server_version = 'PIpix'
     sys_version = ''
@@ -854,6 +979,10 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                               % (kennung, SITZUNG_TAGE * 86400))
         if not self._angemeldet():
             return self._raus(401, {'fehler': 'bitte anmelden'})
+        if self.path == '/universum':
+            if not self._verschluesselt():
+                return self._raus(403, {'fehler': 'HTTPS erforderlich'})
+            return self._raus(200, universum_daten(ORDNER, daten))
         if self.path == '/nachricht':
             fehler = nachricht(daten.get('text'))
             return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})

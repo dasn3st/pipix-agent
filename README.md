@@ -117,6 +117,10 @@ Der Pi liefert seine eigene Seite aus, im eigenen Netz, mit Passwort. Links wird
 
 **Desktop im Browser.** Für den Notfall: der Desktop des Pi direkt in der Weboberfläche, mit Passwort und nur über https. [So geht es](docs/BEDIENUNG.md#der-desktop-im-browser-notfallzugriff).
 
+<img src="docs/bilder/web-universum.jpg" alt="Das Gedächtnis als Sternenkarte in der Weboberfläche" width="100%">
+
+**Gedächtnis-Universum.** Alles, was PIpix gesammelt hat, als Sternenkarte zum Durchklicken (Ansichtsmenü „Universum“).
+
 **Terminal und Ergebnisse.** Unter dem Chat klappt eine echte Shell auf: für den Pi, per `ssh` für den zweiten Pi oder deinen eigenen Rechner, nur über https und mit nochmaliger Passwortabfrage. Die Ergebnisse sind nach Tagen gefärbt, tragen „Neu“ oder „Aktualisiert“, und abgebrochene Aufträge stellst du mit einem Klick fertig. Ansicht: Liste, Kacheln oder große Kacheln. Jeder Pi hat im Maschinenraum seine eigene Modell-Auswahl.
 
 <table>

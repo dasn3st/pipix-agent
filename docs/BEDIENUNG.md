@@ -106,6 +106,10 @@ Bei „Ergebnisse“ auf **🖥 Desktop** tippen, Web-Passwort eingeben (nur üb
 - Der VNC-Server hört nur auf dem Pi selbst, mit Zufallspasswort je Start. Von außen geht es nur durch die angemeldete Weboberfläche.
 - Er braucht spürbar Speicher, und jeder Klick dauert auf dem Pi etwas. Für Befehle ist das Terminal unter dem Chat schneller.
 
+## Gedächtnis-Universum
+
+Bei „Ergebnisse“ im Ansichtsmenü **Universum** wählen: Notizen, deine Fragen, Aufgaben, Memos, Recherchen und Kurier als Sternenkarte. Antippen zeigt den Eintrag, die Suche filtert, „Liste“ schaltet zurück. Die Persönlichen Auszüge gibt es nur angemeldet und über https. Gezeichnet wird in deinem Browser, nicht auf dem Pi.
+
 ## Browser-Steuerung
 
 - Im Chat sagen, was er auf einer Seite tun soll („Geh auf …, such nach …, filtere nach …“). Zum reinen Lesen nimmt er weiter die sparsamen Werkzeuge.
