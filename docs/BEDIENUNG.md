@@ -288,3 +288,4 @@ Im allgemeinen Chat (Web und Telegram) braucht jede Nachricht ein `#Projekt`, so
 Neue Nachrichten: An Projekt und Chat links blinkt eine Zahl, bis du sie gesehen hast (auch im Reiter-Titel).
 Unterkategorien: `#Projekt_Thema` legt unter dem Projekt eine eigene Stufe an (`#Projekt_Thema_Detail` eine tiefer), nach dem Unterstrich klappt die Liste auf. „Neuer Chat“ plus `#Projekt` hängt den frischen Chat unter das Projekt; das `+` an der Projektzeile tut dasselbe.
 `/neu` in einem Projekt verlangt einen Namen und öffnet damit einen frischen Unterchat (der alte bleibt). Ist ein Projekt offen, steht rechts der Block „Projektbeschreibung“ mit Beschreibung und Anweisungen (in `PROJEKT.md`); der Agent liest sie bei jeder Frage im Projekt mit.
+Briefings tragen immer `#Briefing` (vom zweiten Pi `#Briefing_<Name>`), Netzteil- und andere Puls-Warnungen liegen unter `#PIpix_Warnungen`. Jede Nachricht zeigt ihre Uhrzeit.

@@ -1852,6 +1852,17 @@ class Bot:
                 return False
 
     def sende(self, text, knoepfe=None, sprechen_=False):
+        if getattr(self, 'quelle', '') in ('plan', 'puls') and not knoepfe:
+            try:
+                import team
+                marke = team.melden(self.quelle, str(text))
+                if marke:
+                    text = '%s\n%s' % (marke, text)
+            except Exception as e:
+                print('melden:', type(e).__name__, flush=True)
+        kopf = getattr(self, '_kopf', '')
+        if kopf and '#' + kopf.lower() not in str(text)[:80].lower():
+            text = '#%s\n%s' % (kopf, text)
         if getattr(self, 'quelle', '') == 'team' and not knoepfe:
             # Antwort geht an den Partner-Agenten (nicht an Telegram); Rueckfragen mit Knoepfen
             # an den Menschen laufen weiter normal.
@@ -2850,6 +2861,13 @@ class Bot:
             self.quelle, self._intern = 'puls', True     # Telegram ja, Chat und Gespraech nein
             log_aktivitaet('memory', 'Puls: ' + meldung.replace('\n', ' ')[:200])
             self.sende('💓 Puls\n' + meldung)
+            try:                                  # auch in der Web-Seite sichtbar: #PIpix_Warnungen
+                wo = gespraech.PROJEKT, gespraech.CHAT
+                gespraech.PROJEKT, gespraech.CHAT = projekt.ablage('PIpix', 'Warnungen')
+                gespraech.schreibe('pipix', 'puls', '💓 Puls\n' + meldung)
+                gespraech.PROJEKT, gespraech.CHAT = wo
+            except Exception as e:
+                print('Puls ablegen:', type(e).__name__, flush=True)
             self._intern = False
         t = getattr(self, '_puls_thread', None)
         if (t and t.is_alive()) or time.time() - getattr(self, '_puls_gesehen', 0) < 20:
@@ -2886,9 +2904,19 @@ class Bot:
             log_aktivitaet('think', 'Briefing %s' % zeit)
             bericht.AUTOMATIK = True
             try:
-                self._eigenes_gespraech(lambda: self.denke(eingang_auto.AUFTRAG_BRIEFING % zeit))
+                self._eigenes_gespraech(lambda: self._briefing_lauf(zeit))
             finally:
                 bericht.AUTOMATIK = False
+
+    def _briefing_lauf(self, zeit):
+        """Jedes Briefing traegt #Briefing: liegt in dem Projekt und steht zusaetzlich in Allgemein."""
+        name = projekt.finde('Briefing') or projekt.neuer_tag('#Briefing')
+        gespraech.PROJEKT = bericht.PROJEKT = name
+        gespraech.AUS, self._kopf = '' if name else None, name
+        try:
+            self.denke(eingang_auto.AUFTRAG_BRIEFING % zeit)
+        finally:
+            gespraech.AUS, self._kopf = None, ''
 
     def _eigenes_gespraech(self, arbeit):
         """Automatik (Plaene, Briefing) laeuft getrennt: sie sieht dein Gespraech nicht und mischt sich nicht hinein.

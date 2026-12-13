@@ -253,6 +253,12 @@ def unterchat(name, titel, offen='', anlegen=True):
     return kennung
 
 
+def ablage(name, unter=''):
+    """Projekt (und Unterchat) fuer automatische Meldungen; legt beides bei Bedarf an."""
+    p = finde(name) or neuer_tag('#' + name)
+    return p, (unterchat(p, unter) if p and unter else '')
+
+
 def aus_tag(text, offen='', anlegen=True):
     """#Projekt, #Projekt_Unterthema, #Allgemein oder #Chat-Titel -> (Projekt, Chat-Kennung), sonst None."""
     for wort in re.findall(r'(?<![\w/])#([\wÄÖÜäöüß._-]+)', str(text or '')):

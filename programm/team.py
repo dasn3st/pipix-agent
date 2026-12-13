@@ -189,6 +189,48 @@ def _anfrage(peer, methode, pfad, daten=None, timeout=15):
         return json.load(a)
 
 
+def meldung_eingang(peer, d):
+    """Routine-Meldung eines Partners ablegen: Briefings unter #Briefing_<Name>, Puls unter #PIpix_Warnungen."""
+    import gespraech
+    import projekt
+    text = str(d.get('text') or '').strip()[:6000]
+    if not text:
+        return False
+    puls = d.get('art') == 'puls'
+    von = re.sub(r'[^\wÄÖÜäöüß-]', '', str(peer.get('name') or ''))[:30] or 'Partner'
+    name, chat = projekt.ablage('PIpix' if puls else 'Briefing', 'Warnungen' if puls else von)
+    gespraech.PROJEKT, gespraech.CHAT, gespraech.AUS = name, chat, None if puls else ''
+    try:
+        gespraech.schreibe('pipix', 'team', '%s · %s' % (von, text))
+    finally:
+        gespraech.PROJEKT, gespraech.CHAT, gespraech.AUS = '', '', None
+    return True
+
+
+def melden(quelle, text):
+    """Routine-Meldungen (Plan, Puls) zusaetzlich an die Zentrale schicken (team.json: melden_an).
+    Rueckgabe: der Hashtag fuer die Meldung, '' wenn dieses Geraet selbst die Zentrale ist."""
+    ziel = _lies().get('melden_an')
+    if not ziel:
+        return ''
+    alle = list(partner_liste().values())
+    peer = next((p for p in alle if p.get('name') == ziel), alle[0] if len(alle) == 1 else None)
+    if not peer:
+        return ''
+    daten = {'art': 'puls' if quelle == 'puls' else 'briefing', 'text': str(text)[:4000]}
+
+    def los():
+        for warten in (0, 60, 600):
+            time.sleep(warten)
+            try:
+                _anfrage(peer, 'POST', '/meldung', daten)
+                return
+            except Exception as e:
+                print('Meldung an die Zentrale nicht angekommen:', type(e).__name__, flush=True)
+    threading.Thread(target=los, daemon=True).start()
+    return '#PIpix_Warnungen' if quelle == 'puls' else '#Briefing_%s' % re.sub(r'[^\wÄÖÜäöüß-]', '', mein_name())
+
+
 def _roh(host, port, pfad, daten=None, timeout=6):
     """Unsignierter Aufruf (nur /hallo und die Kopplung)."""
     body = json.dumps(daten).encode() if daten is not None else None
@@ -1047,6 +1089,8 @@ class Griff(http.server.BaseHTTPRequestHandler):
                 return self._senden(200 if b else 404, {'b64': b})
             if pfad == '/post/gelesen':
                 return self._senden(200, {'ok': post_als_gelesen(json.loads(body or b'{}').get('namen', []))})
+            if pfad == '/meldung':
+                return self._senden(200, {'ok': meldung_eingang(p, json.loads(body or b'{}'))})
             if pfad == '/schwarm':
                 code, antwort = _schwarm_eingang(p, json.loads(body or b'{}'))
                 return self._senden(code, antwort)
