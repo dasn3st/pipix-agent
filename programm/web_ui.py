@@ -28,6 +28,7 @@ import urllib.parse
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 import abschottung                                 # noqa: E402
+import unfertig                                    # noqa: E402
 import gespraech                                   # noqa: E402
 import kanban                                      # noqa: E402
 import kalender                                    # noqa: E402
@@ -547,6 +548,15 @@ def _update():
 def tun(daten):
     """Knoepfe des Maschinenraums. Nur diese festen Aktionen, nie ein Befehl aus der Anfrage."""
     aktion, wert = daten.get('aktion'), daten.get('wert')
+    if aktion in ('fertigstellen', 'verwerfen'):
+        eintrag = unfertig.finde(str(wert))
+        if not eintrag:
+            return 'Den Auftrag gibt es nicht mehr.'
+        if aktion == 'fertigstellen':
+            _inbox('web', unfertig.WEITER + eintrag['text'])
+        else:
+            unfertig.loesche(eintrag['id'])
+        return ''
     if aktion in ('update_pruefen', 'update', 'update_zurueck', 'sicherung'):
         return update_tun(aktion)
     if aktion == 'vorlesen':
@@ -679,7 +689,7 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
             if pfad == '/berichte':
-                return self._raus(200, {'liste': berichte()})
+                return self._raus(200, {'liste': berichte(), 'unfertig': unfertig.liste()})
             datei = bericht_pfad(urllib.parse.unquote(pfad[len('/bericht/'):]))
             if datei:
                 with open(datei, 'rb') as f:

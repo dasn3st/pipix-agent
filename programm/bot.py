@@ -1253,6 +1253,15 @@ def _sprich_async(text):
     threading.Thread(target=_run, daemon=True).start()
 
 
+def _unfertig(was, *args):
+    """Liste der nicht beendeten Auftraege pflegen. Darf nie einen Auftrag stoeren."""
+    try:
+        import unfertig
+        getattr(unfertig, was)(*args)
+    except Exception as e:
+        print('Unfertig-Liste:', type(e).__name__, flush=True)
+
+
 def _geraet_modell():
     try:
         with open('/proc/device-tree/model') as f:
@@ -2803,7 +2812,17 @@ class Bot:
         # Display weiss jetzt: Bot denkt nach
         schreibe_state('confused', self.auftrag[:140], busy=True)
         log_aktivitaet('think', f'Auftrag: {self.auftrag[:120]}')
-        erledigt = self.schritt()
+        merken = self.quelle != 'team' and not self.stimme and not getattr(self, '_intern', False)
+        if merken:
+            _unfertig('beginn', self.auftrag)
+        try:
+            erledigt = self.schritt()
+        except Exception:
+            if merken:
+                _unfertig('ende', self.auftrag, False)
+            raise
+        if merken:
+            _unfertig('ende', self.auftrag, erledigt is not False)
         # Gedaechtnis sofort sichern — vor allem anderen, damit ein Absturz nichts kostet
         try:
             with open(STATE) as _f:

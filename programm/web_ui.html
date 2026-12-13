@@ -35,6 +35,9 @@ select{background:#0d0d10;color:var(--t);border:1px solid var(--r);border-radius
 @media(max-width:900px){#pille{width:100%;display:flex;gap:6px;flex-wrap:wrap}}.tabs{display:flex;gap:4px;padding:8px 10px 0}.tabs button{background:transparent;color:var(--g);border:0;border-bottom:2px solid transparent;border-radius:0;padding:4px 8px 6px;font-size:11px;letter-spacing:.12em;font-weight:600}
 .tabs button.an{color:var(--t);border-bottom-color:var(--v)}
 .liste{flex:1;overflow:auto;padding:6px 14px 14px}.e{padding:10px 0;border-bottom:1px solid var(--r)}.e b{display:block;font-weight:600}.e small{color:var(--g)}
+.e.zeit{padding-left:10px;border-left:3px solid var(--zf,var(--r));margin-bottom:2px}.z-heute{--zf:#af87ff}.z-gestern{--zf:#ff87d7}.z-woche{--zf:#6aa9ff}.z-alt{--zf:#5a5a63}.z-offen{--zf:#ffc857}
+.liste .gruppe.zeit{color:var(--zf)}.mark{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.04em;border-radius:99px;padding:1px 7px;margin-right:6px;vertical-align:1px}
+.mark.erst{background:linear-gradient(90deg,#af87ff,#ff87d7);color:#111}.mark.akt{border:1px solid #6fe0b0;color:#6fe0b0}.mark.offen{background:#ffc857;color:#111}.e.ueberholt{opacity:.55}
 .e button,.kn{background:transparent;border:1px solid var(--v);color:var(--t);border-radius:8px;padding:3px 10px;font:inherit;font-size:12px;margin:6px 6px 0 0;text-decoration:none;display:inline-block}
 a{color:var(--v);overflow-wrap:anywhere}.m.ich a{color:#14101c}a.dom{font-size:12px}code{font-family:ui-monospace,Menlo,monospace;font-size:12px;background:#0d0d10;border-radius:4px;padding:1px 4px}
 #blatt{flex:1;display:flex;flex-direction:column;min-height:0}.kopfz{display:flex;gap:8px;align-items:center;padding:8px 10px;border-bottom:1px solid var(--r)}.kopfz .kn{margin:0;white-space:nowrap}#titel{font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
@@ -109,24 +112,47 @@ async function oeffne(datei,titel){
   $('text-md').replaceChildren(...t.split('\n').map(z=>{const h=/^#{1,4}\s+/.exec(z);const d=el(h?'span':'div',h?'h':'');reich(d,h?z.slice(h[0].length):z);if(!z)d.append(' ');return d}));
   $('text-md').scrollTop=0}
 async function holeListe(){
-  listeStand=Date.now();const r=await fetch('berichte');if(!r.ok)return;const l=(await r.json()).liste;
+  listeStand=Date.now();const r=await fetch('berichte');if(!r.ok)return;const antwort=await r.json(),l=antwort.liste,offenNeu=antwort.unfertig||[];
   const neu=new Map();for(const e of l){if(e.html)neu.set(e.name+'.html',e.titel);if(e.md)neu.set(e.name+'.md',e.titel)}
-  if(JSON.stringify(l)===JSON.stringify(liste))return;liste=l;dateien=neu;letzte='';male_liste()}
+  if(JSON.stringify(l)===JSON.stringify(liste)&&JSON.stringify(offenNeu)===JSON.stringify(unfertig))return;unfertig=offenNeu;liste=l;dateien=neu;letzte='';male_liste()}
+let unfertig=[];const gesehen=JSON.parse(localStorage.getItem('gesehen')||'{}'),angestossen=new Set();
 const ARTEN={alle:'Alle',recherche:'Recherchen',kurier:'Kurier',wissen:'Gedächtnis',sonst:'Sonstiges'};
 const artVon=e=>/^\d{8}-/.test(e.name)?'recherche':e.name.startsWith('kurier')?'kurier':e.name.startsWith('gedaechtnis')?'wissen':'sonst';
 function zeitraum(ts){const h=new Date();h.setHours(0,0,0,0);const d=ts*1000;return d>=h?'Heute':d>=h-864e5?'Gestern':d>=h-6*864e5?'Letzte 7 Tage':'Älter'}
+// Neu / aktualisiert: was in den letzten 3 Tagen kam und in diesem Browser noch nicht geoeffnet wurde
+function markiere(){const juengste={},doppelt=new Set();
+  for(const e of liste)if(artVon(e)==='recherche'){const k=e.titel.toLowerCase();if(!juengste[k])juengste[k]=e;else{doppelt.add(k);if(e.ts>juengste[k].ts)juengste[k]=e}}
+  return e=>{const datiert=artVon(e)==='recherche',k=e.titel.toLowerCase();
+    if(datiert&&juengste[k]!==e)return 'ueberholt';
+    if(Date.now()/1000-e.ts>3*86400||gesehen[e.name]>=e.ts)return '';
+    return !datiert||doppelt.has(k)||gesehen[e.name]?'akt':'neu'}}
+const FARBE={'Heute':'z-heute','Gestern':'z-gestern','Letzte 7 Tage':'z-woche','Älter':'z-alt'};
 function male_liste(){
-  const zahl={alle:liste.length};for(const e of liste)zahl[artVon(e)]=(zahl[artVon(e)]||0)+1;
-  $('arten').replaceChildren(...Object.keys(ARTEN).filter(k=>zahl[k]).map(k=>{const b=el('button',k===art?'an':'',ARTEN[k]+' '+zahl[k]);b.onclick=()=>{art=k;male_liste()};return b}));
-  const worte=$('suche').value.toLowerCase().split(/\s+/).filter(Boolean),o=$('ordnung').value;
-  const l=liste.filter(e=>(art==='alle'||artVon(e)===art)&&worte.every(w=>(e.titel+' '+e.name).toLowerCase().includes(w)));
+  const stand=markiere(),frisch=e=>['neu','akt'].includes(stand(e));
+  const zahl={alle:liste.length,neue:liste.filter(frisch).length,offen:unfertig.length};for(const e of liste)zahl[artVon(e)]=(zahl[artVon(e)]||0)+1;
+  if((art==='neue'&&!zahl.neue)||(art==='offen'&&!zahl.offen))art='alle';
+  const namen={...ARTEN,neue:'Neu',offen:'Unfertig'};
+  $('arten').replaceChildren(...['alle','neue','offen','recherche','kurier','wissen','sonst'].filter(k=>zahl[k]).map(k=>{const b=el('button',k===art?'an':'',namen[k]+' '+zahl[k]);b.onclick=()=>{art=k;male_liste()};return b}));
+  const worte=$('suche').value.toLowerCase().split(/\s+/).filter(Boolean),o=$('ordnung').value,passt=t=>worte.every(w=>t.toLowerCase().includes(w));
+  const l=liste.filter(e=>(art==='alle'||(art==='neue'?frisch(e):artVon(e)===art))&&passt(e.titel+' '+e.name));
   l.sort(o==='az'?(a,b)=>a.titel.localeCompare(b.titel,'de'):o==='alt'?(a,b)=>a.ts-b.ts:(a,b)=>b.ts-a.ts);
-  const teile=[];let gruppe='';
-  for(const e of l){
-    if(o!=='az'&&zeitraum(e.ts)!==gruppe){gruppe=zeitraum(e.ts);teile.push(el('div','gruppe',gruppe))}
-    const d=el('div','e'),k=el('small');k.append(el('span','art',ARTEN[artVon(e)]),new Date(e.ts*1000).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}));d.append(el('b','',e.titel),k,el('br'));
-    for(const [f,name] of [['html','Seite ansehen'],['md','Markdown']])if(e[f]){const b=el('button','',name);b.onclick=()=>oeffne(e.name+'.'+f,e.titel);d.append(b)}teile.push(d)}
-  if(!l.length)teile.push(el('small','g',liste.length?'Nichts gefunden.':'Noch keine Berichte. Bitte PIpix: „Recherchiere … und mach mir einen Bericht.“'));
+  const wann=ts=>new Date(ts*1000).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}),teile=[];
+  const offene=(art==='alle'||art==='offen')?unfertig.filter(u=>passt(u.text)):[];
+  if(offene.length)teile.push(el('div','gruppe zeit z-offen','Nicht fertig geworden'));
+  for(const u of offene){const d=el('div','e zeit z-offen'),k=el('small');k.append(el('span','mark offen','UNFERTIG'),wann(u.ts));d.append(el('b','',u.text.slice(0,120)+(u.text.length>120?' …':'')),k,el('br'));
+    const laeuft=angestossen.has(u.id),f=el('button','',laeuft?'Ist unterwegs …':'Fertigstellen'),weg=el('button','','Verwerfen');f.disabled=laeuft;
+    f.onclick=async()=>{angestossen.add(u.id);male_liste();const r=await post('tun',{aktion:'fertigstellen',wert:u.id});if(!r.ok){angestossen.delete(u.id);male_liste()}};
+    weg.onclick=async()=>{if(!confirm('Diesen unfertigen Auftrag aus der Liste nehmen?'))return;await post('tun',{aktion:'verwerfen',wert:u.id});unfertig=unfertig.filter(x=>x!==u);male_liste()};
+    d.append(f,weg);teile.push(d)}
+  let gruppe='';
+  for(const e of (art==='offen'?[]:l)){
+    const z=zeitraum(e.ts),m=stand(e);
+    if(o!=='az'&&z!==gruppe){gruppe=z;teile.push(el('div','gruppe zeit '+FARBE[z],z))}
+    const d=el('div','e zeit '+FARBE[z]+(m==='ueberholt'?' ueberholt':'')),k=el('small');
+    if(m==='neu'||m==='akt')k.append(el('span','mark '+(m==='neu'?'erst':m),m==='neu'?'NEU':'AKTUALISIERT'));
+    k.append(el('span','art',ARTEN[artVon(e)]),wann(e.ts)+(m==='ueberholt'?' · ältere Fassung':''));d.append(el('b','',e.titel),k,el('br'));
+    for(const [f,name] of [['html','Seite ansehen'],['md','Markdown']])if(e[f]){const b=el('button','',name);b.onclick=()=>{gesehen[e.name]=e.ts;localStorage.setItem('gesehen',JSON.stringify(gesehen));male_liste();oeffne(e.name+'.'+f,e.titel)};d.append(b)}teile.push(d)}
+  if(!l.length&&!offene.length)teile.push(el('small','g',liste.length?'Nichts gefunden.':'Noch keine Berichte. Bitte PIpix: „Recherchiere … und mach mir einen Bericht.“'));
   $('liste').replaceChildren(...teile)}
 let raumStand=0;
 const offen=new Set(['System','Schnell']);
