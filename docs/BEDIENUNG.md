@@ -67,11 +67,11 @@ python3 ~/pipix/web_ui.py --passwort
 | Bereich | Inhalt |
 |---|---|
 | Chat | Schreiben, Dateien anhängen (Text, PDF, Bilder bis 5 MB), Spracheingabe, anklickbare Links |
-| Kopfzeile | Zweiter Pi, Subagenten, Stärke, Stopp, „Live“ und „Maschinenraum“ (öffnen als Fenster darüber), Geräte-Anzeige |
+| Kopfzeile | „Board“, „Live“, „Maschinenraum“ (öffnen als Fenster darüber), Geräte-Anzeige, ganz rechts Stopp |
 | Live | Welche Subagenten auf welchem Pi gerade arbeiten |
 | Board | Aufträge sammeln (Offen), per Knopf oder Ziehen an PIpix geben, Ergebnis steht auf der Karte |
 | Ergebnisse | Alle Berichte durchsuchen, filtern, sortieren und direkt daneben lesen |
-| Maschinenraum | Modell, Telegram, neuer Chat, Systemwerte, Befehlsprotokoll, Dienste, Wecker, Pläne, Memos, Skills, Neustart |
+| Maschinenraum | Zweiter Pi, Subagenten, Stärke, Modell, Telegram, neuer Chat, Systemwerte, Befehlsprotokoll, Dienste, Wecker, Pläne, Memos, Skills, Neustart |
 
 Die Trennung zwischen Chat und rechtem Bereich lässt sich ziehen. Für das Mikrofon verlangt der Browser
 Verschlüsselung: `https://<Adresse-des-Pi>:8794` öffnen und die Warnung zum selbst erzeugten Zertifikat einmal
