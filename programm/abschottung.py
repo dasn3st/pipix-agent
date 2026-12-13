@@ -16,10 +16,10 @@ HEIM = os.path.expanduser('~')
 CONF = os.environ.get('PIPIX_CONF') or os.path.join(HEIM, '.config', 'pipix')
 HIER = os.path.dirname(os.path.abspath(__file__))
 PROTOKOLL = os.path.join(CONF, 'befehle.jsonl')
-GEHEIM_ORDNER = [os.path.join(HEIM, p) for p in ('.ssh', '.gnupg', '.aws', '.config/pipix/vpn')] + \
+GEHEIM_ORDNER = [os.path.join(HEIM, p) for p in ('.ssh', '.gnupg', '.aws', '.config/pipix/vpn', '.config/pipix/browser-profil')] + \
     ['/etc/wireguard', '/etc/NetworkManager/system-connections', '/etc/ssh']
 GEHEIM_DATEIEN = [os.path.join(CONF, n) for n in ('geheim.json', 'deepgram.key', 'google.json', 'github.json',
-                  'anbieter.json', 'mcp.json', 'web.json', 'web-sitzungen.json', 'web-tls.key', 'team.json', 'echo.json', 'tokens.json', 'kalender-quellen.json')] + \
+                  'anbieter.json', 'mcp.json', 'web.json', 'web-sitzungen.json', 'web-tls.key', 'team.json', 'echo.json', 'tokens.json', 'kalender-quellen.json', 'browser_konten.json')] + \
     [os.path.join(HEIM, n) for n in ('.netrc', '.git-credentials', '.Xauthority', '.bash_history')] + \
     ['/etc/wpa_supplicant/wpa_supplicant.conf', '/etc/shadow', '/etc/gshadow']
 NUR_LESEN = [os.path.join(HEIM, p) for p in ('.config', '.local', '.pipix-backups', '.bashrc', '.bash_aliases',

@@ -30,6 +30,8 @@ sys.path.insert(0, HIER)
 import abschottung                                 # noqa: E402
 import unfertig                                    # noqa: E402
 import terminal                                    # noqa: E402
+import browser                                     # noqa: E402
+import surfen                                      # noqa: E402
 import gespraech                                   # noqa: E402
 import kanban                                      # noqa: E402
 import kalender                                    # noqa: E402
@@ -43,6 +45,7 @@ PORT = int(os.environ.get('PIPIX_WEB_PORT') or 8793)
 SITZUNG_TAGE = 30
 DATEI_MAX = 5_000_000
 TLS = {'port': 0}
+SURFER = ['']          # welche Anmeldung den selbst bedienten Browser geoeffnet hat
 RUNDEN = 200000
 sitzungen = {}                                     # Hash der Kennung -> Ablaufzeit (ueberlebt Neustarts)
 fehlversuche = {}                                  # IP -> [Zeiten]
@@ -576,6 +579,23 @@ def terminal_tun(daten, wem, ip=''):
     return 400, {'fehler': 'unbekannt'}
 
 
+def surfen_tun(daten):
+    """(Statuscode, Antwort) fuer den selbst bedienten Browser. Anmeldung, https, Passwort prueft der Aufrufer."""
+    was = daten.get('was')
+    if was == 'stand':
+        return 200, {'agent': browser.agent_darf()}
+    if was == 'agent':
+        browser.agent_darf_setzen(daten.get('an') is True)
+        abschottung.notiere('browser', 'PIpix darf Anmeldungen nutzen: %s' % ('ja' if daten.get('an') is True else 'nein'), 0)
+        return 200, {'agent': browser.agent_darf()}
+    try:
+        return 200, surfen.tun(daten)
+    except (browser.BrowserFehler, OSError) as e:
+        return 409, {'fehler': str(e)[:200]}
+    except (ValueError, TypeError, KeyError):
+        return 400, {'fehler': 'Das hat nicht geklappt.'}
+
+
 def update_tun(aktion):
     """Pruefen und Sichern laufen hier; Einspielen als eigener Dienst, weil es diese Seite neu startet."""
     import update
@@ -697,7 +717,7 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             self.send_header('X-Frame-Options', 'DENY')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', csp or "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'")
+        self.send_header('Content-Security-Policy', csp or "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'")
         if cookie:
             self.send_header('Set-Cookie', cookie)
         self.end_headers()
@@ -821,6 +841,21 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                     fehlversuche.setdefault(ip, []).append(time.time())
                     return self._raus(403, {'fehler': 'Falsches Passwort.'})
             return self._raus(*terminal_tun(daten, self._kennung(), ip))
+        if self.path == '/surfen':
+            if not verschluesselt:
+                return self._raus(400, {'fehler': 'Der Browser geht nur ueber die https-Adresse.'})
+            # oeffnen, Schalter und Loeschen verlangen das Passwort erneut; die offene Sitzung haengt an der Anmeldung
+            if daten.get('was') in ('auf', 'agent', 'loeschen'):
+                if zu_oft(ip):
+                    return self._raus(429, {'fehler': 'Zu viele Versuche. In 5 Minuten nochmal.'})
+                if not passwort_stimmt(str(daten.get('passwort') or '')):
+                    fehlversuche.setdefault(ip, []).append(time.time())
+                    return self._raus(403, {'fehler': 'Falsches Passwort.'})
+                if daten.get('was') == 'auf':
+                    SURFER[0] = self._kennung()
+            elif daten.get('was') != 'stand' and SURFER[0] != self._kennung():
+                return self._raus(403, {'fehler': 'Bitte den Browser erst oeffnen.'})
+            return self._raus(*surfen_tun(daten))
         if self.path == '/kalender':
             if daten.get('url') and not verschluesselt:
                 return self._raus(400, {'fehler': 'Die Abo-Adresse bitte nur ueber die https-Seite eingeben.'})

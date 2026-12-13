@@ -87,6 +87,16 @@ Unter „Modelle & Schlüssel“ lassen sich weitere Anbieter anbinden (OpenRout
 DeepSeek, Mistral oder ein eigener Server im OpenAI-Format). Jeder wird vor dem Speichern getestet, als Ersatz oder
 als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und zeigt sie nie wieder an.
 
+## Den Browser auf dem Pi selbst bedienen
+
+In der Weboberfläche rechts oben bei „Ergebnisse“ auf **🌐 Browser** tippen und das Web-Passwort eingeben (nur über https). Du siehst den Chromium des Pi, klickst ins Bild, tippst und rollst mit Mausrad oder Finger. Jeder Schritt braucht auf dem Pi einen Moment.
+
+- Anmeldungen bleiben in einem eigenen Profil auf dem Pi (`~/.config/pipix/browser-profil`). Beim Anmelden „angemeldet bleiben“ anhaken.
+- PIpix benutzt diese Anmeldungen nur, wenn du den Schalter **„PIpix darf meine Anmeldungen benutzen“** setzt. Er steht zuerst auf aus. Auch dann fragt PIpix vor Kaufen, Senden oder Löschen, aber nicht vor jedem Klick.
+- **Alle Anmeldungen löschen** leert das Profil.
+- Das Profil ist nicht stark verschlüsselt: Wer die SD-Karte hat, kommt an die Anmeldungen.
+- Nur öffentliche Adressen, nichts aus dem Heimnetz. Manche Seiten (etwa Google) lehnen die Anmeldung in einem ferngesteuerten Browser ab.
+
 ## Browser-Steuerung
 
 - Im Chat sagen, was er auf einer Seite tun soll („Geh auf …, such nach …, filtere nach …“). Zum reinen Lesen nimmt er weiter die sparsamen Werkzeuge.

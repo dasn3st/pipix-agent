@@ -8,6 +8,8 @@ aus dem Heimnetz. Was kauft, bezahlt, sendet, loescht oder anmeldet, wird erst g
 Passwoerter, Karten- und Kontonummern tippt er nie.
 """
 import base64
+import contextlib
+import fcntl
 import ipaddress
 import json
 import os
@@ -33,6 +35,47 @@ HEIKEL = re.compile(r'kauf|bestell|bezahl|zahlungspflichtig|\bbuy\b|order|\bpay|
                     r'l(oe|ö)sch|delete|entfern.*konto|k(ue|ü)ndig|abonn|subscri|zustimm|akzept|accept|allow|erlauben|'
                     r'best(ae|ä)tig|confirm|buchen|reservier|\bbook\b|spende|donat', re.I)
 KASSE = re.compile(r'checkout|kasse|payment|bezahl|warenkorb|/cart|order', re.I)
+
+
+# Bleibendes Profil mit den Anmeldungen des Menschen. Nie zwei Chromium gleichzeitig darauf.
+KONTEN = os.path.join(ORDNER, 'browser-profil')
+SCHALTER = os.path.join(ORDNER, 'browser_konten.json')
+
+
+def agent_darf():
+    try:
+        with open(SCHALTER, encoding='utf-8') as f:
+            return json.load(f).get('agent') is True
+    except (OSError, ValueError, AttributeError):
+        return False
+
+
+def agent_darf_setzen(an):
+    os.makedirs(ORDNER, exist_ok=True)
+    with open(SCHALTER + '.neu', 'w', encoding='utf-8') as f:
+        json.dump({'agent': bool(an)}, f)
+    os.replace(SCHALTER + '.neu', SCHALTER)
+
+
+def _sperre_holen():
+    os.makedirs(ORDNER, exist_ok=True)
+    fd = os.open(KONTEN + '.lock', os.O_WRONLY | os.O_CREAT, 0o600)
+    try:
+        fcntl.flock(fd, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        return fd
+    except OSError:
+        os.close(fd)
+        return None
+
+
+@contextlib.contextmanager
+def profil_sperre():
+    fd = _sperre_holen()
+    try:
+        yield fd is not None
+    finally:
+        if fd is not None:
+            os.close(fd)
 
 
 class BrowserFehler(Exception):
@@ -156,7 +199,9 @@ return { titel: document.title, url: location.href, text: (document.body ? docum
 
 
 class Browser:
-    def __init__(self):
+    def __init__(self, live=True, konten=None):
+        # konten: None = Wegwerf-Profil, 'erlaubt' = Anmeldungen, falls Schalter an und frei, 'pflicht' = nur damit
+        self.live, self.konten, self.schloss = live, konten, None
         self.p = self.filter = self.profil = self.wecker = None
         self.sperre = threading.RLock()
         self.seite = None
@@ -171,8 +216,21 @@ class Browser:
             raise BrowserFehler('Kein Chromium installiert.')
         if not web._speicher_abwarten(MIN_MB):
             raise BrowserFehler('Zu wenig Arbeitsspeicher (%d MB frei).' % web.frei_mb())
+        if self.konten == 'pflicht' or (self.konten == 'erlaubt' and agent_darf()):
+            self.schloss = _sperre_holen()
+            if self.schloss is None and self.konten == 'pflicht':
+                raise BrowserFehler('PIpix benutzt den Browser gerade. In ein paar Minuten nochmal.')
         self.filter = _filter_starten()
-        self.profil = tempfile.mkdtemp(prefix='chrome-pipix-')
+        if self.schloss is None:
+            self.profil = tempfile.mkdtemp(prefix='chrome-pipix-')
+        else:
+            self.profil = KONTEN
+            os.makedirs(KONTEN, mode=0o700, exist_ok=True)
+            for rest in ('SingletonLock', 'SingletonCookie', 'SingletonSocket'):   # Reste eines Absturzes
+                try:
+                    os.remove(os.path.join(KONTEN, rest))
+                except OSError:
+                    pass
         args = [programm, '--headless=new', '--remote-debugging-pipe', '--no-sandbox', '--disable-gpu',
                 '--disable-dev-shm-usage', '--password-store=basic', '--use-mock-keychain', '--no-first-run',
                 '--disable-extensions', '--disable-background-networking', '--disable-sync', '--disable-translate',
@@ -197,7 +255,8 @@ class Browser:
             os.remove(BILD)                               # nichts von der letzten Sitzung zeigen
         except OSError:
             pass
-        threading.Thread(target=self._live, args=(self.p,), daemon=True).start()
+        if self.live:
+            threading.Thread(target=self._live, args=(self.p,), daemon=True).start()
 
     # ---- Zuschauen
     def _schreibe(self, pfad, daten):
@@ -211,9 +270,13 @@ class Browser:
             pass
 
     def _melde(self, offen):
+        if not self.live:
+            return
         self._schreibe(STAND, json.dumps({'offen': offen, 'host': self.host, 'ts': time.time()}).encode())
 
     def _knipsen(self):
+        if not self.live or self.schloss is not None:     # Seiten mit Anmeldung landen nie im Zuschau-Bild
+            return
         try:
             r = self._ruf('Page.captureScreenshot', {'format': 'jpeg', 'quality': 55}, warten=20)
             self._schreibe(BILD, base64.b64decode(r['data']))
@@ -291,12 +354,21 @@ class Browser:
             if self.p:
                 if self.p.poll() is None and getattr(self, 'sitzung', None):
                     self._knipsen()                       # letztes Bild bleibt kurz ansehbar
+                if self.schloss is not None and self.p.poll() is None:
+                    try:                                  # sauber beenden, damit Anmeldungen gespeichert werden
+                        self._sende('Browser.close', {}, None)
+                        self.p.wait(8)
+                    except (BrowserFehler, subprocess.TimeoutExpired):
+                        pass
                 p, self.p = self.p, None                  # beendet auch den Zuschau-Faden
                 web._toete(p)
                 self._melde(False)
             if self.filter:
                 self.filter.close()
-            if self.profil:
+            if self.schloss is not None:
+                os.close(self.schloss)
+                self.schloss = None
+            elif self.profil:
                 shutil.rmtree(self.profil, ignore_errors=True)
             self.p = self.filter = self.profil = self.wecker = self.seite = None
             self._neues_fenster = None

@@ -109,6 +109,8 @@ Der Pi liefert seine eigene Seite aus, im eigenen Netz, mit Passwort. Links wird
 
 <img src="docs/bilder/web-terminal.jpg" alt="Terminal unter dem Chat, rechts die Ergebnisse als große Kacheln" width="100%">
 
+**Browser zum Selbstbedienen.** Ein Knopf bei den Ergebnissen öffnet den Chromium des Pi: du meldest dich selbst auf Seiten an, und auf Wunsch darf PIpix dort nachsehen (Schalter, zuerst aus). [So geht es](docs/BEDIENUNG.md#den-browser-auf-dem-pi-selbst-bedienen).
+
 **Terminal und Ergebnisse.** Unter dem Chat klappt eine echte Shell auf: für den Pi, per `ssh` für den zweiten Pi oder deinen eigenen Rechner, nur über https und mit nochmaliger Passwortabfrage. Die Ergebnisse sind nach Tagen gefärbt, tragen „Neu“ oder „Aktualisiert“, und abgebrochene Aufträge stellst du mit einem Klick fertig. Ansicht: Liste, Kacheln oder große Kacheln. Jeder Pi hat im Maschinenraum seine eigene Modell-Auswahl.
 
 <table>
