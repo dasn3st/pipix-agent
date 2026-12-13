@@ -217,7 +217,7 @@ def stand():
 
 
 # Harmlose Befehle fuer den Web-Chat (Neustart, Ausschalten, WLAN usw. bleiben draussen)
-WEB_BEFEHLE = ('/planen', '/projekt', '/neu', '/kompakt', '/stopp', '/status', '/merke', '/suche', '/termine',
+WEB_BEFEHLE = ('/planen', '/projekte', '/projekt', '/neu', '/kompakt', '/stopp', '/status', '/merke', '/suche', '/termine',
                '/skills', '/memos', '/puls')
 
 

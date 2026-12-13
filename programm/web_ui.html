@@ -160,7 +160,7 @@ function planZeigen(s){$('f-chat').classList.toggle('planmodus',!!s.planen);
 // #-Menue: in jedem Textfeld nach "#" Projekt/Chat waehlen oder neu anlegen
 let tagMenu=null,tagFeld=null,tagWahl=0,tagListe=[];
 const BEFEHLE=[['planen','erst fragen, nichts ausführen'],['planen los','Plan ausführen'],['planen aus','Planmodus beenden'],
-  ['projekt','Projekt zeigen oder wechseln'],['neu','Gespräch frisch anfangen'],['kompakt','Gespräch zusammenfassen'],['stopp','Auftrag abbrechen'],
+  ['projekte','alle Hashtags auflisten'],['projekt','Projekt wechseln oder anlegen'],['neu','Gespräch frisch anfangen'],['kompakt','Gespräch zusammenfassen'],['stopp','Auftrag abbrechen'],
   ['status','Zustand des Pi'],['merke','etwas merken'],['suche','im Gedächtnis suchen'],['termine','nächste Termine'],['memos','Memos'],['skills','was er gelernt hat'],['puls','Puls jetzt']];
 const tagZu=()=>{if(tagMenu)tagMenu.remove();tagMenu=null};
 function tagStueck(f){const m=f.value.slice(0,f.selectionStart??0).match(/(?:^|\s)#([\wÄÖÜäöüß._-]*)$/);return m?m[1]:null}

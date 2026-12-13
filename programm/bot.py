@@ -862,6 +862,11 @@ PLAN_HINWEIS = ('[System] PLANMODUS. Ihr plant nur, du fuehrst nichts aus. Frag 
                 'des Ergebnisses klar sind. Beende jede Nachricht mit „Stand des Plans:“ in wenigen Stichpunkten. Ist alles klar, '
                 'sag: „Nimm den Haken bei Planen raus, dann lege ich los.“')
 PLAN_START = 'Führe jetzt diesen besprochenen Plan aus.'
+# „Liste mir alle Projekte mit den Hashtags auf“ -> feste Liste, kein Modell
+_VOR = (r'bitte|mal|einmal|kannst|du|mir|liste|zeig|zeige|nenn|nenne|gib|sag|welche|was|sind|alle|meine|die|unsere|'
+        r'haben|wir|habe|ich|doch')
+LISTENWUNSCH = re.compile(r'^(?:(?:%s)\s+)+(?:projekte|hashtags)(?:\s+(?:auf|mit|den|die|der|inklusive|samt|und|hashtags|'
+                          r'projekte|tags|an|bitte|mal|einmal|gibt|es|haben|wir|habe|ich|auflisten|zeigen))*\s*[.?!]*$' % _VOR, re.I)
 BERICHT_GEWUENSCHT = re.compile(r'bericht|report|html|recherch|rechachier|zweiten? lauf', re.I)
 BERICHT_NACHHOLEN = ('[System] Du hast den Bericht noch nicht gebaut, nur angekuendigt oder zusammengefasst. Rufe jetzt '
                      'bericht_erstellen auf, mit dem, was du hast, NUR zum Thema dieses Auftrags.')
@@ -2161,8 +2166,7 @@ class Bot:
     def _projekt_befehl(self, text, quelle):
         rest = text.split(None, 1)[1].strip() if len(text.split()) > 1 else ''
         if not rest:
-            return 'Projekte: %s\nÖffnen oder anlegen: /projekt Name · verlassen: /projekt aus' % (
-                ', '.join(projekt.liste()) or 'noch keine')
+            return projekt.tagliste() + '\nÖffnen oder anlegen: /projekt Name · verlassen: /projekt aus'
         if rest.lower() in ('aus', 'allgemein', 'zu', 'ende'):
             projekt.waehle(quelle, '')
             self._projekt_setzen('')
@@ -2241,6 +2245,11 @@ class Bot:
                 self._projekt_setzen(projekt.wahl(quelle), projekt.chatwahl(quelle))
             else:
                 self._projekt_setzen(*ziel)
+        if quelle in KANAELE and (befehl in ('/projekte', '/tags') or not befehl and LISTENWUNSCH.match(text.strip())):
+            if not befehl:
+                gespraech.schreibe('du', quelle, text.strip())
+            self._intern = False
+            return self.sende(projekt.tagliste())
         if befehl == '/projekt':
             return self.sende(self._projekt_befehl(text, quelle))
         self._planen = bool(ziel is None and quelle in KANAELE and projekt.planen_seit(quelle))

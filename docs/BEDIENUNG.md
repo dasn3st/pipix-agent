@@ -278,3 +278,4 @@ Im Chat `/` tippen: Es klappt eine Befehlsliste auf. `/planen` = PIpix fragt nur
 
 ### Hashtags und Post
 `#Projekt` oder `#Chat` im Chat, in der Post-Notiz oder auf einer Board-Karte ordnet zu; nach `#` erscheint eine Auswahlliste (mit „Neues Projekt“). Post aus Chrome ohne erkennbares Projekt wartet im Board, Karten lassen sich bearbeiten.
+Hashtag-Liste (auch in Telegram): `/projekte` oder „liste mir alle Projekte mit den Hashtags auf“.

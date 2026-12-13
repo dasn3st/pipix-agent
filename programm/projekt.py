@@ -121,6 +121,15 @@ def baum():
     return [{'name': n, 'chats': chats(n)} for n in [''] + liste()]
 
 
+def tagliste():
+    """Alle Hashtags zum Abschreiben, direkt aus den Ordnern und Chats."""
+    zeilen = ['Deine Hashtags:']
+    for name in liste() + ['']:
+        zeilen.append('#%s' % (name or 'Allgemein'))
+        zeilen += ['   #%s  (Chat)' % c['tag'] for c in chats(name)[:8]]
+    return '\n'.join(zeilen) + '\n\nEinfach in die Nachricht oder Post-Notiz schreiben. Neu: „neues Projekt Name“.'
+
+
 def aus_tag(text):
     """#Projekt, #Allgemein oder #Chat-Titel -> (Projekt, Chat-Kennung), sonst None."""
     for wort in re.findall(r'(?<![\w/])#([\wÄÖÜäöüß._-]+)', str(text or '')):
