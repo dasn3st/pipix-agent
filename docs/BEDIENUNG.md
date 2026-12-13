@@ -67,7 +67,7 @@ python3 ~/pipix/web_ui.py --passwort
 | Bereich | Inhalt |
 |---|---|
 | Chat | Schreiben, Dateien anhängen (Text, PDF, Bilder bis 5 MB), Spracheingabe, anklickbare Links |
-| Kopfzeile | „Board“, „Live“, „Maschinenraum“ (öffnen als Fenster darüber), Geräte-Anzeige, ganz rechts Stopp |
+| Kopfzeile | „Live“ und „Maschinenraum“ (öffnen als Fenster darüber), Geräte-Anzeige, ganz rechts Stopp; der Griff „Board“ auf der Trennlinie darunter klappt das Board auf |
 | Live | Welche Subagenten auf welchem Pi gerade arbeiten |
 | Board | Aufträge sammeln (Offen), per Knopf oder Ziehen an PIpix geben, Ergebnis steht auf der Karte |
 | Ergebnisse | Alle Berichte durchsuchen, filtern, sortieren und direkt daneben lesen |

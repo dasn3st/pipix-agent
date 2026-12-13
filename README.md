@@ -100,6 +100,28 @@ Gegenüber einem Pi sind zwei 1,3 bis 1,6 mal so schnell, bei gleichem Token-Ver
 
 Alle Befehle: [Bedienung](docs/BEDIENUNG.md)
 
+## Im Browser: alles auf einer Seite
+Der Pi liefert seine eigene Seite aus, im eigenen Netz, mit Passwort. Links wird geschrieben oder gesprochen, rechts liegen die Ergebnisse.
+
+<img src="docs/bilder/web-uebersicht.jpg" alt="Chat links, geöffneter Bericht rechts" width="100%">
+
+<table>
+<tr>
+<td width="50%"><img src="docs/bilder/web-board.jpg" alt="Board mit den Spalten Offen, In Arbeit, Fertig" width="100%"><br><b>Board.</b> Klappt über den Griff unter der Kopfzeile auf. Aufträge sammeln, an PIpix geben, Ergebnis auf der Karte lesen.</td>
+<td width="50%"><img src="docs/bilder/web-live.jpg" alt="Live-Fenster mit laufenden Subagenten" width="100%"><br><b>Live.</b> Zeigt, welcher Pi gerade woran arbeitet.</td>
+</tr>
+<tr>
+<td><img src="docs/bilder/web-maschinenraum.jpg" alt="Maschinenraum mit Schaltern" width="100%"><br><b>Maschinenraum.</b> Zweiter Pi, Subagenten, Stärke, Modell, Netz, Dienste, Wecker, Pläne.</td>
+<td><img src="docs/bilder/web-anbieter.jpg" alt="Anbieter mit API-Schlüssel dazunehmen" width="100%"><br><b>Modelle &amp; Schlüssel.</b> Weitere Anbieter anbinden, jeder wird vor dem Speichern getestet.</td>
+</tr>
+<tr>
+<td><img src="docs/bilder/web-protokoll.jpg" alt="Befehlsprotokoll mit Abschottung" width="100%"><br><b>Befehlsprotokoll.</b> Was ohne Rückfrage läuft, ist abgeschottet und steht hier.</td>
+<td align="center"><img src="docs/bilder/web-handy.jpg" alt="Die Seite auf dem Handy" width="55%"><br><b>Handy.</b> Dieselbe Seite, untereinander.</td>
+</tr>
+</table>
+
+Die Bilder zeigen Beispieldaten.
+
 ## Die Chrome-Erweiterung: ein Klick, und PIpix weiß Bescheid
 **Seite scannen, Screenshot machen, in den Postkasten schicken: ein Klick.** Das ist einer der größten Hebel im ganzen Projekt. Du surfst wie immer, und was dir wichtig ist, landet in
 einem Klick bei deinem Agenten. Er liest es, schaut sich das Bild an, fasst zusammen und merkt sich, was bleiben soll. Der Agent hat dadurch in kurzer Zeit, mit nur wenigen Schleifen,
