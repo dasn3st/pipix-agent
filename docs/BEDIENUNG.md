@@ -98,7 +98,7 @@ als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und z
 
 **Ergebnisse:** Ansicht rechts oben wählbar: Liste, Kacheln oder große Kacheln mit Vorschau. Farbstreifen nach Alter (heute violett, gestern rosa, letzte 7 Tage blau, älter grau). Schildchen „Neu“ und „Aktualisiert“, bis du den Bericht geöffnet hast; ältere Fassungen desselben Themas sind blass. Unter „Unfertig“ stehen Aufträge, die abgebrochen sind, mit den Knöpfen „Fertigstellen“ und „Verwerfen“.
 
-**Terminal:** Unter dem Chat „⌨ Terminal“. Oben der Chat, unten eine echte Shell auf dem Pi; beim zweiten Pi wird `ssh` geöffnet und du tippst dort dein Passwort. Mit „Mein Rechner (ssh)“ bekommst du das Terminal deines eigenen Rechners samt seinen Werkzeugen (dort muss der SSH-Zugang an sein, auf dem Mac: „Entfernte Anmeldung“). Nur über die https-Adresse (oder Tailscale), das Web-Passwort wird jedes Mal neu verlangt, ohne Eingabe schließt es nach 30 Minuten.
+**Terminal:** Unter dem Chat „⌨ Terminal“. Den Strich dazwischen kannst du ziehen (Doppelklick: wieder halbe-halbe). Oben der Chat, unten eine echte Shell auf dem Pi; beim zweiten Pi wird `ssh` geöffnet und du tippst dort dein Passwort. Mit „Mein Rechner (ssh)“ bekommst du das Terminal deines eigenen Rechners samt seinen Werkzeugen (dort muss der SSH-Zugang an sein, auf dem Mac: „Entfernte Anmeldung“). Nur über die https-Adresse (oder Tailscale), das Web-Passwort wird jedes Mal neu verlangt, ohne Eingabe schließt es nach 30 Minuten.
 
 **Zweiter Pi:** Er kann mitsurfen („lass pipix2 nebenbei auf … nachsehen“), aber nur ansehen, suchen und filtern. Auf einem Pi 2 geht das, ist aber langsamer; am besten wenige Seiten.
 
