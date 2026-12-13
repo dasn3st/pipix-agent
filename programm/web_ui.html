@@ -9,7 +9,7 @@ header b{font-size:18px}.g{color:var(--g)}.spacer{flex:1}
 .pill{border:1px solid var(--r);border-radius:99px;padding:4px 12px;font-size:12px}.ok{color:#63d98b}
 main{flex:1;display:grid;grid-template-columns:minmax(330px,var(--l,1fr)) 14px minmax(0,var(--r2,1.3fr));padding:14px;min-height:0}main.nur{grid-template-columns:1fr}main.nur>#f-chat,main.nur>#teiler{display:none}
 #teiler{cursor:col-resize;touch-action:none;display:flex;align-items:center;justify-content:center}#teiler:after{content:"";width:4px;height:44px;border-radius:4px;background:var(--r)}#teiler:hover:after,#teiler:focus-visible:after,#teiler.zieht:after{background:var(--v)}main.zieht{user-select:none;cursor:col-resize}main.zieht iframe{pointer-events:none}
-#leiste-oben{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+#leiste-oben{display:flex;align-items:center;gap:8px;flex-wrap:wrap}@media(max-width:900px){#leiste-oben{width:100%}}
 section{background:var(--k);border:1px solid var(--r);border-radius:14px;display:flex;flex-direction:column;min-height:0;overflow:hidden}
 h2{font-size:11px;letter-spacing:.12em;color:var(--g);padding:12px 14px 6px;font-weight:600}
 .chat{flex:1;overflow:auto;padding:6px 14px;display:flex;flex-direction:column;gap:10px}
@@ -27,7 +27,7 @@ button{background:var(--verlauf);border:0;border-radius:10px;padding:0 18px;font
 .sw{width:34px;height:20px;border-radius:20px;background:#33333d;position:relative}.sw:after{content:'';position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#fff}
 .sw.an{background:var(--v)}.sw.an:after{left:17px}
 select{background:#0d0d10;color:var(--t);border:1px solid var(--r);border-radius:8px;padding:4px 6px}
-.stop{margin-left:auto;padding:6px 16px;background:transparent;border:1px solid #ff6b81;color:#ff6b81}
+.stop{padding:6px 16px;background:transparent;border:1px solid #ff6b81;color:#ff6b81}
 @media(max-width:900px){body{height:auto;min-height:100vh}main{grid-template-columns:1fr!important;gap:14px}#teiler,#gross{display:none}#f-chat{height:460px}#f-rechts.liest{position:fixed;inset:0;z-index:9;border-radius:0}.stop{margin-left:0}}
 .hide{display:none!important}.login{margin:auto;width:min(360px,90vw);text-align:center;display:flex;flex-direction:column;gap:12px}.login canvas{width:120px;height:108px;margin:0 auto}
 .login input{flex:none}.login button{padding:11px}.err{color:#ff6b81;min-height:20px}.hinweis{margin:0 14px;padding:8px 12px;border:1px solid var(--v);border-radius:10px;font-size:13px}
@@ -53,7 +53,7 @@ a{color:var(--v);overflow-wrap:anywhere}.m.ich a{color:#14101c}a.dom{font-size:1
 </style></head><body>
 <div class="login hide" id="login"><canvas class="kopf" width="60" height="54"></canvas><h1>PIpix</h1>
 <p class="g" id="ltext"></p><form id="lform" style="flex-direction:column;padding:0"><input type="password" id="pw" autocomplete="current-password" placeholder="Passwort"><button>Anmelden</button></form><div class="err" id="lerr"></div></div>
-<header class="app hide"><canvas class="kopf" width="60" height="54"></canvas><div><b>PIpix</b><div class="g" id="gerade">bereit</div></div><span class="spacer"></span><span id="pille"></span><div id="leiste-oben"><label class="s">Zweiter Pi<span class="sw" role="switch" tabindex="0" id="s-team" aria-label="Zweiter Pi hilft"></span></label><label class="s">Subagenten<span class="sw" role="switch" tabindex="0" id="s-subagenten" aria-label="Subagenten"></span></label><label class="s">Stärke<select id="stufe" aria-label="Stärke"></select></label><button class="stop" id="stopp">■ Stopp</button></div></header>
+<header class="app hide"><canvas class="kopf" width="60" height="54"></canvas><div><b>PIpix</b><div class="g" id="gerade">bereit</div></div><span class="spacer"></span><div id="leiste-oben"><label class="s">Zweiter Pi<span class="sw" role="switch" tabindex="0" id="s-team" aria-label="Zweiter Pi hilft"></span></label><label class="s">Subagenten<span class="sw" role="switch" tabindex="0" id="s-subagenten" aria-label="Subagenten"></span></label><label class="s">Stärke<select id="stufe" aria-label="Stärke"></select></label><button class="stop" id="stopp">■ Stopp</button></div><span class="spacer"></span><span id="pille"></span></header>
 <main class="app hide">
 <section id="f-chat"><h2>CHAT</h2><div class="chat" id="chat"></div><div class="hinweis hide" id="best">PIpix fragt, ob er etwas ausführen darf. Bitte in Telegram, Terminal oder am Display bestätigen.</div>
 <div class="err" id="cerr" style="padding:0 14px;min-height:0"></div><div id="chip" class="hide"><span></span><button type="button" aria-label="Anhang entfernen">✕</button></div><input type="file" id="datei" class="hide"><form id="cform"><button type="button" class="ic" id="klammer" aria-label="Datei anhängen" title="Datei anhängen"><svg viewBox="0 0 24 24"><path d="M21 11l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9.2-9.2a3.7 3.7 0 015.2 5.2l-9.2 9.2a1.8 1.8 0 01-2.6-2.6L15.700 6"/></svg></button><input id="text" autocomplete="off" placeholder="Nachricht an PIpix …" maxlength="4000"><button type="button" class="ic" id="mikro" aria-label="Spracheingabe" title="Spracheingabe"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button>Senden</button></form></section>
