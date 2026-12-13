@@ -2,6 +2,11 @@
 
 Stand: 13. Dezember 2026
 
+## Installation in einer Zeile und Update (13. Dezember 2026)
+Auf dem Pi 3B+ gemessen: Update eingespielt, Dienste neu gestartet, zurückgenommen, erneut eingespielt, Daten gesichert.
+`holen.sh` lief dort als Probe mit echtem Download. **Ungetestet:** die eine Zeile auf einer frischen SD-Karte, die
+automatische Rücknahme mit einem wirklich abstürzenden Dienst (nur an der Attrappe), Daten zurückspielen am Gerät.
+
 ## Landingpage und Zugang (13. Dezember 2026)
 Board klappt über einen Griff unter der Kopfzeile auf, Schwarm-Schalter stecken im Maschinenraum. Die Landingpage hat
 einen eigenen Bereich zur Weboberfläche (live, am PC und in Handygröße geprüft, Bilder mit Beispieldaten). SSH auf dem
