@@ -24,6 +24,9 @@ import urllib.parse
 import web
 
 RUHE = int(os.environ.get('PIPIX_BROWSER_RUHE', '600'))       # Sekunden ohne Auftrag, dann zu
+ORDNER = os.environ.get('PIPIX_CONF') or os.path.expanduser('~/.config/pipix')
+# Fuer die Weboberflaeche (eigener Prozess): laeuft der Browser, was ist zu sehen, schaut jemand zu
+STAND, BILD, SCHAUEN = (os.path.join(ORDNER, n) for n in ('browser_stand.json', 'browser.jpg', 'browser_schauen.json'))
 MIN_MB = int(os.environ.get('PIPIX_BROWSER_MIN_MB', '200'))
 HEIKEL = re.compile(r'kauf|bestell|bezahl|zahlungspflichtig|\bbuy\b|order|\bpay|checkout|purchase|anmeld|einlog|log.?in|'
                     r'sign.?(in|up)|registrier|konto erstellen|absend|\bsend|submit|ver(oe|ö)ffentlich|publish|\bpost(en)?\b|'
@@ -189,6 +192,45 @@ class Browser:
         self._ruf('Page.enable')
         self._ruf('Browser.setDownloadBehavior', {'behavior': 'deny'}, sitzung=False)
         self._ruf('Target.setDiscoverTargets', {'discover': True}, sitzung=False)
+        self._frisch, self.host = False, ''
+        try:
+            os.remove(BILD)                               # nichts von der letzten Sitzung zeigen
+        except OSError:
+            pass
+        threading.Thread(target=self._live, args=(self.p,), daemon=True).start()
+
+    # ---- Zuschauen
+    def _schreibe(self, pfad, daten):
+        try:
+            os.makedirs(ORDNER, exist_ok=True)
+            neu = '%s.%d.neu' % (pfad, threading.get_ident())
+            with open(os.open(neu, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'wb') as f:
+                f.write(daten)
+            os.replace(neu, pfad)
+        except OSError:
+            pass
+
+    def _melde(self, offen):
+        self._schreibe(STAND, json.dumps({'offen': offen, 'host': self.host, 'ts': time.time()}).encode())
+
+    def _knipsen(self):
+        try:
+            r = self._ruf('Page.captureScreenshot', {'format': 'jpeg', 'quality': 55}, warten=20)
+            self._schreibe(BILD, base64.b64decode(r['data']))
+        except (BrowserFehler, KeyError, ValueError):
+            pass
+
+    def _live(self, p):
+        while self.p is p and p.poll() is None:
+            self._melde(True)
+            try:
+                schaut = time.time() - os.path.getmtime(SCHAUEN) < 8
+            except OSError:
+                schaut = False
+            if schaut or self._frisch:                    # Bilder kosten auf dem Pi Zeit: nur wenn jemand hinsieht
+                self._frisch = False
+                self._knipsen()
+            time.sleep(1.5)
 
     def _lesen(self, p):
         rest = b''
@@ -247,7 +289,11 @@ class Browser:
             if self.wecker:
                 self.wecker.cancel()
             if self.p:
-                web._toete(self.p)
+                if self.p.poll() is None and getattr(self, 'sitzung', None):
+                    self._knipsen()                       # letztes Bild bleibt kurz ansehbar
+                p, self.p = self.p, None                  # beendet auch den Zuschau-Faden
+                web._toete(p)
+                self._melde(False)
             if self.filter:
                 self.filter.close()
             if self.profil:
@@ -296,6 +342,7 @@ class Browser:
         with self.sperre:
             self._offen()
             self.seite = s = self._js(ELEMENTE)
+            self.host, self._frisch = urllib.parse.urlsplit(s['url']).hostname or '', True
             suche = str(suche or '').lower().strip()
             liste = [e for e in s['elemente'] if not suche or suche in (e['name'] + ' ' + e['kennung']).lower()]
             zeilen = []

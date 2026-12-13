@@ -458,6 +458,27 @@ def kalender_tun(daten):
     return 'Unbekannte Aktion.'
 
 
+def browser_stand():
+    """None, wenn PIpix nicht im Browser ist; kurz nach dem Ende noch mit 'offen': False."""
+    d = lese('browser_stand.json', {})
+    alter = time.time() - float(d.get('ts') or 0)
+    offen = bool(d.get('offen')) and alter < 30
+    if not offen and not (alter < 180 and os.path.exists(os.path.join(ORDNER, 'browser.jpg'))):
+        return None
+    return {'offen': offen, 'host': str(d.get('host') or '')[:80]}
+
+
+def browser_bild():
+    """Das letzte Bild aus dem Browser des Agenten; sagt ihm nebenbei, dass jemand zuschaut."""
+    with open(os.path.join(ORDNER, 'browser_schauen.json'), 'w', encoding='utf-8') as f:
+        f.write('{}')
+    try:
+        with open(os.path.join(ORDNER, 'browser.jpg'), 'rb') as f:
+            return f.read()
+    except OSError:
+        return b''
+
+
 def display_bild():
     """Was gerade auf dem kleinen Bildschirm zu sehen ist (PNG), b'' wenn es keinen gibt.
     Weckt dabei den Bildschirmschoner: sonst saehe man nur Schwarz."""
@@ -641,12 +662,17 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         if pfad == '/stand':
             if not self._angemeldet():
                 return self._raus(401, {'eingerichtet': bool(lese('web.json', {}).get('hash'))})
-            return self._raus(200, dict(stand(), tls=TLS['port']))
+            return self._raus(200, dict(stand(), tls=TLS['port'], browser=browser_stand()))
         if pfad == '/display':
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
             bild = display_bild()
             return self._raus(200, bild, 'image/png') if bild else self._raus(503, {'fehler': 'kein Bildschirm'})
+        if pfad == '/browserbild':
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            bild = browser_bild()
+            return self._raus(200, bild, 'image/jpeg') if bild else self._raus(503, {'fehler': 'noch kein Bild'})
         if pfad == '/board':
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
