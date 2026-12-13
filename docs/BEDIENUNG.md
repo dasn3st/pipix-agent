@@ -272,3 +272,6 @@ Sag PIpix: „Lege ein Projekt wetter an und bau darin …“. Er legt `~/projek
 Links stehen „Allgemein“ und deine Projekte mit ihren Chats, in der Mitte redest du, rechts siehst du Ergebnisse, Universum, Browser und Desktop. Jedes Projekt hat eine `PROJEKT.md` (Ziel, Regeln, Stand, Verlauf) und einen Ordner `wissen/`. Ein Chat im Projekt kennt nur dieses Projekt. Vor größerer Arbeit außerhalb eines Projekts fragt PIpix, wohin sie gehört (0 = nur diese eine Sache). Per Telegram: `/projekt`, `/projekt Name`, `/projekt aus`.
 
 Im Universum gibt es zwei Ebenen: „Gedächtnis“ (nach Art) und „Projekte“ (jedes Projekt eine Galaxie in seiner Farbe mit Chats, Berichten und Dateien; Klick unten auf den Namen zeigt nur dieses Projekt).
+
+### Planen
+Haken „Planen“ unter dem Chat: PIpix fragt wie ein Fragebogen und führt nichts aus. Haken raus, „Plan jetzt ausführen?“ bestätigen, dann legt er los. In Telegram: `/planen`, `/planen los`, `/planen aus`.

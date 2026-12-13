@@ -120,6 +120,18 @@ def baum():
     return [{'name': n, 'chats': chats(n)} for n in [''] + liste()]
 
 
+def planen_seit(kanal):
+    """0 = kein Planmodus, sonst seit wann geplant wird."""
+    return (_lies(MERKER).get('planen') or {}).get(kanal, 0)
+
+
+def planen(kanal, an):
+    d = _lies(MERKER)
+    alt = d.setdefault('planen', {})
+    alt[kanal] = (alt.get(kanal) or time.time()) if an else 0
+    _schreib(MERKER, d)
+
+
 def aktiv():
     return _ordner(AKTUELL)
 

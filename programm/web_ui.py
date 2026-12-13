@@ -205,7 +205,7 @@ def stand():
     zustand = lese('state.json', {})
     offen = lese('bestaetigung.json', {})
     wo, chat = projekt.wahl('web'), projekt.chatwahl('web')
-    return {'projekt': wo, 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text')}
+    return {'planen': bool(projekt.planen_seit('web')), 'projekt': wo, 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text')}
                             for n in [n for n in gespraech.letzte(400)
                                       if n.get('projekt', '') == wo and n.get('chat', '') == chat][-40:]],
             'arbeitet': bool(zustand.get('busy')), 'gerade': str(zustand.get('text') or '')[:200],
@@ -998,6 +998,15 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if not self._verschluesselt():
                 return self._raus(403, {'fehler': 'HTTPS erforderlich'})
             return self._raus(200, universum_daten(ORDNER, daten))
+        if self.path == '/planen':
+            if daten.get('an'):
+                projekt.planen('web', True)
+            elif daten.get('los'):
+                fehler = nachricht('/planen los')       # der Bot liest die Planzeit und schaltet selbst aus
+                return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
+            else:
+                projekt.planen('web', False)
+            return self._raus(200, {'ok': True})
         if self.path == '/nachricht':
             fehler = nachricht(daten.get('text'))
             return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})

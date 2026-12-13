@@ -853,6 +853,15 @@ def nur_reden(text):
 # Groessere Arbeit: vorher fragen, wohin damit
 GROSSE_ARBEIT = re.compile(r'recherch|rechach|bericht|\bbau|programmier|projekt|erstell|analys|entwickl|\bsammel|vergleich', re.I)
 KANAELE = ('telegram', 'cli', 'sprache', 'display', 'web')
+# Planmodus: nur fragen und planen. Nichts anlegen, verschicken oder ausfuehren.
+PLAN_GESPERRT = SCHWERE_WERKZEUGE + ('plan_anlegen', 'plan_loeschen', 'telegram_senden', 'datei_schicken', 'telegram_dokument',
+                                     'kalender_eintragen', 'kalender_loeschen', 'wecker_stellen', 'wecker_loeschen',
+                                     'browser', 'team_frage', 'nmap_scan')
+PLAN_HINWEIS = ('[System] PLANMODUS. Ihr plant nur, du fuehrst nichts aus. Frag wie ein kurzer Fragebogen: hoechstens 3 '
+                'nummerierte Fragen je Nachricht, jede mit 2-3 Antwortvorschlaegen, bis Ziel, Umfang, Vorgaben und die Form '
+                'des Ergebnisses klar sind. Beende jede Nachricht mit „Stand des Plans:“ in wenigen Stichpunkten. Ist alles klar, '
+                'sag: „Nimm den Haken bei Planen raus, dann lege ich los.“')
+PLAN_START = 'Führe jetzt diesen besprochenen Plan aus.'
 BERICHT_GEWUENSCHT = re.compile(r'bericht|report|html|recherch|rechachier|zweiten? lauf', re.I)
 BERICHT_NACHHOLEN = ('[System] Du hast den Bericht noch nicht gebaut, nur angekuendigt oder zusammengefasst. Rufe jetzt '
                      'bericht_erstellen auf, mit dem, was du hast, NUR zum Thema dieses Auftrags.')
@@ -2169,6 +2178,28 @@ class Bot:
         return ('Neues Projekt angelegt. Was ist das Ziel, und worauf soll ich achten?' if neu
                 else 'Projekt geöffnet. Womit geht es weiter?')
 
+    def _planen_befehl(self, text, quelle):
+        was = (text.split() + [''])[1].lower()
+        seit = projekt.planen_seit(quelle)
+        if was in ('', 'an'):
+            projekt.planen(quelle, True)
+            return self.sende('Planmodus an: Ich frage nur und führe nichts aus. „/planen los“ startet, „/planen aus“ beendet.')
+        projekt.planen(quelle, False)
+        self._planen = False
+        if was != 'los':
+            return self.sende('Planmodus aus.')
+        besprochen = ['%s: %s' % ('Mensch' if e.get('rolle') == 'du' else 'Du', str(e.get('text'))[:1200])
+                      for e in gespraech.letzte(200) if seit and e.get('ts', 0) >= seit
+                      and e.get('projekt', '') == gespraech.PROJEKT and e.get('chat', '') == gespraech.CHAT]
+        if not any(z.startswith('Mensch') for z in besprochen):
+            return self.sende('Planmodus aus. Es gab noch keinen Plan, sag mir, was ich tun soll.')
+        auftrag = PLAN_START + '\n\nBesprochen:\n' + '\n'.join(besprochen)[-5000:]
+        gespraech.schreibe('du', quelle, 'Plan steht, leg los.')
+        if not projekt.AKTUELL:
+            projekt.frage_merken(quelle, auftrag)
+            return self.sende(projekt.frage_text())
+        return self.denke(auftrag)
+
     def _projekt_weiche(self, text, quelle):
         """Vor groesserer Arbeit fragen, wohin sie gehoert. Liefert (Text, schon erledigt?)."""
         t = str(text).strip()
@@ -2208,7 +2239,10 @@ class Bot:
             self._projekt_setzen(projekt.wahl(quelle), projekt.chatwahl(quelle))
         if befehl == '/projekt':
             return self.sende(self._projekt_befehl(text, quelle))
-        if not befehl and quelle in KANAELE:
+        self._planen = bool(quelle in KANAELE and projekt.planen_seit(quelle))
+        if befehl == '/planen' and quelle in KANAELE:
+            return self._planen_befehl(text, quelle)
+        if not befehl and quelle in KANAELE and not self._planen:   # wohin, klaert sich beim Ausfuehren
             text, fertig = self._projekt_weiche(text, quelle)
             if fertig:
                 return None
@@ -2705,7 +2739,7 @@ class Bot:
         namen = ('verlauf', 'auftrag', 'fertig', '_schwarm_gelaufen', '_schwarm_ab', '_nachgehakt', '_reden')
         vorher = {n: getattr(self, n) for n in namen if hasattr(self, n)}
         wo = (projekt.AKTUELL, gespraech.PROJEKT, bericht.PROJEKT, gespraech.CHAT)
-        self.verlauf, self.auftrag, self.fertig = [], '', []
+        self.verlauf, self.auftrag, self.fertig, self._planen = [], '', [], False
         projekt.AKTUELL = gespraech.PROJEKT = bericht.PROJEKT = gespraech.CHAT = ''
         try:
             return arbeit()
@@ -2938,7 +2972,9 @@ class Bot:
         self._geladene_skills = []
         self._letzte_antwort = ''
         self._reden = (self.quelle not in ('plan', 'puls', 'team') and not getattr(self, '_intern', False)
-                       and nur_reden(text))
+                       and not text.startswith(PLAN_START) and nur_reden(text))
+        if getattr(self, '_planen', False) and self.quelle in KANAELE:
+            self._reden = True
         self.aufgabe_start = time.time()
         self._reflektiert = False
         if text.strip().lower() != 'weiter':
@@ -2967,7 +3003,8 @@ class Bot:
         # Display weiss jetzt: Bot denkt nach
         schreibe_state('confused', self.auftrag[:140], busy=True)
         log_aktivitaet('think', f'Auftrag: {self.auftrag[:120]}')
-        merken = self.quelle != 'team' and not self.stimme and not getattr(self, '_intern', False)
+        merken = (self.quelle != 'team' and not self.stimme and not getattr(self, '_intern', False)
+                  and not getattr(self, '_planen', False))
         if merken:
             _unfertig('beginn', self.auftrag)
         self._geantwortet = False
@@ -3273,7 +3310,9 @@ class Bot:
         if getattr(self, 'schritte_max', None):
             grenze = min(grenze, self.schritte_max)
         schluss = False
-        if getattr(self, '_reden', False):
+        if getattr(self, '_planen', False):
+            messages.append({'role': 'user', 'content': PLAN_HINWEIS})
+        elif getattr(self, '_reden', False):
             messages.append({'role': 'user', 'content': REDEN_HINWEIS})
         for iteration in range(grenze):
             if self.abgebrochen:
@@ -3308,6 +3347,9 @@ class Bot:
                 }
                 if not schluss:
                     anfrage['tools'] = tools_schema()
+                    if getattr(self, '_planen', False):
+                        anfrage['tools'] = [t for t in anfrage['tools']
+                                            if t.get('function', {}).get('name') not in PLAN_GESPERRT]
                     if projekt.AKTUELL:       # nichts aus dem allgemeinen Gedaechtnis hinein oder hinaus
                         anfrage['tools'] = [t for t in anfrage['tools'] if t.get('function', {}).get('name')
                                             not in ('gedaechtnis_suche', 'wissen_merken', 'memos_holen')]
@@ -3756,6 +3798,8 @@ class Bot:
                     self._geladene_skills.append(sk['name'])
                     log_aktivitaet('memory', 'Skill geladen: ' + sk['name'])
             return t
+        if getattr(self, '_planen', False) and name in PLAN_GESPERRT:
+            return 'Planmodus: noch nicht ausfuehren. Frag weiter oder fasse den Plan zusammen.'
         if name in projekt.NAMEN:
             if getattr(self, 'quelle', '') == 'team':
                 return 'Fehler: Projekte nur auf Auftrag deines Menschen.'
