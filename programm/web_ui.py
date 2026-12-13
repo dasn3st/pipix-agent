@@ -208,6 +208,7 @@ def stand():
     wo, chat = projekt.wahl('web'), projekt.chatwahl('web')
     return {'planen': bool(projekt.planen_seit('web')), 'fest': projekt.fest('web'), 'projekt': wo, 'frisch': projekt.frisch(chat),
             'beschreibung': projekt.kurzbeschreibung(wo) if wo else '',
+            'abschnitte': projekt.abschnitte(wo) if wo else None,
             'eingang': [[n.get('ts', 0), n.get('projekt', ''), n.get('chat', '')] for n in gespraech.letzte(400)
                         if n.get('rolle') == 'pipix'], 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text'), 'projekt': n.get('projekt', ''), 'chat': n.get('chat', '')}
                             for n in [n for n in gespraech.letzte(400)
@@ -1064,6 +1065,9 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                     nachricht('#%s %s' % (str(daten.get('projekt') or 'Allgemein').lstrip('#'), offen[0]))
             schlecht = meldung.startswith('Fehler')
             return self._raus(400 if schlecht else 200, {'fehler': meldung} if schlecht else {'ok': meldung})
+        if self.path == '/projektbeschreibung':
+            ok = projekt.abschnitte_setzen(str(daten.get('name') or ''), daten.get('ziel') or '', daten.get('regeln') or '')
+            return self._raus(200 if ok else 400, {'ok': True} if ok else {'fehler': 'Dieses Projekt gibt es nicht.'})
         if self.path == '/tag-neu':          # nur anlegen, nichts umschalten
             name = str(daten.get('name') or '')
             if projekt.starten(name).startswith('Fehler'):

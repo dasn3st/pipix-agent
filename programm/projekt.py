@@ -409,6 +409,44 @@ def kurzbeschreibung(name):
     return ' '.join(' '.join(z for z in md.split('\n') if not z.startswith('#')).split())[:160]
 
 
+def _md_pfad(name):
+    d = _ordner(name)
+    p = os.path.join(d, 'PROJEKT.md') if d else ''
+    return p if p and not os.path.islink(p) else ''
+
+
+def abschnitte(name):
+    """(Beschreibung, Anweisungen) = die Abschnitte „Ziel“ und „Regeln“ der PROJEKT.md."""
+    try:
+        with open(_md_pfad(name), encoding='utf-8', errors='replace') as f:
+            md = f.read()
+    except OSError:
+        return '', ''
+    def teil(titel):
+        m = re.search(r'^## %s[ \t]*\n(.*?)(?=^## |\Z)' % titel, md, re.M | re.S)
+        return m.group(1).strip() if m else ''
+    return teil('Ziel'), teil('Regeln')
+
+
+def abschnitte_setzen(name, ziel, regeln):
+    p = _md_pfad(name)
+    if not p:
+        return False
+    try:
+        with open(p, encoding='utf-8', errors='replace') as f:
+            md = f.read()
+    except OSError:
+        md = VORLAGE % name
+    for titel, text in (('Ziel', ziel), ('Regeln', regeln)):
+        text = re.sub(r'(?m)^##? ', '### ', str(text).replace('\r', '').strip())[:4000]   # eigene Ueberschriften eine Stufe tiefer
+        neu = '## %s\n%s\n\n' % (titel, text)
+        muster = re.compile(r'^## %s[ \t]*\n.*?(?=^## |\Z)' % titel, re.M | re.S)
+        md = muster.sub(lambda m: neu, md, count=1) if muster.search(md) else md.rstrip('\n') + '\n\n' + neu
+    with open(p, 'w', encoding='utf-8') as f:
+        f.write(md)
+    return True
+
+
 def verlauf_notieren(auftrag, ergebnis):
     d = aktiv()
     if not d:
