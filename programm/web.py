@@ -78,6 +78,34 @@ def _pruefe_ziel(url):
     return teile
 
 
+# Manche Netze (Handy-Hotspot) geben eine IPv6-Adresse, leiten sie aber nicht weiter. Python probiert die
+# IPv6-Ziele dann einzeln bis zum Zeitablauf, und alles "haengt". Antwortet IPv6 nicht, zaehlt nur IPv4.
+_getaddrinfo = socket.getaddrinfo
+_v6 = [0.0, True]                       # (zuletzt geprueft, geht)
+
+
+def _v6_geht():
+    if time.time() - _v6[0] > 120:
+        _v6[0] = time.time()
+        try:
+            with socket.socket(socket.AF_INET6, socket.SOCK_STREAM) as s:
+                s.settimeout(1.5)
+                s.connect(('2606:4700:4700::1111', 443))
+            _v6[1] = True
+        except OSError:
+            _v6[1] = False
+    return _v6[1]
+
+
+def _ohne_totes_v6(*args, **kw):
+    treffer = _getaddrinfo(*args, **kw)
+    v4 = [t for t in treffer if t[0] == socket.AF_INET]
+    return treffer if not v4 or len(v4) == len(treffer) or _v6_geht() else v4
+
+
+socket.getaddrinfo = _ohne_totes_v6
+
+
 def _hole(url, timeout=ZEIT_LIMIT, browser_ua=False, max_bytes=MAX_BYTES):
     _pruefe_ziel(url)
     kopf = {
