@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """PIpix-Telegram: feste Befehle und freie Saetze. Modellbefehle laufen nur nach Bestaetigung."""
 import abschottung
+import kanban
 import gedaechtnis
 import erinnerung
 import bild
@@ -4156,6 +4157,19 @@ class Bot:
             roh = f.read(5_000_001)
         self._datei_verarbeiten(ziel, str(d.get('name') or os.path.basename(ziel)), str(d.get('frage') or ''), roh)
 
+    def _karte_fertig(self, kennung, seit):
+        """Board-Karte abschliessen: die Antworten seit dem Start sind ihr Ergebnis."""
+        try:
+            aus = []
+            with open(gespraech.DATEI, encoding='utf-8') as f:
+                for z in f.readlines()[-60:]:
+                    n = json.loads(z)
+                    if n.get('rolle') == 'pipix' and n.get('ts', 0) >= seit:
+                        aus.append(str(n.get('text')))
+            kanban.setze(kennung, 'fertig', '\n\n'.join(aus) or 'Ohne Antwort beendet, bitte im Chat nachsehen.')
+        except Exception as e:
+            print('Board-Fehler:', type(e).__name__, e, flush=True)
+
     def _lese_inbox(self):
         """Liest ~/.config/pipix/inbox/*.txt (vom Display) und behandelt sie wie User-Nachrichten."""
         inbox = os.path.join(ORDNER, 'inbox')
@@ -4188,7 +4202,8 @@ class Bot:
             self._sprach_start = int(stamm) / 1e9 if stimme and stamm.isdigit() else 0
             self.quelle = ('team' if name.startswith('team-') else 'sprache' if stimme
                            else 'cli' if name.endswith('-cli.txt')
-                           else 'web' if name.endswith(('-web.txt', '-webdatei.txt')) else 'display')
+                           else 'web' if name.endswith(('-web.txt', '-webdatei.txt')) or '-auftrag-' in name
+                           else 'display')
             self._team_puffer = []
             self._intern = False
             try:
@@ -4197,6 +4212,8 @@ class Bot:
                 if m:
                     self.knopf({'data': '%s:%s' % (m.group(1), m.group(2))})
                     continue
+                karte = re.match(r'^\d+-auftrag-([0-9a-f]{12})\.txt$', name)
+                seit = time.time()
                 if name.endswith('-webdatei.txt'):
                     self._web_datei(json.loads(text))
                     continue
@@ -4224,6 +4241,8 @@ class Bot:
                         pass
                 # Die CLI wartet auf genau diese Datei: Auftrag ist komplett durch
                 schreibe('inbox_fertig.json', {'datei': name, 'ts': time.time()})
+                if karte:
+                    self._karte_fertig(karte.group(1), seit)
 
 
 if __name__ == '__main__':

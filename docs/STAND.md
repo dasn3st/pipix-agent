@@ -11,6 +11,8 @@ Netz, Journal und `arp-scan` laufen weiter. **Offen:** Automodus mit echten Allt
 Auf dem Pi 3B+ eingespielt und geprüft: Seite erreichbar über http (8793) und https (8794), Anhang aus dem Browser
 wurde vom Agenten gelesen und richtig beantwortet, Maschinenraum liefert die echten Werte. Oberfläche (Filter,
 Anhang, Trennung ziehen, Bericht im selben Fenster, Mikrofon mit Testsignal) in Chrome am PC und in Handygröße geprüft.
+Board: eine echte Karte lief vom Start bis zum Ergebnis durch. **Ungetestet:** neue Anbieter mit echtem Schlüssel,
+WLAN-, VPN- und Farbwechsel aus dem Browser.
 **Noch offen:** Spracheingabe mit echter Stimme (eine Probe mit künstlicher Stimme wurde falsch abgeschrieben),
 iPhone/Safari, die Knöpfe Neustart/Ausschalten am echten Gerät.
 

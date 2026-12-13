@@ -95,7 +95,7 @@ Gegenüber einem Pi sind zwei 1,3 bis 1,6 mal so schnell, bei gleichem Token-Ver
 ## So bedienst du ihn
 - **Telegram:** einfach schreiben oder eine Sprachnachricht schicken. `/status`, `/puls`, `/skills` und `/foto` (Bildschirmfoto des Displays) geben Auskunft, `/stopp` bricht ab.
 - **Terminal:** per SSH anmelden und `pipix` tippen. Ein `/` öffnet das Menü mit Befehlen und Skills, `Shift+Tab` wechselt zwischen normal, Automodus und Planmodus.
-- **Browser:** eigene Seite im Heimnetz mit Passwort. Chat mit Dateien und Spracheingabe, live zusehen, was der Schwarm tut, Berichte durchsuchen und direkt daneben lesen, dazu der Maschinenraum. Am Display unter Maschinenraum → Seite 4 steht die Adresse als QR-Code.
+- **Browser:** eigene Seite im Heimnetz mit Passwort. Chat mit Dateien und Spracheingabe, live zusehen, was der Schwarm tut, Berichte durchsuchen und direkt daneben lesen, dazu ein Board für Aufträge und der Maschinenraum mit eigenen API-Schlüsseln. Am Display unter Maschinenraum → Seite 4 steht die Adresse als QR-Code.
 - **Display und Echo:** am Display auf Avatar und Maschinenraum tippen, am Echo Dot einfach ansprechen. Alles landet im selben Chat.
 
 Alle Befehle: [Bedienung](docs/BEDIENUNG.md)

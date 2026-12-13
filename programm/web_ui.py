@@ -29,6 +29,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 import abschottung                                 # noqa: E402
 import gespraech                                   # noqa: E402
+import kanban                                      # noqa: E402
 import subagent                                    # noqa: E402
 import team                                        # noqa: E402
 
@@ -318,6 +319,121 @@ def _skills():
         c.close()
 
 
+# feste Adressen: ein Schluessel geht nur dorthin, wo er hingehoert
+ANBIETER = {
+    'openrouter': ('OpenRouter', 'https://openrouter.ai/api/v1/chat/completions'),
+    'openai': ('OpenAI', 'https://api.openai.com/v1/chat/completions'),
+    'anthropic': ('Anthropic', 'https://api.anthropic.com/v1/chat/completions'),
+    'gemini': ('Google Gemini', 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions'),
+    'groq': ('Groq', 'https://api.groq.com/openai/v1/chat/completions'),
+    'deepseek': ('DeepSeek', 'https://api.deepseek.com/chat/completions'),
+    'mistral': ('Mistral', 'https://api.mistral.ai/v1/chat/completions'),
+    'eigener': ('Eigener Server (OpenAI-Format)', ''),
+}
+
+
+def _anbieter_liste():
+    import anbieter
+    return [{'name': a.get('name'), 'wo': urllib.parse.urlparse(a.get('url') or anbieter.OLLAMA_URL).hostname,
+             'modell': a.get('modell') or '', 'schluessel': bool(anbieter._schluessel(a)), 'aktiv': a.get('aktiv', True),
+             'fest': a.get('key_aus') == 'ollama_key', 'nur_gewaehlt': bool(a.get('nur_gewaehlt'))}
+            for a in anbieter.kette(nur_aktive=False)]
+
+
+def _adresse_ok(url):
+    """https ueberall; unverschluesselt nur zu einem Rechner im eigenen Netz (LM Studio, llama.cpp)."""
+    u = urllib.parse.urlparse(url)
+    if u.scheme == 'https' and u.hostname:
+        return True
+    try:
+        return u.scheme == 'http' and ipaddress.ip_address(u.hostname or '').is_private
+    except ValueError:
+        return False
+
+
+def anbieter_tun(daten):
+    import anbieter
+    was, cfg = daten.get('was'), anbieter.lade()
+    if was == 'entfernen':
+        name = daten.get('name')
+        rest = [a for a in cfg['kette'] if not (a.get('name') == name and a.get('key_aus') != 'ollama_key')]
+        if len(rest) == len(cfg['kette']):
+            return 'Diesen Eintrag entferne ich nicht.'
+        cfg['kette'] = rest
+    elif was == 'neu':
+        art = str(daten.get('art') or '')
+        if art not in ANBIETER:
+            return 'Unbekannter Anbieter.'
+        url = ANBIETER[art][1] or str(daten.get('url') or '').strip()
+        modell, key = str(daten.get('modell') or '').strip(), str(daten.get('key') or '').strip()
+        if not _adresse_ok(url):
+            return 'Die Adresse muss mit https:// beginnen (im eigenen Netz auch http://).'
+        if not re.fullmatch(r'[\w.:/-]{2,100}', modell):
+            return 'Bitte den Modellnamen angeben, so wie der Anbieter ihn nennt.'
+        if (not key and art != 'eigener') or not re.fullmatch(r'[\x21-\x7e]{0,300}', key):
+            return 'Der Schluessel fehlt oder enthaelt Leerzeichen.'
+        eintrag = {'name': art, 'format': 'openai', 'url': url, 'modell': modell}
+        if key:
+            eintrag['key'] = key
+        try:                                            # erst ausprobieren, dann speichern
+            anbieter._einmal(eintrag, {'model': modell, 'stream': False,
+                                       'messages': [{'role': 'user', 'content': 'Antworte nur mit: ok'}]}, 40)
+        except Exception as e:
+            fehler = str(e)[:120]
+            return 'Test fehlgeschlagen, nichts gespeichert: %s' % (fehler.replace(key, '***') if key else fehler)
+        andere = [a for a in cfg['kette'] if a.get('name') != art]
+        cfg['kette'] = [eintrag] + andere if daten.get('haupt') else andere + [eintrag]
+    else:
+        return 'Unbekannte Aktion.'
+    anbieter.speichere(cfg)
+    abschottung.notiere('anbieter', '%s: %s %s' % (was, daten.get('art') or daten.get('name'), daten.get('modell') or ''), 0)
+    return ''
+
+
+def _befunde():
+    import findings
+    return {'zahl': findings.diffs_zaehlen(),
+            'liste': [{'wo': '%s:%s' % (z[0], z[1]), 'was': ' '.join(str(x) for x in z[3:5] if x), 'schwere': z[5]}
+                      for z in findings.befunde(limit=30)]}
+
+
+def _netze():
+    """Nur gespeicherte WLANs: verbinden geht ohne Passwort-Eingabe."""
+    aktiv = _befehl('nmcli', '-t', '-f', 'NAME', 'connection', 'show', '--active').split('\n')
+    return [{'name': n.replace('\\:', ':'), 'aktiv': n in aktiv}
+            for n, t in (z.rsplit(':', 1) for z in _befehl('nmcli', '-t', '-f', 'NAME,TYPE', 'connection', 'show').split('\n') if ':' in z)
+            if t == '802-11-wireless']
+
+
+def _vpn():
+    import vpn
+    return {'aktiv': bool(vpn._ist_oben()),
+            'datei': any(n.endswith('.conf') for n in _sicher(lambda: os.listdir(os.path.join(ORDNER, 'vpn')), []))}
+
+
+def _geraet():
+    import ort
+    return {'spitzname': ort.spitzname(), 'farbe': ort.avatar_farbe()}
+
+
+def board_tun(daten):
+    was, kennung = daten.get('was'), str(daten.get('id') or '')
+    if was == 'neu':
+        karte = kanban.neu(daten.get('text'))
+        if not karte:
+            return 'Bitte einen Auftrag schreiben (Befehle mit / gehen hier nicht).'
+        if daten.get('los'):
+            kanban.starte(karte['id'])
+        return ''
+    if was == 'start':
+        return '' if kanban.starte(kennung) else 'Laeuft schon oder gibt es nicht mehr.'
+    if was == 'spalte' and daten.get('spalte') in ('offen', 'fertig'):     # nach 'arbeit' nur ueber Start
+        return '' if kanban.setze(kennung, daten['spalte']) else 'Gibt es nicht mehr.'
+    if was == 'weg':
+        return '' if kanban.loesche(kennung) else 'Gibt es nicht mehr.'
+    return 'Unbekannte Aktion.'
+
+
 def maschine():
     def wecker_():
         import wecker
@@ -342,6 +458,10 @@ def maschine():
             'kontext': _sicher(kontext_, ''), 'wecker': _sicher(wecker_, []), 'plaene': _sicher(plaene_, []),
             'memos': _sicher(memos_, []), 'skills': _sicher(_skills, []),
             'abschottung': _sicher(lambda: abschottung.eingeschaltet() and abschottung.bereit(), False),
+            'anbieter': _sicher(_anbieter_liste, []), 'arten': {k: v[0] for k, v in ANBIETER.items()},
+            'befunde': _sicher(_befunde, {'zahl': {}, 'liste': []}), 'netze': _sicher(_netze, []),
+            'vpn': _sicher(_vpn, {'aktiv': False, 'datei': False}), 'geraet': _sicher(_geraet, {}),
+            'partner': _sicher(lambda: [p.get('name') for p in team.partner_liste().values()], []),
             'befehle': [{'wann': _zeit(b.get('ts')), 'zone': b.get('zone'), 'was': b.get('befehl'), 'code': b.get('code')}
                         for b in abschottung.letzte(40)]}
 
@@ -367,6 +487,31 @@ def tun(daten):
         r = subprocess.run(['sudo', '-n', 'systemctl', 'start' if wert else 'stop', name], capture_output=True, timeout=30)
         if r.returncode:
             return 'Hat nicht geklappt.'
+    elif aktion == 'spitzname':
+        import ort
+        ort.spitzname_setzen(re.sub(r'[\x00-\x1f]', '', str(wert or '')))
+    elif aktion == 'farbe':
+        import ort
+        if not (wert is None or (isinstance(wert, int) and 0 <= wert < 360)):
+            return 'Ungueltige Farbe.'
+        ort.avatar_farbe_setzen(wert)
+        subprocess.run(['sudo', '-n', 'systemctl', 'restart', 'pipix-display'], capture_output=True, timeout=30)
+    elif aktion == 'wlan':
+        if wert not in [n['name'] for n in _netze()]:
+            return 'Dieses WLAN ist nicht gespeichert.'
+        subprocess.Popen(['sudo', '-n', 'nmcli', '--wait', '20', 'connection', 'up', 'id', wert])
+    elif aktion == 'vpn':
+        import vpn
+        if not wert:
+            vpn.runter()
+        else:
+            ordner = os.path.join(ORDNER, 'vpn')
+            dateien = sorted(n for n in _sicher(lambda: os.listdir(ordner), []) if n.endswith('.conf'))
+            if not dateien:
+                return 'Keine VPN-Datei in ~/.config/pipix/vpn/.'
+            gut, meldung = vpn.hoch(os.path.join(ordner, dateien[0]))
+            if not gut:
+                return meldung[:120]
     elif aktion in ('neustart', 'aus'):
         subprocess.Popen(['sudo', '-n', 'systemctl', 'reboot' if aktion == 'neustart' else 'poweroff'])
     else:
@@ -426,6 +571,10 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if not self._angemeldet():
                 return self._raus(401, {'eingerichtet': bool(lese('web.json', {}).get('hash'))})
             return self._raus(200, dict(stand(), tls=TLS['port']))
+        if pfad == '/board':
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            return self._raus(200, {'karten': kanban.lesen()})
         if pfad == '/maschine':
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
@@ -483,6 +632,17 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         if self.path == '/sprache':
             text = abschreiben(daten)
             return self._raus(200 if text else 400, {'text': text} if text else {'fehler': 'Nichts verstanden.'})
+        if self.path == '/board':
+            fehler = board_tun(daten)
+            return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
+        if self.path == '/anbieter':
+            # Schluessel nie im Klartext uebers WLAN
+            verschluesselt = isinstance(self.connection, ssl.SSLSocket) or ipaddress.ip_address(ip) in TAILSCALE \
+                or ipaddress.ip_address(ip).is_loopback
+            if daten.get('key') and not verschluesselt:
+                return self._raus(400, {'fehler': 'Schluessel nur ueber die https-Adresse eingeben.'})
+            fehler = anbieter_tun(daten)
+            return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
         if self.path == '/tun':
             fehler = tun(daten)
             return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})

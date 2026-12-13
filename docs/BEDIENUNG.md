@@ -69,6 +69,7 @@ python3 ~/pipix/web_ui.py --passwort
 | Chat | Schreiben, Dateien anhängen (Text, PDF, Bilder bis 5 MB), Spracheingabe, anklickbare Links |
 | Kopfzeile | Zweiter Pi, Subagenten, Stärke, Stopp, „Live“ und „Maschinenraum“ (öffnen als Fenster darüber), Geräte-Anzeige |
 | Live | Welche Subagenten auf welchem Pi gerade arbeiten |
+| Board | Aufträge sammeln (Offen), per Knopf oder Ziehen an PIpix geben, Ergebnis steht auf der Karte |
 | Ergebnisse | Alle Berichte durchsuchen, filtern, sortieren und direkt daneben lesen |
 | Maschinenraum | Modell, Telegram, neuer Chat, Systemwerte, Befehlsprotokoll, Dienste, Wecker, Pläne, Memos, Skills, Neustart |
 
@@ -81,6 +82,10 @@ Zugriff haben nur Geräte im Heimnetz oder über Tailscale (dort auf beiden Seit
 Grenzen: keine Portfreigabe ins Internet einrichten. Befehle mit `/`, das Bestätigen riskanter Befehle,
 Terminal und Pentest-Werkzeuge gibt es im Browser bewusst nicht. Über `http` geht das Passwort unverschlüsselt
 durchs eigene WLAN, über `https` nicht.
+
+Unter „Modelle & Schlüssel“ lassen sich weitere Anbieter anbinden (OpenRouter, OpenAI, Anthropic, Gemini, Groq,
+DeepSeek, Mistral oder ein eigener Server im OpenAI-Format). Jeder wird vor dem Speichern getestet, als Ersatz oder
+als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und zeigt sie nie wieder an.
 
 ## Abschottung
 
