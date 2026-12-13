@@ -187,6 +187,25 @@ def wissen():
             % (AKTUELL, ', '.join(_liste(d)) or '-', md))
 
 
+def uebersicht():
+    """Fuer die Projektebene im Universum: je Projekt seine Chats und Dateien."""
+    chatdaten, aus = _lies(CHATS), []
+    for name in liste():
+        d, dateien = _ordner(name), []
+        for rel in _liste(d):
+            pfad = os.path.join(d, rel)
+            # Kopien von Berichten stehen schon als Bericht da
+            if os.path.islink(pfad) or not os.path.isfile(pfad) or re.match(r'^(auto-)?\d{8}-\d{4}-', os.path.basename(rel)):
+                continue
+            with open(pfad, 'rb') as f:
+                kopf = f.read(600)
+            dateien.append({'pfad': rel, 'ts': os.path.getmtime(pfad),
+                            'text': '' if b'\0' in kopf else kopf.decode('utf-8', 'replace')})
+        aus.append({'name': name, 'dateien': dateien[:40], 'chats': [
+            dict(c, ts=(chatdaten.get(c['id']) or {}).get('ts', 0)) for c in chats(name)]})
+    return aus
+
+
 def verlauf_notieren(auftrag, ergebnis):
     d = aktiv()
     if not d:

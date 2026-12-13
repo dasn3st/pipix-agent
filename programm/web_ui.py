@@ -946,9 +946,13 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
             return self._raus(200, maschine())
-        if pfad == '/berichte' or pfad.startswith('/bericht/'):
+        if pfad in ('/berichte', '/projekte') or pfad.startswith('/bericht/'):
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
+            if pfad == '/projekte':
+                if not self._angemeldet():
+                    return self._raus(401, {'fehler': 'bitte anmelden'})
+                return self._raus(200, {'projekte': projekt.uebersicht()})
             if pfad == '/berichte':
                 return self._raus(200, {'liste': berichte(), 'unfertig': unfertig.liste()})
             datei = bericht_pfad(urllib.parse.unquote(pfad[len('/bericht/'):]))
