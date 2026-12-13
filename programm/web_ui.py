@@ -207,6 +207,7 @@ def stand():
     offen = lese('bestaetigung.json', {})
     wo, chat = projekt.wahl('web'), projekt.chatwahl('web')
     return {'planen': bool(projekt.planen_seit('web')), 'fest': projekt.fest('web'), 'projekt': wo, 'frisch': projekt.frisch(chat),
+            'beschreibung': projekt.kurzbeschreibung(wo) if wo else '',
             'eingang': [[n.get('ts', 0), n.get('projekt', ''), n.get('chat', '')] for n in gespraech.letzte(400)
                         if n.get('rolle') == 'pipix'], 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text'), 'projekt': n.get('projekt', ''), 'chat': n.get('chat', '')}
                             for n in [n for n in gespraech.letzte(400)
@@ -1143,7 +1144,9 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if daten.get('neu') and projekt.sauber(name):
                 projekt.starten(name)
                 name = projekt.finde(name)
-            chat = projekt.neuer_chat(name) if daten.get('neuer_chat') else str(daten.get('chat') or '')
+            titel = str(daten.get('titel') or '')[:60]
+            chat = ((projekt.chat_anlegen(name, titel) or projekt.neuer_chat(name)) if daten.get('neuer_chat')
+                    else str(daten.get('chat') or ''))
             projekt.waehle('web', name, chat)
             return self._raus(200, {'ok': True, 'projekt': projekt.wahl('web'), 'chat': projekt.chatwahl('web')})
         if self.path == '/tun':

@@ -2281,6 +2281,19 @@ class Bot:
         projekt.fest_setzen(quelle, name)
         return 'Fest: Alles, was du jetzt schreibst, geht nach #%s. Lösen: /hashtag aus' % name
 
+    def _neuer_chat(self, name, quelle):
+        """/neu: frischer Chat unter dem offenen Projekt, immer mit Namen. Der alte bleibt stehen."""
+        p = projekt.wahl(quelle)
+        kennung = projekt.chat_anlegen(p, name[:60]) if name else ''
+        if not kennung:
+            projekt.neuchat_merken(quelle)
+            return 'Wie soll der neue Chat heißen? Schreib nur den Namen (oder „abbrechen“).'
+        projekt.neuchat_merken(quelle, False)
+        projekt.waehle(quelle, p, kennung)
+        self._projekt_setzen(p, kennung)
+        titel = next((c['tag'] for c in projekt.chats(p) if c['id'] == kennung), name)
+        return 'Neuer Chat #%s. Alles Folgende bleibt hier.' % ((p + '_' if p else '') + titel)
+
     def _planen_befehl(self, text, quelle):
         was = (text.split() + [''])[1].lower()
         seit = projekt.planen_seit(quelle)
@@ -2360,6 +2373,18 @@ class Bot:
         if befehl == '/hashtag' and quelle in KANAELE:
             self._intern = False
             return self.sende(self._hashtag_befehl(text, quelle))
+        if befehl == '/neu' and quelle in KANAELE:
+            name = text.partition(' ')[2].strip()
+            if name.lower() == 'leer':
+                projekt.neuchat_merken(quelle, False)
+            elif name or projekt.wahl(quelle):
+                self._intern = False
+                return self.sende(self._neuer_chat(name, quelle))
+        if not befehl and quelle in KANAELE and ziel is None and projekt.neuchat_offen(quelle):
+            if text.strip().lower() in ('abbrechen', 'stopp', 'stop', 'nein'):
+                projekt.neuchat_merken(quelle, False)
+                return self.sende('Gut, kein neuer Chat.')
+            return self.sende(self._neuer_chat(text.strip().split('\n', 1)[0], quelle))
         if befehl == '/plan':
             befehl, text = '/planen', '/planen' + text[5:]
         if befehl == '/projekt':

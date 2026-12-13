@@ -116,6 +116,31 @@ def frisch(kennung):
     return kennung in d and not d[kennung].get('titel')
 
 
+def neuchat_offen(kanal):
+    """Wartet /neu noch auf den Namen? (10 Minuten)"""
+    return time.time() - (_lies(MERKER).get('neuchat') or {}).get(kanal, 0) < 600
+
+
+def neuchat_merken(kanal, an=True):
+    d = _lies(MERKER)
+    d.setdefault('neuchat', {})[kanal] = time.time() if an else 0
+    _schreib(MERKER, d)
+
+
+def chat_anlegen(name, titel):
+    """Benannter Chat unter einem Projekt ('' = Allgemein); gleicher Name oeffnet den vorhandenen."""
+    titel = str(titel).strip().lstrip('#').strip()
+    if name and titel.lower().startswith(sauber(name).lower() + '_'):
+        titel = titel[len(sauber(name)) + 1:]
+    if not sauber(titel):
+        return ''
+    if name:
+        return unterchat(name, titel)
+    kennung = neuer_chat('')
+    chat_benennen(kennung, titel)
+    return kennung
+
+
 def chat_umhaengen(kennung, name):
     d = _lies(CHATS)
     if kennung in d and _ordner(name):
@@ -370,6 +395,18 @@ def uebersicht():
         aus.append({'name': name, 'dateien': dateien[:40], 'chats': [
             dict(c, ts=(chatdaten.get(c['id']) or {}).get('ts', 0)) for c in chats(name)]})
     return aus
+
+
+def kurzbeschreibung(name):
+    """Anfang von Ziel und Regeln fuer die Zeile ueber dem Chat."""
+    d = _ordner(name)
+    try:
+        with open(os.path.join(d, 'PROJEKT.md'), encoding='utf-8', errors='replace') as f:
+            md = f.read(6000)
+    except OSError:
+        return ''
+    md = md.split('\n## Stand', 1)[0].split('\n## Verlauf', 1)[0]
+    return ' '.join(' '.join(z for z in md.split('\n') if not z.startswith('#')).split())[:160]
 
 
 def verlauf_notieren(auftrag, ergebnis):
