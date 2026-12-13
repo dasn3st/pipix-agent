@@ -2217,15 +2217,30 @@ class Bot:
         voll = str(text)
         eigen = voll.split('\n', 2)[1] if voll.startswith('Datei: ') and '\n' in voll else voll
         erste = eigen.split('\n', 1)[0]
-        tag = projekt.aus_tag(erste) or projekt.aus_tag(eigen)
+        offen = projekt.chatwahl(quelle)
+        tag = projekt.aus_tag(erste, offen) or projekt.aus_tag(eigen, offen)
         if not tag:
             name = projekt.neuer_tag(erste)
             tag = (name, '') if name else None
         wahl = projekt.wahl(quelle)
         if not tag and not wahl and projekt.fest(quelle):
-            tag = (projekt.fest(quelle), '')
+            tag = projekt.aus_tag('#' + projekt.fest(quelle))
         if not tag:
             return None
+        if tag[1] and tag[1] == offen:            # der leere Chat wurde zur Unterkategorie: mitgehen
+            projekt.waehle(quelle, *tag)
+            self._projekt_setzen(*tag)
+            return tag
+        if tag[0] and not tag[1]:
+            if offen and projekt.frisch(offen):   # neuer Chat + #Projekt: haengt sich als frischer Chat darunter
+                projekt.chat_umhaengen(offen, tag[0])
+                projekt.chat_benennen(offen, voll.split('\n', 1)[0])
+                tag = (tag[0], offen)
+                projekt.waehle(quelle, *tag)
+                self._projekt_setzen(*tag)
+                return tag
+            if wahl == tag[0]:
+                tag = (tag[0], offen)             # derselbe Hashtag: im offenen Chat bleiben
         if wahl:                                  # in einem Projekt: wie ein Klick dorthin
             projekt.waehle(quelle, tag[0], tag[1])
             self._projekt_setzen(*tag)
@@ -2259,7 +2274,8 @@ class Bot:
         if rest.lower().lstrip('#') in ('aus', 'allgemein', 'weg'):
             projekt.fest_setzen(quelle, '')
             return 'Kein Hashtag mehr festgesetzt.'
-        name = projekt.finde(rest.lstrip('#')) or projekt.neuer_tag('#' + rest.lstrip('#'))
+        wort = rest.lstrip('#')
+        name = projekt.finde(wort) or (wort if projekt.zerlegen(wort) else projekt.neuer_tag('#' + wort))
         if not name:
             return 'Diesen Namen kann ich nicht verwenden.'
         projekt.fest_setzen(quelle, name)

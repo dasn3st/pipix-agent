@@ -106,7 +106,20 @@ def chat_benennen(kennung, text):
     """Ein neuer Chat heisst nach der ersten Nachricht darin."""
     d = _lies(CHATS)
     if kennung in d and not d[kennung].get('titel'):
-        d[kennung]['titel'] = ' '.join(str(text).split())[:40]
+        d[kennung]['titel'] = ' '.join(re.sub(r'(?<![\w/])#\S+', ' ', str(text)).split())[:40]
+        _schreib(CHATS, d)
+
+
+def frisch(kennung):
+    """Neuer Chat, in dem noch nichts steht."""
+    d = _lies(CHATS)
+    return kennung in d and not d[kennung].get('titel')
+
+
+def chat_umhaengen(kennung, name):
+    d = _lies(CHATS)
+    if kennung in d and _ordner(name):
+        d[kennung]['projekt'] = name
         _schreib(CHATS, d)
 
 
@@ -150,7 +163,7 @@ def steckbrief():
 def fest(kanal):
     """Per /hashtag festgesetztes Projekt ('' = keins)."""
     n = (_lies(MERKER).get('fest') or {}).get(kanal, '')
-    return n if _ordner(n) else ''
+    return n if n and (_ordner(n) or zerlegen(n)) else ''
 
 
 def fest_setzen(kanal, name):
@@ -193,14 +206,41 @@ def neuer_tag(text):
     return finde(sauber(m.group(1))) if ok else ''
 
 
-def aus_tag(text):
-    """#Projekt, #Allgemein oder #Chat-Titel -> (Projekt, Chat-Kennung), sonst None."""
+def zerlegen(wort):
+    """„Sprachmodelle-Claude“ -> ('Sprachmodelle', 'Claude'). Das laengste passende Projekt gewinnt."""
+    for name in sorted(liste(), key=len, reverse=True):
+        vor = sauber(name).lower() + '-'
+        if wort.lower().startswith(vor) and len(wort) > len(vor):
+            return name, wort[len(vor):]
+    return None
+
+
+def unterchat(name, titel, offen='', anlegen=True):
+    """Kennung der Unterkategorie; fehlt sie, entsteht sie (ein offener leerer Chat wird dafuer genommen)."""
+    for c in chats(name):
+        if c['tag'].lower() == sauber(titel).lower():
+            return c['id']
+    if not anlegen:
+        return None
+    kennung = offen if offen and frisch(offen) else neuer_chat(name)
+    chat_umhaengen(kennung, name)
+    chat_benennen(kennung, titel)
+    return kennung
+
+
+def aus_tag(text, offen='', anlegen=True):
+    """#Projekt, #Projekt-Unterthema, #Allgemein oder #Chat-Titel -> (Projekt, Chat-Kennung), sonst None."""
     for wort in re.findall(r'(?<![\w/])#([\wÄÖÜäöüß._-]+)', str(text or '')):
         wort = wort.strip('._-')
         if wort.lower() == 'allgemein':
             return '', ''
         if wort and finde(wort):
             return finde(wort), ''
+        teile = zerlegen(wort)
+        if teile:
+            kennung = unterchat(teile[0], teile[1], offen, anlegen)
+            if kennung:
+                return teile[0], kennung
         for name in [''] + liste():
             for c in chats(name):
                 if c['tag'].lower() == wort.lower():

@@ -19,6 +19,7 @@ main{flex:1;display:grid;grid-template-columns:var(--li,210px) 14px minmax(300px
 #baum button{position:relative}#baum .mehr{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:0 6px;border-radius:6px;opacity:0}#baum button:hover .mehr,#baum button.an .mehr{opacity:.8}#baum .mehr:hover{background:#af87ff3a}@media(hover:none){#baum .mehr{opacity:.6}}#zmenu{position:fixed;z-index:99;background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:10px;padding:4px;font-size:13px;box-shadow:0 8px 24px #0008}#zmenu div{padding:6px 12px;border-radius:7px;cursor:pointer}#zmenu div:hover{background:#af87ff3a}#zmenu .rot{color:#ff7a85}#mdfenster{position:fixed;inset:0;z-index:98;background:#000b;display:flex;align-items:center;justify-content:center}#mdfenster>div{width:min(640px,92vw);background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:14px;padding:16px}#mdfenster textarea{width:100%;height:50vh;box-sizing:border-box;background:transparent;color:inherit;border:1px solid var(--r);border-radius:8px;padding:10px;font:13px ui-monospace,monospace;margin:8px 0}
 #chat .m{position:relative}.mk{position:absolute;right:6px;bottom:-10px;display:none;gap:2px;background:#1b1b1f;border:1px solid #af87ff;border-radius:99px;padding:0 4px}.mk b{cursor:pointer;padding:1px 7px;font-size:12px;color:#eee}#chat .m:hover .mk{display:flex}@media(hover:none){.mk{display:flex;opacity:.7}}.mtag{display:inline-block;font-size:11px;border:1px solid currentColor;border-radius:99px;padding:0 7px;margin:0 6px 4px 0;cursor:pointer;opacity:.85}#chat .m.bearbeitet{width:90%}#chat .m textarea.kb{width:100%;min-height:120px;box-sizing:border-box;font:inherit;background:#111;color:#eee;border:1px solid #af87ff;border-radius:8px;padding:8px}#zmenu{max-height:60vh;overflow:auto}
 .neuz{display:inline-block;min-width:17px;height:17px;line-height:17px;margin-left:6px;padding:0 4px;border-radius:99px;background:#ff5fa2;color:#fff;font-size:11px;font-weight:700;text-align:center;animation:blink 1.2s ease-in-out infinite;vertical-align:middle}@keyframes blink{50%{opacity:.35}}#baum .neuz{float:right;margin-right:18px}#klappl{position:relative}#klappl>.neuz{position:absolute;top:-7px;right:-9px;margin:0}
+#baum button.c.stufe{margin-left:12px;padding-left:16px;border-left:2px solid var(--pfarbe);border-radius:0 8px 8px 0;overflow:visible}#baum button.c.stufe::before{content:'';position:absolute;left:0;top:50%;width:10px;height:2px;background:var(--pfarbe)}#baum button.c.stufe.an{box-shadow:inset 0 0 0 1px var(--pfarbe)}#baum .plus{position:absolute;right:28px;top:50%;transform:translateY(-50%);padding:0 7px;border-radius:6px;opacity:0;font-weight:700}#baum button:hover .plus,#baum button.an .plus{opacity:.85}#baum .plus:hover{background:#af87ff3a}@media(hover:none){#baum .plus{opacity:.6}}#baum button.p .neuz{margin-right:42px}
 #tagmenu{position:fixed;z-index:99;background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:10px;padding:4px;max-height:240px;overflow:auto;min-width:220px;max-width:340px;box-shadow:0 8px 24px #0008;font-size:13px}#tagmenu div{padding:5px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tagmenu div.an{background:#af87ff3a}#tagmenu small{color:#999;margin-left:8px}
 #f-links{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;gap:8px}main.zu{grid-template-columns:0 0 minmax(300px,var(--l,1fr)) 14px minmax(0,var(--r2,1.3fr))}main.zu.nur{grid-template-columns:1fr}main.zu>#f-links,main.zu>#teiler0{visibility:hidden;overflow:hidden}#klappl{background:transparent;border:1px solid var(--r);border-radius:8px;color:inherit;font:inherit;padding:1px 8px;margin-right:8px;cursor:pointer}.lk{display:flex;flex-direction:column;gap:6px}.lk button{background:transparent;color:inherit;border:1px solid var(--r);border-radius:8px;padding:7px 10px;text-align:left;font:inherit;cursor:pointer}#baum button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;color:inherit;font:inherit;padding:6px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#baum button.p{font-weight:600;margin-top:8px}#baum button.c{padding-left:24px;color:var(--g)}#baum button:hover,.lk button:hover{background:#ffffff12}#baum button.an{background:#af87ff2e;color:inherit}
 @media(max-width:900px){#f-links{margin:0;max-height:180px}.lk{flex-direction:row}}
@@ -159,7 +160,7 @@ $('klappl').onclick=()=>links(linksBreite,!linksZu(),true);
   t.ondblclick=()=>links(210,false,true);
   t.onkeydown=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();links(linksBreite+(e.key==='ArrowLeft'?-20:20),false,true)}}}
 function planZeigen(s){$('f-chat').classList.toggle('planmodus',!!s.planen||!!s.fest);
-  $('text').placeholder=s.planen?'Planmodus · /planen los startet':s.fest?'Fest: #'+s.fest+' · /hashtag aus':'Nachricht …  / oder #'}
+  $('text').placeholder=s.planen?'Planmodus · /planen los startet':s.fest?'Fest: #'+s.fest+' · /hashtag aus':s.frisch&&!s.projekt?'Neuer Chat · mit #Projekt kommt er darunter':'Nachricht …  / oder #'}
 // #-Menue: in jedem Textfeld nach "#" Projekt/Chat waehlen oder neu anlegen
 let tagMenu=null,tagFeld=null,tagWahl=0,tagListe=[];
 const BEFEHLE=[['hashtag','Projekt für alles Folgende festsetzen'],['hashtag aus','Festsetzen beenden'],['planen','erst fragen, nichts ausführen'],['planen los','Plan ausführen'],['planen aus','Planmodus beenden'],
@@ -168,16 +169,26 @@ const BEFEHLE=[['hashtag','Projekt für alles Folgende festsetzen'],['hashtag au
 const tagZu=()=>{if(tagMenu)tagMenu.remove();tagMenu=null};
 function tagStueck(f){const m=f.value.slice(0,f.selectionStart??0).match(/(?:^|\s)#([\wÄÖÜäöüß._-]*)$/);return m?m[1]:null}
 function tagAlle(){const l=[];let nr=0;for(const g of projektBaum){if(g.name)l.push({tag:g.name,art:'Projekt',farbe:projektFarbe(nr++)});
-  for(const c of g.chats)l.push({tag:c.tag||c.titel,art:'Chat in '+(g.name||'Allgemein')})}l.push({tag:'Allgemein',art:'ohne Projekt'});return l}
+  for(const c of g.chats)l.push({tag:(g.name?g.name+'-':'')+(c.tag||c.titel),art:'Chat in '+(g.name||'Allgemein')})}l.push({tag:'Allgemein',art:'ohne Projekt'});return l}
+// „Projekt-“ getippt: die Unterkategorien dieses Projekts, sonst null
+function unterListe(w,extra){
+  const g=projektBaum.filter(g=>g.name&&w.toLowerCase().startsWith(g.name.toLowerCase()+'-')).sort((a,b)=>b.name.length-a.name.length)[0];
+  if(!g)return null;
+  const sub=w.slice(g.name.length+1),farbe=projektFarbe(projektBaum.filter(x=>x.name).indexOf(g));
+  const l=[...g.chats].reverse().filter(c=>(c.tag||'').toLowerCase().includes(sub.toLowerCase())).map(c=>({tag:g.name+'-'+c.tag,art:'in '+g.name,farbe,...extra}));
+  if(sub&&!g.chats.some(c=>(c.tag||'').toLowerCase()===sub.toLowerCase()))l.push({neu:true,unter:true,tag:g.name+'-'+sub,art:'',farbe,...extra});
+  return l}
 function tagZeigen(f){
-  const h=f.id==='text'&&f.value.match(/^\/hashtag\s+#?([\wÄÖÜäöüß-]*)$/i);
-  if(h){const q=h[1].toLowerCase(),namen=projektBaum.filter(g=>g.name).map(g=>g.name);
+  const h=f.id==='text'&&f.value.match(/^\/hashtag\s+#?([\wÄÖÜäöüß._-]*)$/i);
+  if(h){const u=unterListe(h[1],{fest:true});if(u){tagListe=u;return u.length?tagAuf(f):tagZu()}
+    const q=h[1].toLowerCase(),namen=projektBaum.filter(g=>g.name).map(g=>g.name);
     tagListe=namen.map((n,i)=>({tag:n,art:'festsetzen',farbe:projektFarbe(i),fest:true})).filter(x=>x.tag.toLowerCase().includes(q));
     if(!namen.some(n=>n.toLowerCase()===q))tagListe.push({neu:true,tag:h[1],art:'',fest:true});
     tagListe.push({befehl:'hashtag aus',art:'nichts festsetzen'});return tagAuf(f)}
   const b=f.id==='text'&&f.value.match(/^\/([a-zäöü ]*)$/i);
   if(b){tagListe=BEFEHLE.filter(x=>x[0].startsWith(b[1].toLowerCase())).map(x=>({befehl:x[0],art:x[1]}));if(!tagListe.length)return tagZu();return tagAuf(f)}
   const w=tagStueck(f);if(w===null)return tagZu();
+  const u=unterListe(w);if(u){tagListe=u;return u.length?tagAuf(f):tagZu()}
   const q=w.toLowerCase(),alle=tagAlle();tagListe=alle.filter(x=>x.tag.toLowerCase().includes(q)).slice(0,30);
   if(!alle.some(x=>x.tag.toLowerCase()===q))tagListe.push({neu:true,tag:w,art:''});
   tagAuf(f)}
@@ -186,12 +197,12 @@ function tagAuf(f){
   tagFeld=f;tagWahl=Math.min(tagWahl,tagListe.length-1);tagMalen();
   const r=f.getBoundingClientRect(),oben=r.top>innerHeight/2;tagMenu.style.left=Math.max(8,r.left)+'px';
   tagMenu.style.top=oben?'':r.bottom+4+'px';tagMenu.style.bottom=oben?innerHeight-r.top+4+'px':''}
-function tagMalen(){tagMenu.replaceChildren(...tagListe.map((x,i)=>{const z=el('div',i===tagWahl?'an':'',x.befehl?'/'+x.befehl:x.neu?'+ Neues Projekt'+(x.tag?' „'+x.tag+'“':' …'):'#'+x.tag);
+function tagMalen(){tagMenu.replaceChildren(...tagListe.map((x,i)=>{const z=el('div',i===tagWahl?'an':'',x.befehl?'/'+x.befehl:x.unter?'+ Neue Unterkategorie #'+x.tag:x.neu?'+ Neues Projekt'+(x.tag?' „'+x.tag+'“':' …'):'#'+x.tag);
   if(x.farbe){const p=el('span','pf');p.style.background=x.farbe;z.prepend(p)}if(x.art)z.append(el('small','',x.art));
   z.onpointerdown=e=>{e.preventDefault();tagNehmen(i)};return z}));tagMenu.querySelector('.an')?.scrollIntoView({block:'nearest'})}
 async function tagNehmen(i){const x=tagListe[i],f=tagFeld;tagZu();if(!x||!f)return;let name=x.tag;
   if(x.befehl){const offen=['merke','suche','projekt','hashtag'].includes(x.befehl);f.value='/'+x.befehl+(offen?' ':'');f.focus();if(!offen)$('cform').requestSubmit();else if(x.befehl==='hashtag'){tagWahl=0;tagZeigen(f)}return}
-  if(x.neu){name=name||(prompt('Name des neuen Projekts:')||'').trim();if(!name)return;
+  if(x.neu&&!x.unter){name=name||(prompt('Name des neuen Projekts:')||'').trim();if(!name)return;
     const r=await post('tag-neu',{name});if(!r.ok){alert(r.d.fehler||'Hat nicht geklappt.');return}name=r.d.name;
     if(!projektBaum.some(g=>g.name===name))projektBaum.push({name,chats:[]})}
   if(x.fest){f.value='/hashtag #'+name;f.focus();$('cform').requestSubmit();return}
@@ -215,9 +226,16 @@ function projektStand(s){
       const farbe=g.name?projektFarbe(nr++):'';
       const zeile=(text,klasse,an,chat)=>{const b=el('button',klasse+(an?' an':''),text);b.type='button';b.title=text;b.dataset.p=g.name||'';b.dataset.c=chat||'';b.dataset.art=klasse;b.onclick=()=>wechsle({name:g.name,chat});z.push(b)};
       zeile('#'+(g.name||'Allgemein'),'p',g.name===p&&!c,'');
-      if(g.name)mehr(z[z.length-1],{projekt:g.name});
+      if(g.name){mehr(z[z.length-1],{projekt:g.name});
+        const plus=el('span','plus','+');plus.title='Neuer Chat in #'+g.name;plus.onclick=e=>{e.stopPropagation();wechsle({name:g.name,neuer_chat:true})};z[z.length-1].append(plus)}
       if(farbe){const punkt=el('span','pf');punkt.style.background=farbe;z[z.length-1].prepend(punkt)}
-      for(const x of g.chats){zeile('#'+(x.tag||x.titel),'c',x.id===c,x.id);mehr(z[z.length-1],{chat:x.id,titel:x.titel})}}
+      const alte=[...g.chats].reverse(),tagVon=x=>(x.tag||x.titel).toLowerCase();
+      const eltern=x=>alte.filter(y=>y!==x&&tagVon(x).startsWith(tagVon(y)+'-')).sort((a,b)=>tagVon(b).length-tagVon(a).length)[0];
+      const stufe=(x,tiefe)=>{const e=eltern(x),name=x.tag||x.titel;
+        zeile('#'+(e?name.slice((e.tag||e.titel).length+1):name),'c',x.id===c,x.id);const b=z[z.length-1];mehr(b,{chat:x.id,titel:x.titel});
+        if(farbe){b.title='#'+g.name+'-'+name;b.classList.add('stufe');b.style.setProperty('--pfarbe',farbe);b.style.marginLeft=12+14*tiefe+'px'}
+        alte.filter(y=>eltern(y)===x).forEach(y=>stufe(y,tiefe+1))};
+      alte.filter(x=>!eltern(x)).forEach(x=>stufe(x,0))}
     $('baum').replaceChildren(...z);
     const x=((s.baum||[]).find(g=>g.name===p)||{chats:[]}).chats.find(x=>x.id===c);
     if($('ansicht').value==='universum')male_liste();
@@ -460,14 +478,16 @@ function male(s){
 let laut=localStorage.getItem('pipix-laut')==='1',gehoert=null;
 function zumSprechen(t){return String(t||'').replace(/```[\s\S]*?```/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,' ').replace(/\S+\.(html|md)\b/g,' ').replace(/[*_`#|>]+/g,' ').replace(/\p{Extended_Pictographic}/gu,' ').slice(0,1500)}
 function nachrichtKnoepfe(m,n){
-  if(n.projekt&&!projektJetzt){const t=el('span','mtag','#'+n.projekt);t.title='Im Projekt öffnen';t.onclick=()=>wechsle({name:n.projekt,chat:''});m.prepend(t)}
+  if(n.projekt&&!projektJetzt){const c=(projektBaum.find(g=>g.name===n.projekt)?.chats||[]).find(c=>c.id===n.chat);
+    const t=el('span','mtag','#'+n.projekt+(c?'-'+c.tag:''));t.title='Im Projekt öffnen';t.onclick=()=>wechsle({name:n.projekt,chat:c?c.id:''});m.prepend(t)}
   const l=el('span','mk'),stift=el('b','','✎'),raute=el('b','','#');stift.title='Bearbeiten';raute.title='In ein Projekt sortieren';l.append(stift,raute);m.append(l);
   stift.onclick=()=>{const t=el('textarea','kb');t.value=n.text;const zu=()=>{t.classList.remove('kb');letzte='';hole()};
     const zeile=el('div','kk');zeile.append(knopf('Speichern',async()=>{const v=t.value;const r=await post('bearbeiten',{ts:n.ts,text:v});if(!r.ok)alert(r.d.fehler||'Hat nicht geklappt.');baumStand='';zu()}),knopf('Abbrechen',zu));
     m.replaceChildren(t,zeile);m.classList.add('bearbeitet');t.focus()};
   raute.onclick=e=>{e.stopPropagation();zmenuZu();zmenu=el('div','');zmenu.id='zmenu';
     const nach=async name=>{zmenuZu();const r=await post('nachsortieren',{ts:n.ts,projekt:name});if(!r.ok)alert(r.d.fehler||'Hat nicht geklappt.');baumStand='';letzte='';hole()};
-    for(const g of projektBaum){const z=el('div','','#'+(g.name||'Allgemein'));z.onclick=()=>nach(g.name||'Allgemein');zmenu.append(z)}
+    for(const g of projektBaum){const z=el('div','','#'+(g.name||'Allgemein'));z.onclick=()=>nach(g.name||'Allgemein');zmenu.append(z);
+      if(g.name)for(const c of [...g.chats].reverse()){const u=el('div','','└ '+c.tag);u.style.paddingLeft='26px';u.onclick=()=>nach(g.name+'-'+c.tag);zmenu.append(u)}}
     const neu=el('div','','+ Neues Projekt …');neu.onclick=()=>{const x=(prompt('Name des neuen Projekts:')||'').trim();if(x)nach(x)};zmenu.append(neu);
     document.body.append(zmenu);const r=raute.getBoundingClientRect();zmenu.style.left=Math.min(r.left,innerWidth-zmenu.offsetWidth-8)+'px';zmenu.style.top=Math.min(r.bottom+4,innerHeight-zmenu.offsetHeight-8)+'px'}}
 // Zahl an Projekt/Chat, solange dort etwas Neues vom Agenten liegt

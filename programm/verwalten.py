@@ -283,11 +283,13 @@ def _verlauf_aendern(fn):
     return aus
 
 
-def _umhaengen(e, p):
+def _umhaengen(e, p, chat=''):
     herkunft = e.get('aus', e.get('chat', '') if not e.get('projekt') else None)
     e.pop('projekt', None); e.pop('chat', None); e.pop('aus', None)
     if p:
         e['projekt'] = p
+        if chat:
+            e['chat'] = chat
         if herkunft is not None:
             e['aus'] = herkunft
     elif herkunft:
@@ -296,7 +298,8 @@ def _umhaengen(e, p):
 
 def nachricht_verschieben(wahl, ziel, mit_antwort=True):
     """wahl = Zeitstempel, ein Stueck Text oder 'letzte'. Die Antwort darauf zieht mit."""
-    p = projekt_finde(ziel, allgemein=True)
+    tag = projekt.aus_tag('#' + str(ziel).lstrip('#'))
+    p, chat = tag if tag else (projekt_finde(ziel, allgemein=True), '')
     if p is None:
         p = projekt.neuer_tag('#' + str(ziel).lstrip('#'))
         if not p:
@@ -321,14 +324,15 @@ def nachricht_verschieben(wahl, ziel, mit_antwort=True):
                     break
                 gruppe.append(e)
         for e in gruppe:
-            _umhaengen(e, p)
+            _umhaengen(e, p, chat)
         return l[i]
     e = _verlauf_aendern(tun)
     if not e:
         return 'Fehler: Diese Nachricht finde ich nicht.'
     if p and len(str(e.get('text'))) > 600:
         projekt.ablegen(p, e['text'])
-    return 'Nachricht liegt jetzt in #%s.' % (p or 'Allgemein')
+    titel = next((c['tag'] for c in projekt.chats(p) if c['id'] == chat), '') if chat else ''
+    return 'Nachricht liegt jetzt in #%s%s.' % (p or 'Allgemein', '-' + titel if titel else '')
 
 
 def nachricht_bearbeiten(ts, text):
@@ -345,11 +349,18 @@ def nachricht_bearbeiten(ts, text):
     r = _verlauf_aendern(tun)
     if not r:
         return 'Fehler: Diese Nachricht finde ich nicht.'
-    alt, bisher = r
+    alt = r[0]
+    erste = text.split('\n', 1)[0]
+    vorher = projekt.aus_tag(alt, anlegen=False)
     tag = projekt.aus_tag(text)
-    neu = tag[0] if tag else (projekt.neuer_tag(text.split('\n', 1)[0]) or None)
-    if neu is not None and neu != bisher and projekt.aus_tag(alt) != tag:
-        return nachricht_verschieben(ts, neu or 'Allgemein', mit_antwort=False)
+    ziel = None
+    if tag and tag != vorher:
+        titel = next((c['tag'] for c in projekt.chats(tag[0]) if c['id'] == tag[1]), '') if tag[1] else ''
+        ziel = (tag[0] or 'Allgemein') + ('-' + titel if titel and tag[0] else '')
+    elif not tag:
+        ziel = projekt.neuer_tag(erste) or None
+    if ziel:
+        return nachricht_verschieben(ts, ziel, mit_antwort=False)
     return 'Gespeichert.'
 
 
