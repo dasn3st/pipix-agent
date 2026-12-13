@@ -2234,7 +2234,7 @@ class Bot:
         # Gemeinsames Gespraech: Fragen aus jeder Quelle protokollieren und nach Telegram spiegeln.
         # Steuerbefehle von CLI/Display bleiben dort (kein Rauschen auf dem Handy).
         quelle = getattr(self, 'quelle', 'system')
-        self._intern = bool(befehl) and quelle != 'telegram'
+        self._intern = bool(befehl) and quelle not in ('telegram', 'web')   # im Web-Chat Antwort zeigen
         ziel = getattr(self, '_karten_projekt', None)     # Board-Karte mit festem Projekt
         if quelle in KANAELE:
             if ziel is None:

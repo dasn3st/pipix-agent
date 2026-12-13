@@ -273,8 +273,8 @@ Links stehen „Allgemein“ und deine Projekte mit ihren Chats, in der Mitte re
 
 Im Universum gibt es zwei Ebenen: „Gedächtnis“ (nach Art) und „Projekte“ (jedes Projekt eine Galaxie in seiner Farbe mit Chats, Berichten und Dateien; Klick unten auf den Namen zeigt nur dieses Projekt).
 
-### Planen
-Haken „Planen“ unter dem Chat: PIpix fragt wie ein Fragebogen und führt nichts aus. Haken raus, „Plan jetzt ausführen?“ bestätigen, dann legt er los. In Telegram: `/planen`, `/planen los`, `/planen aus`.
+### Planen und Befehle
+Im Chat `/` tippen: Es klappt eine Befehlsliste auf. `/planen` = PIpix fragt nur und führt nichts aus (Chatfeld bekommt einen violetten Rand), `/planen los` = er legt los, `/planen aus` = beenden.
 
 ### Hashtags und Post
 `#Projekt` oder `#Chat` im Chat, in der Post-Notiz oder auf einer Board-Karte ordnet zu; nach `#` erscheint eine Auswahlliste (mit „Neues Projekt“). Post aus Chrome ohne erkennbares Projekt wartet im Board, Karten lassen sich bearbeiten.

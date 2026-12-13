@@ -216,14 +216,19 @@ def stand():
             'stufen': list(subagent.STUFEN)}
 
 
+# Harmlose Befehle fuer den Web-Chat (Neustart, Ausschalten, WLAN usw. bleiben draussen)
+WEB_BEFEHLE = ('/planen', '/projekt', '/neu', '/kompakt', '/stopp', '/status', '/merke', '/suche', '/termine',
+               '/skills', '/memos', '/puls')
+
+
 def nachricht(text):
     text = str(text or '').strip()[:4000]
     while text.lower().startswith('[voice]'):
         text = text[7:].strip()
     if not text:
         return 'Leere Nachricht.'
-    if text.startswith('/'):
-        return 'Befehle mit / gehen hier nicht, dafür Telegram oder Terminal.'
+    if text.startswith('/') and text.split()[0].lower() not in WEB_BEFEHLE:
+        return 'Diesen Befehl gibt es hier nicht, dafür Telegram oder Terminal.'
     inbox = os.path.join(ORDNER, 'inbox')
     os.makedirs(inbox, exist_ok=True)
     pfad = os.path.join(inbox, '%d-web' % time.time_ns())
@@ -1020,15 +1025,6 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if not self._verschluesselt():
                 return self._raus(403, {'fehler': 'HTTPS erforderlich'})
             return self._raus(200, universum_daten(ORDNER, daten))
-        if self.path == '/planen':
-            if daten.get('an'):
-                projekt.planen('web', True)
-            elif daten.get('los'):
-                fehler = nachricht('/planen los')       # der Bot liest die Planzeit und schaltet selbst aus
-                return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
-            else:
-                projekt.planen('web', False)
-            return self._raus(200, {'ok': True})
         if self.path == '/tag-neu':          # nur anlegen, nichts umschalten
             name = str(daten.get('name') or '')
             if projekt.starten(name).startswith('Fehler'):
