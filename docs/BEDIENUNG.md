@@ -96,7 +96,7 @@ als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und z
 
 **Modell je Pi:** Maschinenraum → „Schnell“: Ist ein zweiter Pi gekoppelt, hat jeder seine eigene Modell-Auswahl. Gleiches Modell auf beiden nutzt den gemeinsamen Cache, verschiedene Modelle sparen ihn nicht.
 
-**Ergebnisse:** Farbstreifen nach Alter (heute violett, gestern rosa, letzte 7 Tage blau, älter grau). Schildchen „Neu“ und „Aktualisiert“, bis du den Bericht geöffnet hast; ältere Fassungen desselben Themas sind blass. Unter „Unfertig“ stehen Aufträge, die abgebrochen sind, mit den Knöpfen „Fertigstellen“ und „Verwerfen“.
+**Ergebnisse:** Ansicht rechts oben wählbar: Liste, Kacheln oder große Kacheln mit Vorschau. Farbstreifen nach Alter (heute violett, gestern rosa, letzte 7 Tage blau, älter grau). Schildchen „Neu“ und „Aktualisiert“, bis du den Bericht geöffnet hast; ältere Fassungen desselben Themas sind blass. Unter „Unfertig“ stehen Aufträge, die abgebrochen sind, mit den Knöpfen „Fertigstellen“ und „Verwerfen“.
 
 **Zweiter Pi:** Er kann mitsurfen („lass pipix2 nebenbei auf … nachsehen“), aber nur ansehen, suchen und filtern. Auf einem Pi 2 geht das, ist aber langsamer; am besten wenige Seiten.
 

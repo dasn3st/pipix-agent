@@ -160,12 +160,18 @@ def berichte():
             e['ts'] = max(e['ts'], os.path.getmtime(os.path.join(d, name)))
     liste = sorted(aus.values(), key=lambda e: -e['ts'])[:200]
     for e in liste:
-        titel = ''
+        titel = kurz = ''
         try:
             with open(os.path.join(d, e['name'] + '.md'), encoding='utf-8', errors='replace') as f:
-                titel = next((z.lstrip('# ').strip() for z in f.read(3000).split('\n') if z.startswith('#')), '')
+                zeilen = f.read(3000).split('\n')
+            titel = next((z.lstrip('# ').strip() for z in zeilen if z.startswith('#')), '')
+            # Vorschau fuer die grossen Kacheln: die ersten Zeilen Fliesstext ohne Markdown-Zeichen
+            text = ' '.join(z.strip() for z in zeilen if z.strip()[:1] not in ('', '#', '>', '|', '-', '*', '_', '`')
+                            or z.strip().startswith('**'))
+            kurz = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', text).replace('*', '').replace('`', '')[:220]
         except OSError:
             pass
+        e['kurz'] = kurz
         e['titel'] = titel[:90] or re.sub(r'^\d{8}-\d{4}-', '', e['name']).replace('-', ' ')
     return liste
 
