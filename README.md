@@ -132,7 +132,7 @@ Die Bilder zeigen Beispieldaten.
 
 ### Er klickt selbst, und du siehst sein Gesicht
 
-- **Browser-Steuerung:** PIpix öffnet Seiten in einem unsichtbaren Chromium, klickt, tippt, wählt Filter aus und schickt dir auf Wunsch ein Foto. Vor Kaufen, Senden, Anmelden oder Löschen fragt er. Passwörter und Zahlungsdaten tippt er nie, ins Heimnetz kommt der Browser nicht.
+- **Browser-Steuerung:** PIpix öffnet Seiten in einem unsichtbaren Chromium, klickt, tippt, wählt Filter aus und schickt dir auf Wunsch ein Foto. Vor Kaufen, Senden, Anmelden oder Löschen fragt er. Passwörter und Zahlungsdaten tippt er nie, ins Heimnetz kommt der Browser nicht. Solange er im Browser ist, blinkt in der Weboberfläche „Live“, und du kannst ihm zuschauen.
 - **Display im Browser:** Der Knopf „Display“ zeigt live, was auf dem kleinen Bildschirm am Pi läuft.
 - **Von Chrome aufs Board:** Die Erweiterung legt Funde direkt als Karte aufs Board, wahlweise gleich mit Bearbeitung.
 
