@@ -369,7 +369,7 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 
 /* ---------- Im Browser: eigener breiter Bereich ---------- */
 .tour{position:relative;background:var(--bg);padding:clamp(90px,12vh,150px) var(--rand) 90px;scroll-margin-top:30px;border-top:1px solid var(--linie);isolation:isolate}
-.tour>*{max-width:1180px;margin-left:auto;margin-right:auto}
+.tour>*{max-width:2200px;margin-left:auto;margin-right:auto}.tour>.tfenster{margin:0 auto}
 .tkopf{text-align:center;max-width:760px;margin-bottom:3rem}
 .tkopf h2{margin-bottom:1rem}
 .tour .tlead{color:#d6cfe2}.tour strong{color:#fff;font-weight:600}
@@ -384,7 +384,8 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .tdrei h4{color:#fff;font-size:1.02rem;margin-bottom:.4rem;padding-top:1rem;border-top:2px solid;border-image:linear-gradient(90deg,#af87ff,#ff87d7) 1}
 .tdrei p{color:#cfc4e6;font-size:.92rem;line-height:1.55}
 .treihe{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(28px,5vw,72px);align-items:center;margin-top:clamp(80px,13vh,150px)}
-.treihe.dreh{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.treihe.dreh .ttext{order:2}
+.treihe.dreh{grid-template-columns:minmax(0,7fr) minmax(0,5fr)}.treihe.dreh .ttext{order:2;justify-self:end}
+.treihe.halb{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.ttext{max-width:640px;width:100%}
 .ttext h3{font-size:clamp(1.5rem,2.6vw,2.2rem);letter-spacing:-.02em;line-height:1.15;color:#fff;margin-bottom:1rem}
 .ttext p{color:#d6cfe2;line-height:1.6}
 .ttext .klein{color:var(--violett);margin-bottom:.8rem}
@@ -396,8 +397,9 @@ h2{font-size:clamp(2rem,4.6vw,3.8rem);line-height:1.04;letter-spacing:-.035em;fo
 .tduo .thandy{position:relative;width:38%;margin:-2.2rem 0 -3rem auto;border-radius:24px}
 .thinweis{margin-top:5rem;text-align:center;color:var(--dim);font-size:.85rem}
 .thinweis a{color:#fff;text-underline-offset:3px}
+@media (min-width:801px){.tour{padding-left:calc(var(--rand)*.8);padding-right:calc(var(--rand)*.8)}.tour>*{zoom:.8}}
 @media (max-width:800px){
-  .tour{padding-top:80px}
-  .treihe,.treihe.dreh{grid-template-columns:1fr;gap:22px;margin-top:80px}.treihe.dreh .ttext{order:0}
+  .tour{padding-top:80px}.ttext{max-width:none}
+  .treihe,.treihe.dreh,.treihe.halb{grid-template-columns:1fr;gap:22px;margin-top:80px}.treihe.dreh .ttext{order:0}
   .tdrei{grid-template-columns:1fr;gap:1.4rem}
 }
