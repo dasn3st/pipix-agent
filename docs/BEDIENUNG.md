@@ -108,7 +108,7 @@ Bei „Ergebnisse“ auf **🖥 Desktop** tippen, Web-Passwort eingeben (nur üb
 
 ## Gedächtnis-Universum
 
-Bei „Ergebnisse“ im Ansichtsmenü **Universum** wählen: Notizen, deine Fragen, Aufgaben, Memos, Recherchen und Kurier als Sternenkarte. Antippen zeigt den Eintrag, die Suche filtert, „Liste“ schaltet zurück. Die Persönlichen Auszüge gibt es nur angemeldet und über https. Gezeichnet wird in deinem Browser, nicht auf dem Pi.
+Bei „Ergebnisse“ im Ansichtsmenü **Universum** wählen: Notizen, deine Fragen, Aufgaben, Memos, Recherchen und Kurier als Sternenkarte. Antippen zeigt den Eintrag, die Suche filtert, „Liste“ schaltet zurück. Die persönlichen Auszüge gibt es nur angemeldet und über https. Gezeichnet wird in deinem Browser, nicht auf dem Pi.
 
 ## Browser-Steuerung
 
