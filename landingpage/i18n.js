@@ -12,6 +12,7 @@ const EN = [
   ['#d3-p', 'Drag the divider between chat and results with your mouse.'],
   ['#tn-k', 'New'],
   ['#tn-h', 'He clicks for himself. And you see his face.'],
+  ['#tn-3', 'Even a Raspberry Pi 2 joins in: both Pis with their own browser'],
   ['#tn-p', 'PIpix operates websites in its own invisible browser. Before buying, sending or signing in, he asks you.'],
   ['#tn-0', 'Click, type, filter, and you can watch live'],
   ['#tn-1', 'One button shows the screens of both Pis live'],

@@ -94,6 +94,8 @@ als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und z
 - Grenzen: keine Anmeldungen (Wegwerf-Profil, keine Passwörter), keine Datei-Uploads, keine CAPTCHAs. Auf dem Pi 3B+ dauert eine größere Seite rund 30 Sekunden. Nach 10 Minuten Ruhe schließt der Browser.
 - Die Erkennung heikler Knöpfe geht nach Beschriftung und Formular. Ein Knopf mit nichtssagendem Namen auf einer fremden Seite kann durchrutschen: nichts darauf loslassen, wo ein Fehlklick teuer wäre.
 
+**Zweiter Pi:** Er kann mitsurfen („lass pipix2 nebenbei auf … nachsehen“), aber nur ansehen, suchen und filtern. Auf einem Pi 2 geht das, ist aber langsamer; am besten wenige Seiten.
+
 **Zuschauen:** Sobald PIpix im Browser ist, blinkt oben der Knopf „Live“. Im Live-Fenster siehst du dann, welche Seite er gerade offen hat (nur ansehen, nicht mitklicken). Nach dem Ende bleibt das letzte Bild drei Minuten stehen.
 
 ## Display ansehen

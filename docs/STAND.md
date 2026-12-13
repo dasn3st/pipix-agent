@@ -6,7 +6,17 @@ Stand: 13. Dezember 2026
 
 - `browser.py`: Chromium über `--remote-debugging-pipe`, Netzfilter gegen Heimnetz-Zugriffe, Rückfrage vor heiklen Schritten. `test_browser.py`: 19 Prüfungen auf Mac und Pi 3B+; Wikipedia in 28 s, 358 MB frei.
 - Display-Ansicht in der Weboberfläche, Chrome-Post als Kanban-Karte.
-- Noch offen: Browser-Steuerung durch das Modell an echten Shops erproben, auf dem Pi 2 nicht getestet.
+- Noch offen: Browser-Steuerung an echten Shops erproben.
+
+### Auf dem Raspberry Pi 2 B nachgemessen (13. Dezember 2026)
+
+| | Pi 2 B | Pi 3B+ |
+|---|---|---|
+| Wikipedia-Artikel offen nach | 37 s | 28 s |
+| Freier Speicher bei offenem Browser | rund 400 MB | 358 MB |
+| Foto der Seite | 2 s | 5 s |
+
+Einzelne Messung, der Pi 2 meldete dabei Unterspannung und Drosselung. Echter Lauf: Haupt-Pi delegiert, beide bedienen gleichzeitig je einen Browser (nie unter 418 MB frei auf dem Pi 2). Der Helfer darf nur nachsehen; Kaufen, Senden und Anmelden werden abgewiesen.
 
 ## Kalender und Vorlesen (13. Dezember 2026)
 

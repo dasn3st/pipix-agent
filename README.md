@@ -136,6 +136,8 @@ Die Bilder zeigen Beispieldaten.
 - **Display im Browser:** Der Knopf „Display“ zeigt live, was auf den kleinen Bildschirmen läuft, bei zwei Pis beide nebeneinander.
 - **Von Chrome aufs Board:** Die Erweiterung legt Funde direkt als Karte aufs Board, wahlweise gleich mit Bearbeitung.
 
+**Selbst ein Raspberry Pi 2 kann das.** Gemessen am 13.12.2026 auf einem Pi 2 B (1 GB, Baujahr 2015): Chromium läuft, PIpix bedient ihn selbst, ein Wikipedia-Artikel steht nach 37 Sekunden (Pi 3B+: 28), dabei bleiben rund 400 MB frei. Und das unter Unterspannung, also gedrosselt. Im Test haben beide Pis gleichzeitig je ein eigenes Browserfenster bedient, der zweite als Helfer nur zum Nachsehen.
+
 ![Die Bildschirme beider Pis, live im Browser](docs/bilder/pi-display-live.jpg)
 
 ## Die Chrome-Erweiterung: ein Klick, und PIpix weiß Bescheid
