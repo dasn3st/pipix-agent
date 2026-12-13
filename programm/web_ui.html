@@ -140,7 +140,7 @@ async function holeListe(){
   if(($('ansicht').value!=='universum'||PIpixSterne.active())&&JSON.stringify(l)===JSON.stringify(liste)&&JSON.stringify(offenNeu)===JSON.stringify(unfertig))return;unfertig=offenNeu;liste=l;dateien=neu;letzte='';male_liste()}
 let unfertig=[];const gesehen=JSON.parse(localStorage.getItem('gesehen')||'{}'),angestossen=new Set();
 const ARTEN={alle:'Alle',recherche:'Recherchen',kurier:'Kurier',wissen:'Gedächtnis',sonst:'Sonstiges'};
-const artVon=e=>/^\d{8}-/.test(e.name)?'recherche':e.name.startsWith('kurier')?'kurier':e.name.startsWith('gedaechtnis')?'wissen':'sonst';
+const artVon=e=>e.auto?'auto':e.alt?'alt':/^\d{8}-/.test(e.name)?'recherche':e.name.startsWith('kurier')?'kurier':e.name.startsWith('gedaechtnis')?'wissen':'sonst';
 function zeitraum(ts){const h=new Date();h.setHours(0,0,0,0);const d=ts*1000;return d>=h?'Heute':d>=h-864e5?'Gestern':d>=h-6*864e5?'Letzte 7 Tage':'Älter'}
 // Neu / aktualisiert: was in den letzten 3 Tagen kam und in diesem Browser noch nicht geoeffnet wurde
 function markiere(){const juengste={},doppelt=new Set();
@@ -152,13 +152,13 @@ function markiere(){const juengste={},doppelt=new Set();
 const FARBE={'Heute':'z-heute','Gestern':'z-gestern','Letzte 7 Tage':'z-woche','Älter':'z-alt'};
 function male_liste(){
   if(PIpixSterne.render())return;
-  const stand=markiere(),frisch=e=>['neu','akt'].includes(stand(e));
-  const zahl={alle:liste.length,neue:liste.filter(frisch).length,offen:unfertig.length};for(const e of liste)zahl[artVon(e)]=(zahl[artVon(e)]||0)+1;
+  const stand=markiere(),frisch=e=>!e.auto&&!e.alt&&['neu','akt'].includes(stand(e));
+  const zahl={alle:liste.filter(e=>!e.auto&&!e.alt).length,neue:liste.filter(frisch).length,offen:unfertig.length};for(const e of liste)zahl[artVon(e)]=(zahl[artVon(e)]||0)+1;
   if((art==='neue'&&!zahl.neue)||(art==='offen'&&!zahl.offen))art='alle';
-  const namen={...ARTEN,neue:'Neu',offen:'Unfertig'};
-  $('arten').replaceChildren(...['alle','neue','offen','recherche','kurier','wissen','sonst'].filter(k=>zahl[k]).map(k=>{const b=el('button',k===art?'an':'',namen[k]+' '+zahl[k]);b.onclick=()=>{art=k;male_liste()};return b}));
+  const namen={...ARTEN,neue:'Neu',offen:'Unfertig',auto:'Automatik',alt:'Ältere Fassungen'};
+  $('arten').replaceChildren(...['alle','neue','offen','recherche','kurier','wissen','sonst','auto','alt'].filter(k=>zahl[k]).map(k=>{const b=el('button',k===art?'an':'',namen[k]+' '+zahl[k]);b.onclick=()=>{art=k;male_liste()};return b}));
   const worte=$('suche').value.toLowerCase().split(/\s+/).filter(Boolean),o=$('ordnung').value,passt=t=>worte.every(w=>t.toLowerCase().includes(w));
-  const l=liste.filter(e=>(art==='alle'||(art==='neue'?frisch(e):artVon(e)===art))&&passt(e.titel+' '+e.name));
+  const l=liste.filter(e=>(art==='alle'?!e.auto&&!e.alt:(art==='neue'?frisch(e):artVon(e)===art))&&passt(e.titel+' '+e.name));
   l.sort(o==='az'?(a,b)=>a.titel.localeCompare(b.titel,'de'):o==='alt'?(a,b)=>a.ts-b.ts:(a,b)=>b.ts-a.ts);
   const wann=ts=>new Date(ts*1000).toLocaleString('de-DE',{dateStyle:'medium',timeStyle:'short'}),teile=[];
   const offene=(art==='alle'||art==='offen')?unfertig.filter(u=>passt(u.text)):[];

@@ -135,3 +135,9 @@ Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Kar
 - **Docker-Container:** PIpix ohne Pi ausprobieren, auf Mac, PC oder Server
 - **Android-App (APK):** PIpix auf einem alten Handy betreiben
 - **Kleines Programm für den Computer:** mit Gesicht, Chat und Editor für Skills und Einstellungen
+
+## 13.12.2026: Ordnung in den Ergebnissen
+- Automatik-Läufe (Pläne, Briefing, Puls) laufen getrennt vom Gespräch; ihre Berichte stehen unter „Automatik“, nicht unter „Alle“.
+- Gleicher Titel innerhalb von 24 Stunden überschreibt dieselbe Datei; ältere Fassungen stehen unter „Ältere Fassungen“.
+- Fragen, Beschwerden und Besprechen starten keine große Recherche und keinen Bericht; das passiert erst auf Ansage.
+- Verlangt ein Auftrag einen Bericht, wird er gebaut, statt nur angekündigt.

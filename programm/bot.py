@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """PIpix-Telegram: feste Befehle und freie Saetze. Modellbefehle laufen nur nach Bestaetigung."""
 import abschottung
+import bericht
 import kanban
 import kalender
 import browser
@@ -693,7 +694,9 @@ TOOLS_SCHEMA = [
             'parameters': {
                 'type': 'object',
                 'properties': {
-                    'titel': {'type': 'string', 'description': 'Kurzer, konkreter Titel'},
+                    'titel': {'type': 'string', 'description': 'Kurzer Titel, an dem man den Bericht wiederfindet: der Gegenstand '
+                                                              'zuerst, dann worum es geht ("Mac Pro 2013: lokale 27B-Modelle unter Linux"). Kein Datum, '
+                                                              'keine Woerter wie Waechter, Tagesstand, Heutiger Stand, Recherche, Bericht.'},
                     'untertitel': {'type': 'string', 'description': 'Ein Satz, der den Bericht einordnet'},
                     'inhalt': {'type': 'string', 'description': 'Der Bericht als Markdown: ##-Abschnitte, '
                                                                'Tabellen, Aufzaehlungen, Bilder, Fettdruck'},
@@ -825,6 +828,28 @@ EIGENE_RECHERCHE = ('web_suche', 'seite_lesen', 'seite_js', 'youtube_suche', 'wi
 # Das Modell meldete einmal „laeuft", ohne irgendetwas gestartet zu haben.
 HINTERGRUND = re.compile(r'^\s*(?:/hintergrund\s+|(?:lass|gib)\s+(?:pipix2|dem\s+zweiten\s+pi|den\s+zweiten\s+pi|pi\s?2)\b'
                          r'[^:]{0,80}?hintergrund[^:]{0,80}:)\s*(.+)', re.I | re.S)
+
+# Grosse Arbeit (viele Agenten, Bericht) nur auf Ansage. Sonst wird geredet.
+SCHWERE_WERKZEUGE = ('recherche_parallel', 'bericht_erstellen', 'team_delegiere')
+AUFTRAGSWORT = re.compile(r'recherch|rechach|\bsuch|\bfinde|\bmach|\bbau|erstell|\bpr(ü|ue)f|\bcheck|\bguck|\bschau|\bhol\b|\bholt\b|'
+                          r'\blos\b|leg los|\bstarte|fang an|bericht|\bweiter\b|zweiten? lauf|\bschreib|\bvergleich|^\s*(ja|jo|jup|klar|gerne|ok|okay)\b', re.I)
+REDEWUNSCH = re.compile(r'besprech|\breden\b|quatschen|was (meinst|denkst|h(ä|ae)ltst)|deine meinung|erst ?mal (nur )?(reden|fragen)|'
+                        r'noch nicht|nicht (gleich )?los|^\s*(warum|wieso|weshalb|was soll)\b', re.I)
+REDEN_HINWEIS = ('[System] Er bespricht gerade etwas mit dir, das ist noch kein Auftrag. Antworte im Gespraech: kurz, '
+                 'auf das Gesagte bezogen, hoechstens EINE Rueckfrage. Keine grosse Recherche, kein Bericht. Willst du '
+                 'loslegen, sag in einem Satz was du vorhast und frag: „Soll ich loslegen?“')
+
+
+def nur_reden(text):
+    text = str(text or '')
+    if REDEWUNSCH.search(text):
+        return True
+    return not AUFTRAGSWORT.search(text)
+
+
+BERICHT_GEWUENSCHT = re.compile(r'bericht|report|html|recherch|rechachier|zweiten? lauf', re.I)
+BERICHT_NACHHOLEN = ('[System] Du hast den Bericht noch nicht gebaut, nur angekuendigt oder zusammengefasst. Rufe jetzt '
+                     'bericht_erstellen auf, mit dem, was du hast, NUR zum Thema dieses Auftrags.')
 
 SCHLUSS_AUFTRAG = ('[System] Letzte Runde, Werkzeuge gibt es keine mehr. Gib jetzt dein Ergebnis mit dem, '
                    'was du hast: erst die Antwort, dann in einem Satz, was noch offen ist.')
@@ -2534,10 +2559,10 @@ class Bot:
         if meldung:
             self._puls_meldung = ''
             self.stimme = False
-            self.quelle, self._intern = 'puls', False
+            self.quelle, self._intern = 'puls', True     # Telegram ja, Chat und Gespraech nein
             log_aktivitaet('memory', 'Puls: ' + meldung.replace('\n', ' ')[:200])
-            self.merke('assistant', '[Puls] ' + meldung)
             self.sende('💓 Puls\n' + meldung)
+            self._intern = False
         t = getattr(self, '_puls_thread', None)
         if (t and t.is_alive()) or time.time() - getattr(self, '_puls_gesehen', 0) < 20:
             return
@@ -2571,7 +2596,23 @@ class Bot:
             eingang_auto.briefing_erledigt(zeit)
             self.quelle, self._intern, self.stimme, self.schritte_max = 'plan', False, False, None
             log_aktivitaet('think', 'Briefing %s' % zeit)
-            self.denke(eingang_auto.AUFTRAG_BRIEFING % zeit)
+            bericht.AUTOMATIK = True
+            try:
+                self._eigenes_gespraech(lambda: self.denke(eingang_auto.AUFTRAG_BRIEFING % zeit))
+            finally:
+                bericht.AUTOMATIK = False
+
+    def _eigenes_gespraech(self, arbeit):
+        """Automatik (Plaene, Briefing) laeuft getrennt: sie sieht dein Gespraech nicht und mischt sich nicht hinein.
+        Sonst arbeitet PIpix nach einem Plan-Lauf an dessen Thema weiter statt an deinem."""
+        namen = ('verlauf', 'auftrag', 'fertig', '_schwarm_gelaufen', '_schwarm_ab', '_nachgehakt', '_reden')
+        vorher = {n: getattr(self, n) for n in namen if hasattr(self, n)}
+        self.verlauf, self.auftrag, self.fertig = [], '', []
+        try:
+            return arbeit()
+        finally:
+            for n, wert in vorher.items():
+                setattr(self, n, wert)
 
     def _plan_ausfuehren(self, eintrag):
         """Einen faelligen Plan abarbeiten und das Ergebnis melden."""
@@ -2585,7 +2626,13 @@ class Bot:
                 ergebnis = self.briefing()
                 self.sende('\u23f0 ' + text + '\n\n' + ergebnis[:1200])
             else:
-                self.denke(str(eintrag.get('auftrag') or text))
+                self._intern = True                       # nichts davon in den Chat, Berichte nach „Automatik"
+                bericht.AUTOMATIK = True
+                try:
+                    self._eigenes_gespraech(lambda: self.denke(str(eintrag.get('auftrag') or text)))
+                finally:
+                    bericht.AUTOMATIK, self._intern = False, False
+                gespraech.schreibe('pipix', 'plan', '⏱ Automatik erledigt: %s (Ergebnis unter „Automatik“).' % text[:60])
                 ergebnis = 'ausgefuehrt'
         except Exception as e:
             ergebnis = 'Fehler: %s' % e
@@ -2790,6 +2837,8 @@ class Bot:
         self.werkzeug_spur = []
         self._geladene_skills = []
         self._letzte_antwort = ''
+        self._reden = (self.quelle not in ('plan', 'puls', 'team') and not getattr(self, '_intern', False)
+                       and nur_reden(text))
         self.aufgabe_start = time.time()
         self._reflektiert = False
         if text.strip().lower() != 'weiter':
@@ -2805,10 +2854,12 @@ class Bot:
             self._sub_runden = 0
             self._cluster_genutzt, self._eigene_recherche, self._team_jobs = False, 0, []
             self._schwarm_gelaufen, self._schwarm_ab, self._langtext = False, None, ''
+            self._nachgehakt = False
         self.merke('user', text)
         # Retain: der Auftrag landet im Langzeitgedaechtnis und ist spaeter auffindbar
         try:
-            erinnerung.merke(text, quelle='frage' if self.stimme else 'telegram',
+            automatik = getattr(self, '_intern', False) or getattr(self, 'quelle', '') in ('plan', 'puls')
+            erinnerung.merke(text, quelle='system' if automatik else 'frage' if self.stimme else 'telegram',
                              wichtig=1 if self.stimme else 0)
         except Exception as e:
             print('Gedaechtnis-Retain fehlgeschlagen:', type(e).__name__, flush=True)
@@ -3012,13 +3063,21 @@ class Bot:
 
     NACH_SCHWARM = 2         # so viele Runden mit Werkzeugen nach einem Schwarm, dann antworten
 
+    def _bericht_offen(self):
+        """Verlangt der Auftrag einen Bericht, und es gibt noch keinen?"""
+        if not BERICHT_GEWUENSCHT.search(str(getattr(self, 'auftrag', '') or '')):
+            return False
+        return not any(n == 'bericht_erstellen' and str(t).startswith('Bericht geprueft')
+                       for n, _a, _ok, t in (getattr(self, 'werkzeug_spur', None) or []))
+
     def _nach_schwarm_fertig(self, iteration):
         """Jede weitere Runde liest den ganzen Verlauf erneut (gemessen: 21 Runden, 700.000 Tokens)."""
         if not getattr(self, '_schwarm_gelaufen', False):
             return False
         if getattr(self, '_schwarm_ab', None) is None:
             self._schwarm_ab = iteration
-        return iteration - self._schwarm_ab >= self.NACH_SCHWARM
+        # ohne fertigen Bericht nicht die Werkzeuge wegnehmen: sonst kann er ihn nur noch ankuendigen
+        return iteration - self._schwarm_ab >= self.NACH_SCHWARM + (6 if self._bericht_offen() else 0)
 
     def _recherche_verteilt(self, themen, platz_gesamt):
         """Teilthemen auf beide Pis verteilen. Faellt der Partner aus, macht dieser Pi alles selbst."""
@@ -3105,6 +3164,8 @@ class Bot:
         if getattr(self, 'schritte_max', None):
             grenze = min(grenze, self.schritte_max)
         schluss = False
+        if getattr(self, '_reden', False):
+            messages.append({'role': 'user', 'content': REDEN_HINWEIS})
         for iteration in range(grenze):
             if self.abgebrochen:
                 return False
@@ -3138,6 +3199,9 @@ class Bot:
                 }
                 if not schluss:
                     anfrage['tools'] = tools_schema()
+                    if getattr(self, '_reden', False):
+                        anfrage['tools'] = [t for t in anfrage['tools']
+                                            if t.get('function', {}).get('name') not in SCHWERE_WERKZEUGE]
                 # Nur selbst Getipptes darf an einen fremden Agenten (Hermes) — nie Sprache, Puls oder Plan
                 if getattr(self, 'quelle', '') in ('telegram', 'cli', 'display') and not getattr(self, '_intern', False):
                     anfrage['_direkt'] = True
@@ -3293,6 +3357,12 @@ class Bot:
                     if nachtrag:
                         messages.append({'role': 'user', 'content': nachtrag})
                         continue
+                # Bericht verlangt, aber nur angekuendigt? Einmal nachhaken, solange es noch Werkzeuge gibt
+                if (not schluss and iteration < grenze - 2 and not getattr(self, '_nachgehakt', False)
+                        and getattr(self, '_schwarm_gelaufen', False) and self._bericht_offen()):
+                    self._nachgehakt = True
+                    messages.append({'role': 'user', 'content': BERICHT_NACHHOLEN})
+                    continue
                 # Finale Text-Antwort
                 self.merke('assistant', content)
                 self._letzte_antwort = content

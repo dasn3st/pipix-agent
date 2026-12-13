@@ -178,7 +178,14 @@ def berichte():
         except OSError:
             pass
         e['kurz'] = kurz
-        e['titel'] = titel[:90] or re.sub(r'^\d{8}-\d{4}-', '', e['name']).replace('-', ' ')
+        e['titel'] = titel[:90] or re.sub(r'^(auto-)?\d{8}-\d{4}-', '', e['name']).replace('-', ' ')
+    # Automatik (Plan-Laeufe, Waechter) und aeltere Fassungen gehoeren nicht zwischen die Ergebnisse
+    intern, gesehen = set(lese('berichte_intern.json', [])), set()
+    for e in liste:                                          # neueste zuerst
+        e['auto'] = e['name'].startswith('auto-') or e['name'] in intern
+        schluessel = (e['auto'], e['titel'].lower())
+        e['alt'] = bool(re.match(r'^(auto-)?\d{8}-', e['name'])) and schluessel in gesehen
+        gesehen.add(schluessel)
     return liste
 
 

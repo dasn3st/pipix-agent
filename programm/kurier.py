@@ -83,6 +83,11 @@ def _lies(pfad, grenze=400000):
 def recherchen(anzahl=4, videos_max=6):
     """Neueste Berichte mit Titel, Anrisstext, Bild; dazu ihre Videos."""
     artikel, videos, gesehen = [], [], set()
+    try:                                                     # Automatik-Berichte nicht in den Kurier
+        with open(os.path.join(os.path.dirname(VAULT), 'berichte_intern.json'), encoding='utf-8') as f:
+            intern = set(json.load(f))
+    except (OSError, ValueError, TypeError):
+        intern = set()
     try:
         namen = sorted((n for n in os.listdir(VAULT) if re.match(r'^\d{8}-\d{4}-.*\.html$', n)), reverse=True)
     except OSError:
@@ -90,7 +95,7 @@ def recherchen(anzahl=4, videos_max=6):
     for name in namen:
         if len(artikel) >= anzahl and len(videos) >= videos_max:
             break
-        if re.search(r'-(uebergabe|wochenb)', name):
+        if re.search(r'-(uebergabe|wochenb)', name) or name[:-5] in intern or name.startswith('auto-'):
             continue
         seite = _lies(os.path.join(VAULT, name), 3000000)
         md = _lies(os.path.join(VAULT, name[:-5] + '.md'))

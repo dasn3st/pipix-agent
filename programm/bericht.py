@@ -995,6 +995,22 @@ def _videos_finden(md, videos):
 
 
 # ------------------------------------------------------------------ Bauen
+AUTOMATIK = False      # setzt der Bot waehrend eines Plan-Laufs: solche Berichte heissen auto-...
+GLEICH_STUNDEN = 24    # so lange ueberschreibt derselbe Titel seine eigene Datei, statt eine neue anzulegen
+
+
+def _dateiname(ziel, titel):
+    """Nachbessern darf keine Kopien erzeugen: gleicher Titel in kurzer Zeit = gleiche Datei."""
+    praefix = 'auto-' if AUTOMATIK else ''
+    muster = re.compile(r'^%s\d{8}-\d{4}-%s\.md$' % (praefix, re.escape(_slug(titel))))
+    try:
+        alte = sorted(n for n in os.listdir(ziel) if muster.match(n)
+                      and time.time() - os.path.getmtime(os.path.join(ziel, n)) < GLEICH_STUNDEN * 3600)
+    except OSError:
+        alte = []
+    return alte[-1][:-3] if alte else '%s%s-%s' % (praefix, time.strftime('%Y%m%d-%H%M'), _slug(titel))
+
+
 def bauen(titel, inhalt, untertitel='', videos=None, quellen=None, bilder=None,
           ordner=None, mit_bildern=True, kauf=None, video_text=None, rubrik=None, name=None):
     """Markdown ablegen und die HTML-Fassung dazu erzeugen.
@@ -1003,8 +1019,7 @@ def bauen(titel, inhalt, untertitel='', videos=None, quellen=None, bilder=None,
     Vorschaubilder der Quellen geholt — damit die Seite nicht nur Text ist."""
     ziel = ordner or ORDNER
     os.makedirs(ziel, exist_ok=True)
-    stempel = time.strftime('%Y%m%d-%H%M')
-    name = name or '%s-%s' % (stempel, _slug(titel))      # fester Name = wird ueberschrieben
+    name = name or _dateiname(ziel, titel)                # fester Name = wird ueberschrieben
     pfad_md = os.path.join(ziel, name + '.md')
     pfad_html = os.path.join(ziel, name + '.html')
 
