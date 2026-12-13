@@ -98,7 +98,7 @@ als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und z
 
 ## Display ansehen
 
-Knopf „Display“ oben in der Weboberfläche. Solange das Fenster offen ist, bleibt der Bildschirmschoner am Pi aus.
+Knopf „Display“ oben in der Weboberfläche. Ist ein zweiter Pi gekoppelt, stehen beide Bildschirme nebeneinander (beide brauchen denselben Programmstand). Solange das Fenster offen ist, bleibt der Bildschirmschoner am Pi aus.
 
 ## Von Chrome aufs Board
 

@@ -14,7 +14,7 @@ const EN = [
   ['#tn-h', 'He clicks for himself. And you see his face.'],
   ['#tn-p', 'PIpix operates websites in its own invisible browser. Before buying, sending or signing in, he asks you.'],
   ['#tn-0', 'Click, type, filter, and you can watch live'],
-  ['#tn-1', 'One button shows the Pi screen live'],
+  ['#tn-1', 'One button shows the screens of both Pis live'],
   ['#tn-2', 'The Chrome extension puts finds straight on the board'],
   ['#tk-k', 'Calendar &amp; read aloud'],
   ['#tk-h', 'He reminds you. Out loud if you like.'],
@@ -46,7 +46,7 @@ const EN = [
   ['#tp-k', 'Security'],
   ['#tp-h', 'It may work, not do everything.'],
   ['#tp-p', 'Whatever PIpix runs without asking you runs in a sandbox. And you can read back every command.'],
-  ['#th-0', 'Every subagent with its own progress'],
+  ['#th-0', 'Every subagent with its own progress, and his browser to watch'],
   ['#th-1', 'Stop button always top right'],
   ['#th-2', 'The display shows the address as a QR code'],
   ['#th-k', 'Live &amp; phone'],
@@ -124,7 +124,7 @@ const EN = [
 ];
 const ATTR = [
   ['#b-uebersicht', 'alt', 'Chat on the left, an open report on the right'],
-  ['#b-display', 'alt', 'The screen on the Pi with avatar and gauges'],
+  ['#b-display', 'alt', 'The screens of both Pis with avatar and gauges, violet and blue'],
   ['#b-kalender', 'alt', 'Calendar in the engine room with dates and input fields'],
   ['#b-board', 'alt', 'Board with the columns open, in progress, done'],
   ['#b-maschinenraum', 'alt', 'Engine room with switches'],
