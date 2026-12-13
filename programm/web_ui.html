@@ -18,6 +18,7 @@ main{flex:1;display:grid;grid-template-columns:var(--li,210px) 14px minmax(300px
 .karte textarea.kb{width:100%;min-height:90px;box-sizing:border-box;font:inherit;font-size:12px;background:transparent;color:inherit;border:1px solid #af87ff;border-radius:8px;padding:6px;resize:vertical}
 #baum button{position:relative}#baum .mehr{position:absolute;right:4px;top:50%;transform:translateY(-50%);padding:0 6px;border-radius:6px;opacity:0}#baum button:hover .mehr,#baum button.an .mehr{opacity:.8}#baum .mehr:hover{background:#af87ff3a}@media(hover:none){#baum .mehr{opacity:.6}}#zmenu{position:fixed;z-index:99;background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:10px;padding:4px;font-size:13px;box-shadow:0 8px 24px #0008}#zmenu div{padding:6px 12px;border-radius:7px;cursor:pointer}#zmenu div:hover{background:#af87ff3a}#zmenu .rot{color:#ff7a85}#mdfenster{position:fixed;inset:0;z-index:98;background:#000b;display:flex;align-items:center;justify-content:center}#mdfenster>div{width:min(640px,92vw);background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:14px;padding:16px}#mdfenster textarea{width:100%;height:50vh;box-sizing:border-box;background:transparent;color:inherit;border:1px solid var(--r);border-radius:8px;padding:10px;font:13px ui-monospace,monospace;margin:8px 0}
 #chat .m{position:relative}.mk{position:absolute;right:6px;bottom:-10px;display:none;gap:2px;background:#1b1b1f;border:1px solid #af87ff;border-radius:99px;padding:0 4px}.mk b{cursor:pointer;padding:1px 7px;font-size:12px;color:#eee}#chat .m:hover .mk{display:flex}@media(hover:none){.mk{display:flex;opacity:.7}}.mtag{display:inline-block;font-size:11px;border:1px solid currentColor;border-radius:99px;padding:0 7px;margin:0 6px 4px 0;cursor:pointer;opacity:.85}#chat .m.bearbeitet{width:90%}#chat .m textarea.kb{width:100%;min-height:120px;box-sizing:border-box;font:inherit;background:#111;color:#eee;border:1px solid #af87ff;border-radius:8px;padding:8px}#zmenu{max-height:60vh;overflow:auto}
+.neuz{display:inline-block;min-width:17px;height:17px;line-height:17px;margin-left:6px;padding:0 4px;border-radius:99px;background:#ff5fa2;color:#fff;font-size:11px;font-weight:700;text-align:center;animation:blink 1.2s ease-in-out infinite;vertical-align:middle}@keyframes blink{50%{opacity:.35}}#baum .neuz{float:right;margin-right:18px}#klappl{position:relative}#klappl>.neuz{position:absolute;top:-7px;right:-9px;margin:0}
 #tagmenu{position:fixed;z-index:99;background:#1b1b1f;color:#eee;border:1px solid #af87ff;border-radius:10px;padding:4px;max-height:240px;overflow:auto;min-width:220px;max-width:340px;box-shadow:0 8px 24px #0008;font-size:13px}#tagmenu div{padding:5px 10px;border-radius:7px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#tagmenu div.an{background:#af87ff3a}#tagmenu small{color:#999;margin-left:8px}
 #f-links{display:flex;flex-direction:column;min-width:0;min-height:0;overflow:auto;gap:8px}main.zu{grid-template-columns:0 0 minmax(300px,var(--l,1fr)) 14px minmax(0,var(--r2,1.3fr))}main.zu.nur{grid-template-columns:1fr}main.zu>#f-links,main.zu>#teiler0{visibility:hidden;overflow:hidden}#klappl{background:transparent;border:1px solid var(--r);border-radius:8px;color:inherit;font:inherit;padding:1px 8px;margin-right:8px;cursor:pointer}.lk{display:flex;flex-direction:column;gap:6px}.lk button{background:transparent;color:inherit;border:1px solid var(--r);border-radius:8px;padding:7px 10px;text-align:left;font:inherit;cursor:pointer}#baum button{display:block;width:100%;text-align:left;background:transparent;border:0;border-radius:8px;color:inherit;font:inherit;padding:6px 8px;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#baum button.p{font-weight:600;margin-top:8px}#baum button.c{padding-left:24px;color:var(--g)}#baum button:hover,.lk button:hover{background:#ffffff12}#baum button.an{background:#af87ff2e;color:inherit}
 @media(max-width:900px){#f-links{margin:0;max-height:180px}.lk{flex-direction:row}}
@@ -212,7 +213,7 @@ function projektStand(s){
     projektBaum=s.baum||[];let nr=0;
     for(const g of s.baum||[]){
       const farbe=g.name?projektFarbe(nr++):'';
-      const zeile=(text,klasse,an,chat)=>{const b=el('button',klasse+(an?' an':''),text);b.type='button';b.title=text;b.onclick=()=>wechsle({name:g.name,chat});z.push(b)};
+      const zeile=(text,klasse,an,chat)=>{const b=el('button',klasse+(an?' an':''),text);b.type='button';b.title=text;b.dataset.p=g.name||'';b.dataset.c=chat||'';b.dataset.art=klasse;b.onclick=()=>wechsle({name:g.name,chat});z.push(b)};
       zeile('#'+(g.name||'Allgemein'),'p',g.name===p&&!c,'');
       if(g.name)mehr(z[z.length-1],{projekt:g.name});
       if(farbe){const punkt=el('span','pf');punkt.style.background=farbe;z[z.length-1].prepend(punkt)}
@@ -446,7 +447,7 @@ $('mikro').onclick=async()=>{
 function male(s){
   $('gerade').textContent=s.arbeitet?(s.gerade||'arbeitet …'):'bereit';
   $('best').classList.toggle('hide',!s.bestaetigung);
-  piListe=s.pis.map(p=>p.name);tlsPort=s.tls;planZeigen(s);projektStand(s);vorlies(s.nachrichten);browserStand(s.browser);
+  piListe=s.pis.map(p=>p.name);tlsPort=s.tls;planZeigen(s);projektStand(s);neuZeigen(s);vorlies(s.nachrichten);browserStand(s.browser);
   const k=JSON.stringify(s.nachrichten);
   if(k!==letzte&&!document.querySelector('#chat textarea.kb')){letzte=k;const c=$('chat');c.replaceChildren(...s.nachrichten.map(n=>{const m=el('div',n.du?'m ich':'m');if(n.du&&n.quelle!=='web')m.append(el('span','q',n.quelle));let t=String(n.text||'');const d=n.du&&/^Datei: (.+?) \(liegt unter [^)]*\)\n([^\n]*)/.exec(t),f=n.du&&/^Foto geschickt/.test(t);if(d)t='📎 '+d[1]+(d[2]?'\n'+d[2]:'');else if(f)t='📎 Bild geschickt';reich(m,t);nachrichtKnoepfe(m,n);return m}));c.scrollTop=c.scrollHeight}
   $('pille').replaceChildren(...s.pis.map(p=>{const e=el('span','pill');e.append(el('span',p.da?'ok':'g','● '),document.createTextNode(p.name+(p.da?' · '+(p.temp??'?')+' °C · '+(p.ram??'?')+' % RAM':' · nicht erreichbar')));return e}));
@@ -469,6 +470,22 @@ function nachrichtKnoepfe(m,n){
     for(const g of projektBaum){const z=el('div','','#'+(g.name||'Allgemein'));z.onclick=()=>nach(g.name||'Allgemein');zmenu.append(z)}
     const neu=el('div','','+ Neues Projekt …');neu.onclick=()=>{const x=(prompt('Name des neuen Projekts:')||'').trim();if(x)nach(x)};zmenu.append(neu);
     document.body.append(zmenu);const r=raute.getBoundingClientRect();zmenu.style.left=Math.min(r.left,innerWidth-zmenu.offsetWidth-8)+'px';zmenu.style.top=Math.min(r.bottom+4,innerHeight-zmenu.offsetHeight-8)+'px'}}
+// Zahl an Projekt/Chat, solange dort etwas Neues vom Agenten liegt
+function neuZeigen(s){
+  let g;try{g=JSON.parse(localStorage.getItem('pipix-gesehen'))}catch(e){}
+  const alle=s.eingang||[];
+  if(!g||!g.start)g={start:alle.length?alle[alle.length-1][0]:1};     // beim ersten Mal gilt alles als gelesen
+  const boardOffen=$('klapp').classList.contains('auf');
+  if(document.visibilityState==='visible'&&!boardOffen)for(const n of s.nachrichten){const k=(n.projekt||'')+'|'+(n.chat||'');if(!(g[k]>=n.ts))g[k]=n.ts}
+  try{localStorage.setItem('pipix-gesehen',JSON.stringify(g))}catch(e){}
+  const neu={};for(const [ts,p,c] of alle)if(ts>(g[p+'|'+c]??g.start))neu[p+'|'+c]=(neu[p+'|'+c]||0)+1;
+  const chats=new Set([...document.querySelectorAll('#baum button.c')].map(b=>b.dataset.p+'|'+b.dataset.c));
+  const setz=(wo,zahl)=>{let z=wo.querySelector(':scope>.neuz');if(!zahl){z?.remove();return}if(!z){z=el('span','neuz');wo.append(z)}if(z.textContent!==String(zahl))z.textContent=zahl};
+  for(const b of document.querySelectorAll('#baum button')){const p=b.dataset.p;
+    setz(b,b.dataset.art==='c'?neu[p+'|'+b.dataset.c]||0       // Projektzeile: eigenes plus Chats ohne eigene Zeile
+      :Object.entries(neu).reduce((s,[k,v])=>s+(k.split('|')[0]===p&&!chats.has(k)?v:0),0))}
+  const summe=Object.values(neu).reduce((a,b)=>a+b,0);setz($('klappl'),document.querySelector('main').classList.contains('zu')?summe:0);
+  document.title=(summe?'('+summe+') ':'')+'PIpix'}
 function vorlies(l){if(!('speechSynthesis' in window))return;const neu=l.filter(n=>!n.du),letzter=neu.length?neu[neu.length-1].ts:0;
   if(gehoert!==null&&laut)for(const n of neu.filter(n=>n.ts>gehoert)){const u=new SpeechSynthesisUtterance(zumSprechen(n.text));u.lang='de-DE';speechSynthesis.speak(u)}
   gehoert=Math.max(gehoert||0,letzter)}

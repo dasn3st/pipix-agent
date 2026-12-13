@@ -206,7 +206,9 @@ def stand():
     zustand = lese('state.json', {})
     offen = lese('bestaetigung.json', {})
     wo, chat = projekt.wahl('web'), projekt.chatwahl('web')
-    return {'planen': bool(projekt.planen_seit('web')), 'fest': projekt.fest('web'), 'projekt': wo, 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text'), 'projekt': n.get('projekt', '')}
+    return {'planen': bool(projekt.planen_seit('web')), 'fest': projekt.fest('web'), 'projekt': wo,
+            'eingang': [[n.get('ts', 0), n.get('projekt', ''), n.get('chat', '')] for n in gespraech.letzte(400)
+                        if n.get('rolle') == 'pipix'], 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text'), 'projekt': n.get('projekt', ''), 'chat': n.get('chat', '')}
                             for n in [n for n in gespraech.letzte(400)
                                       if (n.get('projekt', '') == wo and n.get('chat', '') == chat) or (not wo and n.get('aus') == chat)][-40:]],
             'arbeitet': bool(zustand.get('busy')), 'gerade': str(zustand.get('text') or '')[:200],

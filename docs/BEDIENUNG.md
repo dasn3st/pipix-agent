@@ -285,3 +285,4 @@ Links an jeder Zeile `⋯`: umbenennen, Ziel & Regeln bearbeiten, löschen. Oder
 
 ### Sortieren mit #
 Im allgemeinen Chat (Web und Telegram) braucht jede Nachricht ein `#Projekt`, sonst gibt es nur einen Hinweis. `#Neu` am Anfang legt das Projekt an; die Nachricht bleibt in Allgemein mit Etikett sichtbar. `/hashtag Name` setzt ein Projekt fest, `/hashtag aus` löst es, `/hashtag pflicht aus` schaltet die Pflicht ab. Gesprochenes „Hashtag Name“ zählt. In einem Projekt, am Display, Echo und Terminal ist kein `#` nötig. An jeder Nachricht: `✎` bearbeiten, `#` nachsortieren.
+Neue Nachrichten: An Projekt und Chat links blinkt eine Zahl, bis du sie gesehen hast (auch im Reiter-Titel).
