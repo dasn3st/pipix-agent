@@ -504,6 +504,7 @@ def maschine():
         return kontext.beschreibung()
 
     return {'system': _system(), 'dienste': _sicher(_dienste, []), 'modell': _modelle(),
+            'ich': _sicher(team.mein_name, 'PIpix'), 'partner_modelle': _sicher(team.partner_modelle, []),
             'telegram': bool(lese('telegram_mode.json', {}).get('enabled', True)),
             'kontext': _sicher(kontext_, ''), 'wecker': _sicher(wecker_, []), 'plaene': _sicher(plaene_, []),
             'memos': _sicher(memos_, []), 'skills': _sicher(_skills, []),
@@ -552,6 +553,9 @@ def tun(daten):
         vorlesen.setze(bool(wert))
     elif aktion == 'telegram':
         schreibe('telegram_mode.json', {'enabled': bool(wert), 'ts': time.time()})
+    elif aktion == 'modell' and daten.get('pi') and wert in _modelle()['liste']:
+        if not team.partner_modell_setzen(str(daten['pi'])[:40], wert):
+            return 'Der zweite Pi hat den Wechsel nicht angenommen (erreichbar? gleicher Stand?).'
     elif aktion == 'modell' and wert in _modelle()['liste']:
         schreibe('model.json', {'name': wert, 'ts': time.time()})
     elif aktion == 'kontext':

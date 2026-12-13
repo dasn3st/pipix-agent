@@ -40,6 +40,7 @@ import hmac
 import http.server
 import json
 import os
+import re
 import secrets
 import socket
 import sys
@@ -871,6 +872,47 @@ def modell_angleichen(pid=None):
     return m
 
 
+def modell_setzen(name):
+    """Modell dieses Pis wechseln (Auftrag vom gekoppelten Partner). Nur Namen, die dieser Pi kennt."""
+    name = str(name or '').strip()
+    if not re.fullmatch(r'[\w.:/-]{2,100}', name):
+        return False
+    try:
+        with open(os.path.join(ORDNER, 'modelle.json'), encoding='utf-8') as f:
+            bekannt = [e.get('name') if isinstance(e, dict) else e for e in json.load(f).get('modelle', [])]
+    except Exception:
+        bekannt = []
+    if bekannt and name not in bekannt:
+        return False
+    tmp = os.path.join(ORDNER, 'model.json.neu')
+    with open(tmp, 'w', encoding='utf-8') as f:
+        json.dump({'name': name, 'ts': time.time()}, f)
+    os.replace(tmp, os.path.join(ORDNER, 'model.json'))
+    return True
+
+
+def partner_modelle():
+    """[{'name', 'aktiv'}] je gekoppeltem Partner; aktiv ist None, wenn er gerade nicht antwortet."""
+    aus = []
+    for p in partner_liste().values():
+        try:
+            m = str(_anfrage(p, 'GET', '/status', timeout=4).get('modell') or '')
+        except Exception:
+            m = None
+        aus.append({'name': p.get('name'), 'aktiv': m})
+    return aus
+
+
+def partner_modell_setzen(partner, name):
+    for p in partner_liste().values():
+        if p.get('name') == partner:
+            try:
+                return bool(_anfrage(p, 'POST', '/modell', {'name': name}, timeout=8).get('ok'))
+            except Exception:
+                return False
+    return False
+
+
 # ------------------------------------------------------------------ Server
 class Griff(http.server.BaseHTTPRequestHandler):
     server_version = 'PIpixTeam/1.0'
@@ -991,6 +1033,9 @@ class Griff(http.server.BaseHTTPRequestHandler):
                 return self._senden(200, status_text())
             if pfad == '/lauf':                             # fuer die Web-Seite: was arbeitet hier gerade?
                 return self._senden(200, stand_lokal())
+            if pfad == '/modell':
+                ok = modell_setzen(json.loads(body or b'{}').get('name'))
+                return self._senden(200 if ok else 400, {'ok': ok})
             if pfad == '/bildschirm':
                 b = bildschirm()
                 return self._senden(200 if b else 404, {'b64': base64.b64encode(b).decode()})

@@ -175,11 +175,15 @@ async function holeRaum(){
   if(neu.key||neu.modell||kneu.titel||kneu.url)return;
   const vs=el('span','sw'+(d.vorlesen?' an':''));vs.setAttribute('role','switch');vs.tabIndex=0;vs.setAttribute('aria-label','Vorlesen');vs.onclick=()=>tue({aktion:'vorlesen',wert:!d.vorlesen});
   const sw=el('span','sw'+(d.telegram?' an':''));sw.setAttribute('role','switch');sw.tabIndex=0;sw.setAttribute('aria-label','Telegram');sw.onclick=()=>tue({aktion:'telegram',wert:!d.telegram});
-  const wahl=document.createElement('select');wahl.setAttribute('aria-label','Modell');wahl.replaceChildren(...d.modell.liste.map(m=>new Option(m,m,false,m===d.modell.aktiv)));wahl.onchange=()=>{wahl.blur();tue({aktion:'modell',wert:wahl.value})};
+  const modellWahl=(pi,aktiv)=>{const w=document.createElement('select');w.setAttribute('aria-label','Modell'+(pi?' für '+pi:''));
+    const liste=d.modell.liste.includes(aktiv)||!aktiv?d.modell.liste:[aktiv,...d.modell.liste];
+    w.replaceChildren(...liste.map(m=>new Option(m,m,false,m===aktiv)));w.onchange=()=>{w.blur();tue(pi?{aktion:'modell',wert:w.value,pi}:{aktion:'modell',wert:w.value})};return w};
+  const pm=d.partner_modelle||[];
+  const modelle=[zeile(pm.length?'Modell · '+d.ich:'Modell',modellWahl('',d.modell.aktiv)),...pm.map(p=>zeile('Modell · '+p.name,p.aktiv===null?el('span','g','gerade nicht erreichbar'):modellWahl(p.name,p.aktiv)))];
   const reihe=(l)=>l.map(e=>zeile(e.wann,e.was));
   $('raum').replaceChildren(
     gruppe('Kalender',d.kalender.termine.length,kalenderTeile(d)),
-    gruppe('Schnell',null,[zeile('Telegram',sw),zeile('Antworten in Telegram vorlesen',vs),zeile('Modell',wahl),zeile('Gedächtnis '+d.kontext,knopf('Neuer Chat',()=>tue({aktion:'kontext'},'Kontext zurücksetzen? Das Wichtige wird vorher gesichert.'))),
+    gruppe('Schnell',null,[zeile('Telegram',sw),zeile('Antworten in Telegram vorlesen',vs),...modelle,zeile('Gedächtnis '+d.kontext,knopf('Neuer Chat',()=>tue({aktion:'kontext'},'Kontext zurücksetzen? Das Wichtige wird vorher gesichert.'))),
       zeile('Netzwerk-Bericht',knopf('Erstellen',()=>tue({aktion:'bericht'})))]),
     gruppe('Modelle & Schlüssel',d.anbieter.length,anbieterTeile(d)),
     gruppe('Netz',null,[zeile('VPN',d.vpn.datei?knopf(d.vpn.aktiv?'Ausschalten':'Einschalten',()=>tue({aktion:'vpn',wert:!d.vpn.aktiv},d.vpn.aktiv?'VPN ausschalten?':'VPN einschalten? Die Seite kann dabei kurz weg sein.')):el('span','g','keine VPN-Datei')),
