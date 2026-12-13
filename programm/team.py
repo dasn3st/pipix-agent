@@ -33,7 +33,9 @@ Nur Standardbibliothek.
   python3 team.py --serve     Dienst (Port 8790)
   python3 team.py --stand     lokaler Stand als JSON
 """
+import base64
 import hashlib
+import subprocess
 import hmac
 import http.server
 import json
@@ -443,6 +445,33 @@ def abgleichen():
         _z['letzter_abgleich'] = time.time()
         _z['abgleich'] = {k: list(v) for k, v in ergebnis.items()}
     return ergebnis
+
+
+def bildschirm():
+    """Was gerade auf dem kleinen Bildschirm dieses Geraets zu sehen ist (PNG), b'' wenn es keinen gibt.
+    Weckt dabei den Bildschirmschoner: sonst saehe man nur Schwarz."""
+    try:
+        pfad = os.path.join(ORDNER, 'wecken.json')
+        with open(pfad + '.neu', 'w', encoding='utf-8') as f:
+            json.dump({'ts': time.time()}, f)
+        os.replace(pfad + '.neu', pfad)
+        umgebung = dict(os.environ, DISPLAY=os.environ.get('DISPLAY') or ':0',
+                        XAUTHORITY=os.environ.get('XAUTHORITY') or os.path.expanduser('~/.Xauthority'))
+        r = subprocess.run(['import', '-window', 'root', 'png:-'], capture_output=True, timeout=20, env=umgebung)
+        return r.stdout if r.returncode == 0 else b''
+    except (OSError, subprocess.TimeoutExpired):
+        return b''
+
+
+def partner_bildschirm(name):
+    """Dasselbe vom gekoppelten Partner, ueber die signierte Verbindung. b'' wenn er es nicht liefert."""
+    for p in partner_liste().values():
+        if p.get('name') == name:
+            try:
+                return base64.b64decode(_anfrage(p, 'GET', '/bildschirm', timeout=25).get('b64') or '')
+            except Exception:
+                return b''
+    return b''
 
 
 def stand():
@@ -962,6 +991,9 @@ class Griff(http.server.BaseHTTPRequestHandler):
                 return self._senden(200, status_text())
             if pfad == '/lauf':                             # fuer die Web-Seite: was arbeitet hier gerade?
                 return self._senden(200, stand_lokal())
+            if pfad == '/bildschirm':
+                b = bildschirm()
+                return self._senden(200 if b else 404, {'b64': base64.b64encode(b).decode()})
             if pfad == '/post/liste':
                 return self._senden(200, {'liste': post_liste()})
             if pfad == '/post/hole':

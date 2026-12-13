@@ -479,20 +479,9 @@ def browser_bild():
         return b''
 
 
-def display_bild():
-    """Was gerade auf dem kleinen Bildschirm zu sehen ist (PNG), b'' wenn es keinen gibt.
-    Weckt dabei den Bildschirmschoner: sonst saehe man nur Schwarz."""
-    pfad = os.path.join(ORDNER, 'wecken.json')
-    with open(pfad + '.neu', 'w', encoding='utf-8') as f:
-        json.dump({'ts': time.time()}, f)
-    os.replace(pfad + '.neu', pfad)
-    umgebung = dict(os.environ, DISPLAY=os.environ.get('DISPLAY') or ':0',
-                    XAUTHORITY=os.environ.get('XAUTHORITY') or os.path.expanduser('~/.Xauthority'))
-    try:
-        r = subprocess.run(['import', '-window', 'root', 'png:-'], capture_output=True, timeout=20, env=umgebung)
-        return r.stdout if r.returncode == 0 else b''
-    except (OSError, subprocess.TimeoutExpired):
-        return b''
+def display_bild(partner=''):
+    """Bildschirm dieses Pi oder des gekoppelten Partners als PNG, b'' wenn nicht zu haben."""
+    return team.partner_bildschirm(partner) if partner else team.bildschirm()
 
 
 def maschine():
@@ -666,7 +655,8 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         if pfad == '/display':
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
-            bild = display_bild()
+            frage = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            bild = display_bild(frage.get('pi', [''])[0][:40])
             return self._raus(200, bild, 'image/png') if bild else self._raus(503, {'fehler': 'kein Bildschirm'})
         if pfad == '/browserbild':
             if not self._angemeldet():
