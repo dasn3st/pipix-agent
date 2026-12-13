@@ -141,3 +141,5 @@ Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Kar
 - Gleicher Titel innerhalb von 24 Stunden überschreibt dieselbe Datei; ältere Fassungen stehen unter „Ältere Fassungen“.
 - Fragen, Beschwerden und Besprechen starten keine große Recherche und keinen Bericht; das passiert erst auf Ansage.
 - Verlangt ein Auftrag einen Bericht, wird er gebaut, statt nur angekündigt.
+
+- Projekte, drei Spalten, `#`-Tags, `/`-Befehle, Planmodus, Universum mit Projektebene, Verwaltung per Menü und Zuruf. Mit echtem Modell geprüft: Planmodus, Notiz-Zuordnung, Werkzeugwahl bei gesprochenen Sätzen. Noch nicht erprobt: echte Chrome-Post, Sprachbefehl über das Mikrofon.

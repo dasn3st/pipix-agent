@@ -66,6 +66,7 @@ Gegenüber einem Pi sind zwei 1,3 bis 1,6 mal so schnell, bei gleichem Token-Ver
 | | |
 |---|---|
 | **Überall derselbe** | Telegram, Terminal, Browser, Touchdisplay und Echo Dot teilen ein Gespräch |
+| **Projekte und Hashtags** | Jedes Thema als Projekt mit eigenem Wissen und eigenen Chats. `#` wählt aus, `/planen` fragt erst, per Zuruf anlegen, umbenennen, verschieben, löschen (mit Ja und Papierkorb) |
 | **Eigene Weboberfläche** | Chat mit Dateien und Sprache, Berichte daneben, Board für Aufträge, Maschinenraum mit eigenen API-Schlüsseln ([Bilder](#im-browser-alles-auf-einer-seite)) |
 | **Abgeschottet** | Was ohne Rückfrage läuft, kann deine Schlüssel nicht lesen und das System nicht ändern; jeder Befehl wird protokolliert |
 | **Dazulernen** | Aus Aufgaben entstehen Skills im `SKILL.md`-Format, die er wiederverwendet und verbessert |
@@ -119,9 +120,13 @@ Der Pi liefert seine eigene Seite aus, im eigenen Netz, mit Passwort. Links wird
 
 <img src="docs/bilder/web-universum.jpg" alt="Das Gedächtnis als Sternenkarte in der Weboberfläche" width="100%">
 
-**Gedächtnis-Universum.** Alles, was PIpix gesammelt hat, als Sternenkarte zum Durchklicken (Ansichtsmenü „Universum“).
+**Gedächtnis-Universum.** Alles, was PIpix gesammelt hat, als Sternenkarte zum Durchklicken (Reiter „Universum“, Ebenen „Gedächtnis“ und „Projekte“).
 
 **Terminal und Ergebnisse.** Unter dem Chat klappt eine echte Shell auf: für den Pi, per `ssh` für den zweiten Pi oder deinen eigenen Rechner, nur über https und mit nochmaliger Passwortabfrage. Die Ergebnisse sind nach Tagen gefärbt, tragen „Neu“ oder „Aktualisiert“, und abgebrochene Aufträge stellst du mit einem Klick fertig. Ansicht: Liste, Kacheln oder große Kacheln. Jeder Pi hat im Maschinenraum seine eigene Modell-Auswahl.
+
+**Projekte und Hashtags.** Links die Projekte, nach `#` die Auswahl.
+
+<img src="docs/bilder/web-projekte.jpg" alt="Projektliste und Hashtag-Auswahl" width="100%">
 
 <table>
 <tr>
