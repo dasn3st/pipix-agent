@@ -17,7 +17,7 @@ der immer erreichbar ist, dazulernt und dir selbst gehört.
 
 **Läuft:** Telegram, Terminal, Display (mit Touch-Kalibrierung per Knopf) und Echo Dot mit gemeinsamem Gespräch, Anbieter-Kette, Lernschleife, Puls, der eigene MCP-Client,
 Einrichtung über das Handy mit nur drei Schlüsseln, und mehrere Geräte als [Team](docs/TEAM.md) (gemeinsames Gedächtnis, gemeinsamer Postkasten, Mini-Chat).
-**Noch nicht ausreichend getestet:** Installation auf einer frischen SD-Karte von vorn bis hinten, Postkasten-Spiegelung zwischen zwei echten Geräten (Kopplung, Mini-Chat und Schwarm laufen auf Pi 3B+ und Pi 2 B), Automodus in Telegram mit echten Befehlen, Sprachnachrichten nach der letzten Fehlerbehebung, Spracheingabe am Pi 2 (kein Mikrofon angeschlossen).
+**Noch nicht ausreichend getestet:** Installation mit dem ZIP-Paket (über `install.sh` auf frischer Karte am Pi 2 durchgespielt), Postkasten-Spiegelung zwischen zwei echten Geräten (Kopplung, Mini-Chat und Schwarm laufen auf Pi 3B+ und Pi 2 B), Automodus in Telegram mit echten Befehlen, Sprachnachrichten nach der letzten Fehlerbehebung, Spracheingabe am Pi 2 (kein Mikrofon angeschlossen).
 **Bekannte Grenzen:** Sprache nur Deutsch, das Display zeigt nur die letzte Antwort (im Team zusätzlich die Gespräche der Agenten), der Touch ist resistiv (ganz am Rand ungenauer), Unterspannung durch schwache Netzteile.
 
 <img src="docs/bilder/geraet.jpg" alt="PIpix Agent auf dem Echo Dot: Pi, Touch-Display und gedruckter Halter" width="100%">

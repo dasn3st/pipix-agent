@@ -64,13 +64,13 @@ Ein ausreichendes Netzteil ist trotzdem empfohlen: Unterspannung kann die SD-Kar
 ## Gebaut, aber noch nicht ausreichend getestet
 - Team: Postkasten-Spiegelung mit der Chrome-Erweiterung, Knopf zum Angleichen des Modells
 - Spracheingabe auf dem Pi 2 (dort ist kein Mikrofon angeschlossen)
-- Installation auf einem frischen Gerät, inklusive Display-Skript und ZIP-Paket (bisher nur Probelauf in leeren Ordnern, ohne Paket-Downloads und Einrichtungsseite)
+- Installation mit dem ZIP-Paket auf einem frischen Gerät. Der Weg über `install.sh --desktop` ist auf einer frischen Karte am Pi 2 durchgespielt (siehe oben); die dabei gefundenen Fehler sind behoben, ein zweiter Durchlauf von vorn steht noch aus
 - Automodus in Telegram mit echten Befehlen
 - Telegram-Sprachnachrichten nach der Fehlerbehebung
 
 ## Bekannte Einschränkungen
 - Spracheingabe und -ausgabe sind auf Deutsch ausgelegt
-- Touchdisplay: `display/display-einrichten.sh` richtet Treiber und X ein, die Touch-Kalibrierung machst du am Gerät (`kalibrieren.py`). Nur auf dem Referenz-Pi erprobt, nicht auf einer frischen Karte
+- Touchdisplay: `display/display-einrichten.sh` richtet Treiber und X ein, die Touch-Kalibrierung machst du am Gerät (`kalibrieren.py`). Erprobt auf dem Pi 3B+ und auf einer frischen Karte am Pi 2
 - Das Display zeigt nur die letzte Antwort, keinen Verlauf
 - Gelegentlich weißer Bildschirm (Ursache offen; Verdacht: schwaches Netzteil)
 - Manche Hinweise im System-Prompt gehen von `sudo` ohne Passwort aus
