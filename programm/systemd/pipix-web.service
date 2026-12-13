@@ -1,0 +1,13 @@
+[Unit]
+Description=PIpix Web (Browser-Oberflaeche im Heimnetz, Port 8793 und 8794)
+After=network-online.target
+
+[Service]
+User=@USER@
+WorkingDirectory=@PFAD@
+ExecStart=/usr/bin/python3 -u @PFAD@/web_ui.py
+Restart=always
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

@@ -23,7 +23,7 @@ fi
 
 sudo_() { if sudo -n true 2>/dev/null; then sudo -n "$@"; else sudo "$@"; fi; }
 
-DIENSTE="pipix-telegram pipix-berichte pipix-team pipix-display pipix-antouch pipix-echo"
+DIENSTE="pipix-telegram pipix-berichte pipix-team pipix-web pipix-display pipix-antouch pipix-echo"
 
 vorlage() {   # $1 = Dateiname in systemd/  — Platzhalter fuellen
     sed -e "s|@USER@|$BENUTZER|g" -e "s|@PFAD@|$ZIEL|g" -e "s|@HOME@|$HOME|g" "$SRC/systemd/$1"
@@ -31,7 +31,7 @@ vorlage() {   # $1 = Dateiname in systemd/  — Platzhalter fuellen
 
 kopiere() {
     mkdir -p "$ZIEL"
-    for f in "$SRC"/*.py "$SRC"/*.json "$HIER"/install.sh "$SRC"/wlan-waechter.sh "$SRC"/hermes-anbinden.sh; do
+    for f in "$SRC"/*.py "$SRC"/*.json "$SRC"/*.html "$HIER"/install.sh "$SRC"/wlan-waechter.sh "$SRC"/hermes-anbinden.sh; do
         [ -e "$f" ] || continue
         [ "$f" -ef "$ZIEL/$(basename "$f")" ] || cp -f "$f" "$ZIEL/"
     done
@@ -74,7 +74,7 @@ fi
 
 echo "== 1/6  Systempakete =="
 PAKETE="python3 python3-pip python3-tk python3-pil python3-qrcode python3-aiohttp \
-ffmpeg espeak-ng nmap curl git unzip alsa-utils"
+ffmpeg espeak-ng nmap curl git unzip alsa-utils openssl poppler-utils"
 if command -v apt-get >/dev/null 2>&1; then
     sudo_ apt-get update -qq || true
     sudo_ apt-get install -y --no-install-recommends $PAKETE
@@ -120,7 +120,7 @@ chmod 700 "$CONF"
 
 echo "== 5/6  Dienste =="
 # Ohne Desktop kein Display-Dienst, ohne Echo keine Echo-Bridge
-AKTIV="pipix-telegram pipix-berichte pipix-team"
+AKTIV="pipix-telegram pipix-berichte pipix-team pipix-web"
 if systemctl cat display-manager.service >/dev/null 2>&1; then
     AKTIV="$AKTIV pipix-display"
     grep -qi touch /proc/bus/input/devices 2>/dev/null && AKTIV="$AKTIV pipix-antouch"

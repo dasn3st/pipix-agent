@@ -306,6 +306,34 @@ def _eigene_ip():
         return ''
 
 
+def stand_lokal():
+    """Temperatur, Speicher und die laufenden Subagenten dieses Geraets (fuer die Web-Seite)."""
+    aus = {'name': socket.gethostname(), 'temp': None, 'ram': None, 'agenten': []}
+    try:
+        with open('/sys/class/thermal/thermal_zone0/temp') as f:
+            aus['temp'] = round(int(f.read()) / 1000)
+    except Exception:
+        pass
+    try:
+        with open('/proc/meminfo') as f:
+            m = {z.split(':')[0]: int(z.split()[1]) for z in f}
+        aus['ram'] = round(100 * (1 - m['MemAvailable'] / m['MemTotal']))
+    except Exception:
+        pass
+    ordner = os.path.join(ORDNER, 'lauf')
+    for name in sorted(os.listdir(ordner)) if os.path.isdir(ordner) else []:
+        if not name.endswith('.json'):
+            continue
+        try:
+            with open(os.path.join(ordner, name), encoding='utf-8') as f:
+                d = json.load(f)
+            os.kill(int(d['pid']), 0)                       # tote Arbeiter nicht zeigen
+            aus['agenten'].append({'thema': str(d.get('thema'))[:60], 'nr': d.get('nr', 0), 'gesamt': d.get('gesamt', 6)})
+        except Exception:
+            pass
+    return aus
+
+
 def status_text():
     try:
         last = os.getloadavg()[0]
@@ -932,6 +960,8 @@ class Griff(http.server.BaseHTTPRequestHandler):
                 return self._senden(401, {'fehler': 'nicht gekoppelt oder Signatur falsch'})
             if pfad == '/status':
                 return self._senden(200, status_text())
+            if pfad == '/lauf':                             # fuer die Web-Seite: was arbeitet hier gerade?
+                return self._senden(200, stand_lokal())
             if pfad == '/post/liste':
                 return self._senden(200, {'liste': post_liste()})
             if pfad == '/post/hole':

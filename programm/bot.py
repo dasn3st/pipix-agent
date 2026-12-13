@@ -1883,8 +1883,12 @@ class Bot:
         with open(ziel, 'wb') as f:
             f.write(roh)
         os.chmod(ziel, 0o600)
+        self._datei_verarbeiten(ziel, name, m.get('caption') or '', roh)
+
+    def _datei_verarbeiten(self, ziel, name, frage, roh):
+        """Abgelegte Datei (Telegram oder Web) lesen und dem Agenten geben."""
         if name.lower().endswith(self.BILD_ENDUNGEN):
-            return self._bild_auftrag(ziel, m.get('caption') or '')
+            return self._bild_auftrag(ziel, frage)
         if name.lower().endswith('.pdf'):
             try:
                 inhalt = subprocess.run(['pdftotext', '-layout', '-l', '30', ziel, '-'], capture_output=True,
@@ -1900,7 +1904,7 @@ class Bot:
             return self.sende('Gespeichert unter %s. Lesen kann ich Text, PDF und Bilder.' % ziel)
         self._dokument = True
         try:
-            self.nachricht('Datei: %s (liegt unter %s)\n%s\n\n%s' % (name, ziel, m.get('caption') or '', inhalt))
+            self.nachricht('Datei: %s (liegt unter %s)\n%s\n\n%s' % (name, ziel, frage, inhalt))
         finally:
             self._dokument = False
 
@@ -1916,14 +1920,17 @@ class Bot:
             gespraech.schreibe('du', quelle, frage)
             if quelle not in ('telegram', 'team') and telegram_modus():
                 try:
-                    zeichen = {'sprache': '🎙', 'cli': '⌨️', 'display': '📟'}.get(quelle, '💬')
+                    zeichen = {'sprache': '🎙', 'cli': '⌨️', 'display': '📟', 'web': '🌐'}.get(quelle, '💬')
+                    # bei Dateien nur Name und Frage spiegeln, nicht den ganzen Inhalt
+                    kurz = ('\n'.join(frage.split('\n')[:2]) if getattr(self, '_dokument', False)
+                            else frage.split('\n')[0] if getattr(self, '_foto', False) else frage)
                     self.api('sendMessage', {'chat_id': self.chat, 'text': '%s Du (%s): %s' % (
-                        zeichen, gespraech.NAMEN.get(quelle, quelle), frage[:3500])}, timeout=10)
+                        zeichen, gespraech.NAMEN.get(quelle, quelle), kurz[:3500])}, timeout=10)
                 except Exception:
                     pass
         # Dokumente verstehen (eingefuegt oder geschickt); "ueber mich" wird zum Profil
         self._fremdtext = bool(getattr(self, '_foto', False)) or quelle == 'team'
-        if not befehl and not self._fremdtext and quelle in ('telegram', 'cli', 'display'):
+        if not befehl and not self._fremdtext and quelle in ('telegram', 'cli', 'display', 'web'):
             try:
                 neu = profil.verarbeite(text, dokument=getattr(self, '_dokument', False))
                 if neu != text:
@@ -4120,6 +4127,15 @@ class Bot:
             except Exception:
                 pass
 
+    def _web_datei(self, d):
+        """Anhang aus dem Browser. web_ui hat ihn nach eingang/ gelegt; nur von dort wird gelesen."""
+        ziel = os.path.realpath(str(d.get('pfad') or ''))
+        if os.path.dirname(ziel) != os.path.realpath(os.path.join(ORDNER, 'eingang')):
+            return
+        with open(ziel, 'rb') as f:
+            roh = f.read(5_000_001)
+        self._datei_verarbeiten(ziel, str(d.get('name') or os.path.basename(ziel)), str(d.get('frage') or ''), roh)
+
     def _lese_inbox(self):
         """Liest ~/.config/pipix/inbox/*.txt (vom Display) und behandelt sie wie User-Nachrichten."""
         inbox = os.path.join(ORDNER, 'inbox')
@@ -4151,7 +4167,8 @@ class Bot:
             stamm = name[:-4]
             self._sprach_start = int(stamm) / 1e9 if stimme and stamm.isdigit() else 0
             self.quelle = ('team' if name.startswith('team-') else 'sprache' if stimme
-                           else 'cli' if name.endswith('-cli.txt') else 'display')
+                           else 'cli' if name.endswith('-cli.txt')
+                           else 'web' if name.endswith(('-web.txt', '-webdatei.txt')) else 'display')
             self._team_puffer = []
             self._intern = False
             try:
@@ -4159,6 +4176,9 @@ class Bot:
                 m = re.match(r'^/(ja|nein)\s+([0-9a-f]{16})$', text)
                 if m:
                     self.knopf({'data': '%s:%s' % (m.group(1), m.group(2))})
+                    continue
+                if name.endswith('-webdatei.txt'):
+                    self._web_datei(json.loads(text))
                     continue
                 self.nachricht(text)
             except Exception as e:

@@ -712,6 +712,43 @@ class PIpix:
         self._sans(160, 388, 'Nur im eigenen Netz erreichbar', 8, t['muted'], 'center', tags='f')
         self.knopf(20, 428, 280, 30, 'Zurueck zum Avatar', lambda: self.zeige('start'), px=11)
 
+    def seite_webseite(self):
+        """Adresse der PIpix-Webseite (web_ui.py) zum Abscannen oder Abtippen."""
+        t = thema(self.s['nacht'])
+        self.c.delete('all')
+        self.c.configure(bg=t['bg'])
+        self._sans(160, 30, 'PIPIX IM BROWSER', 15, t['text'], 'center', tags='f')
+        self._sans(160, 52, 'Handy oder Laptop im selben WLAN', 9, t['muted'], 'center', tags='f')
+        try:
+            ips = subprocess.run(['hostname', '-I'], capture_output=True, text=True, timeout=5).stdout.split()
+        except Exception:
+            ips = []
+        # das Kabel zum zweiten Pi (10.55.0.x) erreicht kein Handy
+        ips = [i for i in ips if i.count('.') == 3 and not i.startswith(('10.55.0.', '127.', '169.254.'))]
+        port = os.environ.get('PIPIX_WEB_PORT') or '8793'
+        adresse = 'http://%s:%s' % (ips[0], port) if ips else ''
+        bild = self._qr_bild(adresse, 6) if adresse else None
+        if bild is not None:
+            self.c.create_image(160, 170, image=bild, tags='f')
+            self.fern_bild = bild
+        elif not adresse:
+            self._sans(160, 170, 'Kein Netz - erst WLAN verbinden', 10, t['muted'], 'center', tags='f')
+        if adresse:
+            self._sans(160, 292, 'ADRESSE ZUM ABTIPPEN', 8, t['muted'], 'center', tags='f')
+            self._sans(160, 312, adresse, 12, t['accent'], 'center', tags='f')
+        import socket
+        s = socket.socket()
+        s.settimeout(1)
+        laeuft = s.connect_ex(('127.0.0.1', int(port))) == 0
+        s.close()
+        passwort = os.path.exists(os.path.expanduser('~/.config/pipix/web.json'))
+        self._sans(160, 350, 'Dienst laeuft' if laeuft else 'Dienst laeuft NICHT', 10,
+                   t['text'] if laeuft else t['accent'], 'center', tags='f')
+        self._sans(160, 370, 'Anmelden mit deinem Web-Passwort' if passwort else 'Noch kein Passwort gesetzt:', 9, t['sub'], 'center', tags='f')
+        if not passwort:
+            self._sans(160, 386, 'python3 ~/pipix/web_ui.py --passwort', 8, t['sub'], 'center', tags='f')
+        self.knopf(20, 428, 280, 30, 'Zurueck zum Maschinenraum', lambda: self.zeige('menue'), px=11)
+
     def seite_ssh(self):
         """Adresse fuer die Terminal-Verbindung vom Rechner oder Handy."""
         import getpass
@@ -2951,7 +2988,8 @@ class PIpix:
                 ('Vault %d' % _vault_anzahl(), 'memos', lambda: self.zeige('vault')),
                 ('SSH', 'terminal', lambda: self.zeige('ssh'))],
             4: [('Avatar-Farbe', 'gehirn', lambda: self.zeige('farbe')),
-                ('Touch kalibrieren', 'system', self._touch_kalibrieren)],
+                ('Touch kalibrieren', 'system', self._touch_kalibrieren),
+                ('Web-Seite (QR)', 'web', lambda: self.zeige('webseite'))],
         }
         # Kopf
         self._karte(8, 5, 48, 48, fill=t['panel'], outline=t['border'], width=1, tags='mk_back')
@@ -2968,7 +3006,7 @@ class PIpix:
                                34, outline='',
                                fill=t['accent'] if seite == i + 1 else t['panel2'])
         self.c.create_line(0, 58, 320, 58, fill=t['border'])
-        untertitel = {1: 'SCHNELLZUGRIFF', 2: 'SYSTEM & WARTUNG', 3: 'SCHALTER', 4: 'AUSSEHEN'}[seite]
+        untertitel = {1: 'SCHNELLZUGRIFF', 2: 'SYSTEM & WARTUNG', 3: 'SCHALTER', 4: 'AUSSEHEN & WEB'}[seite]
         self._sans(8, 70, untertitel, 8, t['muted'], 'w')
         self._sans(312, 70, '56 PX', 8, t['muted'], 'e')
         for pos, (label, icon, aktion) in enumerate(seiten[seite]):

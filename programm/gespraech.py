@@ -12,7 +12,7 @@ import time
 ORDNER = os.path.expanduser('~/.config/pipix')
 DATEI = os.path.join(ORDNER, 'gespraech.jsonl')
 BEHALTEN = 400
-NAMEN = {'telegram': 'Telegram', 'cli': 'CLI', 'sprache': 'Echo', 'display': 'Display',
+NAMEN = {'telegram': 'Telegram', 'cli': 'CLI', 'sprache': 'Echo', 'display': 'Display', 'web': 'Web',
          'puls': 'Puls', 'plan': 'Plan'}
 
 

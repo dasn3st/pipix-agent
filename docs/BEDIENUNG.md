@@ -55,6 +55,31 @@ einen zweiten `Host`-Block, zum Beispiel `pipix2`.
 | `/plaene` | zeitgesteuerte Aufträge |
 | `/telegram an\|aus` | Antworten auch ans Handy |
 
+## Browser
+
+Am Handy oder Laptop im selben WLAN: `http://<Adresse-des-Pi>:8793`. Adresse und QR-Code stehen am Display unter
+Maschinenraum → Seite 4 → „Web-Seite (QR)“. Vorher einmal am Pi ein Passwort setzen:
+
+```sh
+python3 ~/pipix/web_ui.py --passwort
+```
+
+| Bereich | Inhalt |
+|---|---|
+| Chat | Schreiben, Dateien anhängen (Text, PDF, Bilder bis 5 MB), Spracheingabe, anklickbare Links |
+| Kopfleiste | Zweiter Pi, Subagenten, Stärke, Stopp |
+| Live | Welche Subagenten auf welchem Pi gerade arbeiten |
+| Ergebnisse | Alle Berichte durchsuchen, filtern, sortieren und direkt daneben lesen |
+| Maschinenraum | Modell, Telegram, neuer Chat, Systemwerte, Dienste, Wecker, Pläne, Memos, Skills, Neustart |
+
+Die Trennung zwischen Chat und rechtem Bereich lässt sich ziehen. Für das Mikrofon verlangt der Browser
+Verschlüsselung: `https://<Adresse-des-Pi>:8794` öffnen und die Warnung zum selbst erzeugten Zertifikat einmal
+bestätigen. Die Abschrift macht Deepgram (eigener Schlüssel nötig).
+
+Grenzen: nur im Heimnetz, nicht ins Internet freigeben. Befehle mit `/`, das Bestätigen riskanter Befehle,
+Terminal und Pentest-Werkzeuge gibt es im Browser bewusst nicht. Über `http` geht das Passwort unverschlüsselt
+durchs eigene WLAN, über `https` nicht.
+
 ## Display
 Der Avatar zeigt die letzte Antwort. Der untere Block öffnet den **Maschinenraum** (4 Seiten) mit Sprache, Memos,
 Wecker, WLAN, Diensten, Schaltern und der SSH-Seite.

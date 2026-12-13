@@ -2,6 +2,13 @@
 
 Stand: 12. Dezember 2026
 
+## Weboberfläche (13. Dezember 2026)
+Auf dem Pi 3B+ eingespielt und geprüft: Seite erreichbar über http (8793) und https (8794), Anhang aus dem Browser
+wurde vom Agenten gelesen und richtig beantwortet, Maschinenraum liefert die echten Werte. Oberfläche (Filter,
+Anhang, Trennung ziehen, Bericht im selben Fenster, Mikrofon mit Testsignal) in Chrome am PC und in Handygröße geprüft.
+**Noch offen:** Spracheingabe mit echter Stimme (eine Probe mit künstlicher Stimme wurde falsch abgeschrieben),
+iPhone/Safari, die Knöpfe Neustart/Ausschalten am echten Gerät.
+
 ## Keine Abbrüche mehr und Arbeitsteilung (12. Dezember 2026)
 - Sprachfragen haben keine Grenze von 4 Schritten mehr; Zeitplan-Läufe erben sie nicht mehr.
 - Die letzte Runde läuft ohne Werkzeuge und liefert ein Ergebnis statt „sag weiter“.

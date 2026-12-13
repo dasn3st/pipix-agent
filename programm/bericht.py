@@ -722,15 +722,26 @@ def _menue(abschnitte, hat_videos, hat_quellen, hat_strecke, hat_kauf=False):
                    for z, t in knoepfe[:9])
 
 
+def _nur_text(md, laenge=260):
+    """Markdown-Zeichen raus: Links behalten nur ihren Titel. Gekuerzt wird an der Wortgrenze."""
+    t = re.sub(r'!\[[^\]]*\]\([^)]*\)', '', md)
+    t = re.sub(r'\[([^\]]*)\]\([^)]*\)', r'\1', t)
+    t = re.sub(r'\[([^\]]*)\]\(\S*…?$', r'\1 …', t)
+    t = re.sub(r'https?://\S+?(?=[).,;:]*(?:\s|$))', '', t)
+    t = re.sub(r'[*`]|__', '', t)
+    t = re.sub(r'\(\s*\)', '', t)
+    t = re.sub(r'\s+([.,;:])', r'\1', re.sub(r'\s+', ' ', t)).strip()
+    return t if len(t) <= laenge else t[:laenge].rsplit(' ', 1)[0].rstrip(' ,;:(') + ' …'
+
+
 def _aufmacher(abschnitte):
     """Auf einen Blick: die Kernsätze aller Abschnitte als Karten."""
     karten = []
     for a in abschnitte:
         for art, inhalt in a['teile']:
             if art == 'p':
-                text = re.sub(r'\*\*|\*', '', inhalt)
                 karten.append('<li><a href="#%s">%s</a></li>'
-                              % (a['anker'], html.escape(text[:260])))
+                              % (a['anker'], html.escape(_nur_text(inhalt))))
                 break
     if len(karten) < 2:
         return ''
