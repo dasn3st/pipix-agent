@@ -532,10 +532,14 @@ def terminal_ziele():
     return [team.mein_name()] + [p.get('name') for p in team.partner_liste().values()]
 
 
-def terminal_befehl(ziel):
+def terminal_befehl(ziel, rechner=''):
     """Die Shell zum Ziel, None bei unbekanntem Ziel. Nie etwas aus der Anfrage in den Befehl uebernehmen."""
     if not ziel:
         return [os.environ.get('SHELL') or '/bin/bash', '-l']
+    if ziel == 'ssh':                                      # der eigene Rechner, z. B. der Mac
+        if re.fullmatch(r'[A-Za-z_][\w.-]{0,31}@[A-Za-z0-9][A-Za-z0-9.:-]{0,80}', rechner):
+            return ['ssh', rechner]                        # keine Optionen moeglich: beginnt nie mit "-"
+        return None
     for p in team.partner_liste().values():
         if p.get('name') == ziel:
             wohin = str(team.adresse(p))
@@ -544,15 +548,15 @@ def terminal_befehl(ziel):
     return None
 
 
-def terminal_tun(daten, wem):
+def terminal_tun(daten, wem, ip=''):
     """(Statuscode, Antwort). Anmeldung, https und Passwort prueft der Aufrufer."""
     was, kennung = daten.get('was'), daten.get('id')
     if was == 'ziele':
-        return 200, {'ziele': terminal_ziele()}
+        return 200, {'ziele': terminal_ziele(), 'du': ip}
     if was == 'start':
-        befehl = terminal_befehl(str(daten.get('ziel') or '')[:40])
+        befehl = terminal_befehl(str(daten.get('ziel') or '')[:40], str(daten.get('rechner') or '').strip()[:120])
         if not befehl:
-            return 400, {'fehler': 'Diesen Pi kenne ich nicht.'}
+            return 400, {'fehler': 'Bitte als benutzer@adresse angeben.' if daten.get('ziel') == 'ssh' else 'Diesen Pi kenne ich nicht.'}
         neu = terminal.start(wem, befehl, daten.get('spalten') or 80, daten.get('zeilen') or 24)
         if not neu:
             return 429, {'fehler': 'Es sind schon %d Terminals offen.' % terminal.HOECHSTENS}
@@ -816,7 +820,7 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                 if not passwort_stimmt(str(daten.get('passwort') or '')):
                     fehlversuche.setdefault(ip, []).append(time.time())
                     return self._raus(403, {'fehler': 'Falsches Passwort.'})
-            return self._raus(*terminal_tun(daten, self._kennung()))
+            return self._raus(*terminal_tun(daten, self._kennung(), ip))
         if self.path == '/kalender':
             if daten.get('url') and not verschluesselt:
                 return self._raus(400, {'fehler': 'Die Abo-Adresse bitte nur ueber die https-Seite eingeben.'})
