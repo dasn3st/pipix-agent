@@ -14,6 +14,7 @@ Gebaut wird nur, wenn sich am Inhalt etwas geaendert hat. Kein Modell, kein Netz
 import hashlib
 import json
 import os
+import re
 import time
 
 import bericht
@@ -32,23 +33,28 @@ def _eine_zeile(text):
     return ' '.join(str(text or '').split())
 
 
+# Innenleben der Automatik: bleibt im Gedaechtnis, gehoert aber nicht auf deine Seiten
+INTERN = re.compile(r'w(ä|ae)chter|\bAnker\b', re.I)
+
+
 def wissen_md():
     teile = []
     for s in erinnerung.seiten_liste(limit=30):
         seite = erinnerung.seite_holen(s['name']) or {}
         inhalt = str(seite.get('inhalt') or '').strip()
-        if inhalt:
+        if inhalt and not INTERN.search(str(s.get('titel') or s['name'])):
+            inhalt = '\n'.join(z for z in inhalt.split('\n') if not INTERN.search(z))
             # Ueberschriften in der Seite eine Ebene tiefer, damit jede Seite ein Abschnitt bleibt
             inhalt = '\n'.join('##' + z if z.startswith('#') else z for z in inhalt.split('\n'))
             teile.append('## %s\n\n%s' % (_eine_zeile(s.get('titel') or s['name']), inhalt))
-    fakten = erinnerung.fakten_holen(limit=60)
+    fakten = [f for f in erinnerung.fakten_holen(limit=60) if not INTERN.search(f['aussage'])]
     if fakten:
         teile.append('## Fakten\n\n' + '\n'.join('- ' + _eine_zeile(f['aussage']) for f in fakten))
     return '\n\n'.join(teile)
 
 
 def aufgaben_md():
-    alle = erinnerung.aufgaben_liste(nur_offene=False, limit=500)
+    alle = [a for a in erinnerung.aufgaben_liste(nur_offene=False, limit=500) if not INTERN.search(a['text'])]
     offen = [a for a in alle if not a.get('erledigt')]
     fertig = sorted((a for a in alle if a.get('erledigt')), key=lambda a: a['erledigt'], reverse=True)[:30]
 
