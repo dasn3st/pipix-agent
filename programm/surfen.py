@@ -3,9 +3,9 @@
 Er hat ein eigenes, bleibendes Profil, damit Anmeldungen erhalten bleiben. PIpix darf dieses Profil erst
 mitbenutzen, wenn der Schalter an ist. Passwoerter tippt hier nur der Mensch; nichts davon wird protokolliert.
 Wie beim Agenten geht der Verkehr nur ins offene Netz, nie ins Heimnetz."""
-import base64
 import shutil
 import threading
+import time
 
 import browser
 
@@ -101,7 +101,19 @@ def tun(daten):
             b._ruf('Page.reload')
         elif was == 'groesse':
             _groesse(b, daten.get('breite'), daten.get('hoehe'))
-        v = b._ruf('Page.getNavigationHistory')
-        bild = b._ruf('Page.captureScreenshot', {'format': 'jpeg', 'quality': 55}, warten=60)['data']
-        base64.b64decode(bild)
-        return {'bild': bild, 'url': v['entries'][v['currentIndex']]['url'][:2000]}
+        return _ansicht()
+
+
+def _ansicht(sek=30):
+    """Bild und Adresse. Beim Seitenwechsel ist Chromium kurz nicht ansprechbar (auf dem Pi ~1 s): abwarten."""
+    ende = time.time() + sek
+    while True:
+        try:
+            b = _offen(False)                    # ein neues Fenster wird hier mit uebernommen
+            v = b._ruf('Page.getNavigationHistory')
+            bild = b._ruf('Page.captureScreenshot', {'format': 'jpeg', 'quality': 55}, warten=60)['data']
+            return {'bild': bild, 'url': v['entries'][v['currentIndex']]['url'][:2000]}
+        except browser.BrowserFehler:
+            if time.time() > ende or not _b.p or _b.p.poll() is not None:
+                raise
+            time.sleep(0.7)
