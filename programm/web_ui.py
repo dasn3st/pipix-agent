@@ -31,6 +31,7 @@ import abschottung                                 # noqa: E402
 import unfertig                                    # noqa: E402
 import terminal                                    # noqa: E402
 import browser                                     # noqa: E402
+import desktop                                     # noqa: E402
 import surfen                                      # noqa: E402
 import gespraech                                   # noqa: E402
 import kanban                                      # noqa: E402
@@ -45,6 +46,7 @@ PORT = int(os.environ.get('PIPIX_WEB_PORT') or 8793)
 SITZUNG_TAGE = 30
 DATEI_MAX = 5_000_000
 TLS = {'port': 0}
+DESKTOP = ['']         # welche Anmeldung den Desktop gestartet hat
 SURFER = ['']          # welche Anmeldung den selbst bedienten Browser geoeffnet hat
 RUNDEN = 200000
 sitzungen = {}                                     # Hash der Kennung -> Ablaufzeit (ueberlebt Neustarts)
@@ -735,6 +737,25 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         m = re.search(r'(?:^|;\s*)pipix=([0-9a-f]{64})', self.headers.get('Cookie') or '')
         return _merke(m.group(1)) if m else ''
 
+    def _verschluesselt(self):
+        ip = ipaddress.ip_address(self.client_address[0])
+        return isinstance(self.connection, ssl.SSLSocket) or ip in TAILSCALE or ip.is_loopback
+
+    def _desktop_ws(self):
+        """Der WebSocket zum Desktop: nur die Anmeldung, die ihn gestartet hat, verschluesselt und von der eigenen Seite."""
+        herkunft = self.headers.get('Origin') or ''
+        schluessel = self.headers.get('Sec-WebSocket-Key') or ''
+        if not (self._angemeldet() and self._verschluesselt() and DESKTOP[0] == self._kennung() and schluessel
+                and herkunft.split('://', 1)[-1] == self.headers.get('Host') and desktop.laeuft()):
+            return self._raus(403, {'fehler': 'abgelehnt'})
+        antwort = ('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                   'Sec-WebSocket-Accept: %s\r\n' % desktop.annahme(schluessel))
+        if 'binary' in (self.headers.get('Sec-WebSocket-Protocol') or ''):
+            antwort += 'Sec-WebSocket-Protocol: binary\r\n'
+        self.close_connection = True
+        self.connection.sendall((antwort + '\r\n').encode())
+        desktop.bruecke(self.connection)
+
     def do_GET(self):
         if not self._darf():
             return self._raus(403, {'fehler': 'nur im Heimnetz'})
@@ -764,6 +785,23 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                 return self._raus(200, f.read(), 'text/html', csp="default-src 'none'; script-src 'unsafe-inline'; "
                                   "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; "
                                   "frame-ancestors 'self'")
+        if pfad == '/desktop':
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            with open(os.path.join(HIER, 'desktop.html'), 'rb') as f:
+                return self._raus(200, f.read(), 'text/html', csp="default-src 'none'; script-src 'self' 'unsafe-inline'; "
+                                  "style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; base-uri 'none'; "
+                                  "form-action 'none'; frame-ancestors 'self'")
+        if pfad.startswith('/desktop/novnc/'):
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            wurzel = os.path.realpath(desktop.NOVNC)
+            ziel = os.path.realpath(os.path.join(wurzel, pfad[len('/desktop/novnc/'):]))
+            if ziel.endswith('.js') and ziel.startswith((wurzel + '/core/', wurzel + '/vendor/')) and os.path.isfile(ziel):
+                with open(ziel, 'rb') as f:
+                    return self._raus(200, f.read(), 'text/javascript')
+        if pfad == '/desktop/ws':
+            return self._desktop_ws()
         if pfad == '/board':
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
@@ -841,6 +879,26 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                     fehlversuche.setdefault(ip, []).append(time.time())
                     return self._raus(403, {'fehler': 'Falsches Passwort.'})
             return self._raus(*terminal_tun(daten, self._kennung(), ip))
+        if self.path == '/desktop':
+            if not verschluesselt:
+                return self._raus(400, {'fehler': 'Der Desktop geht nur ueber die https-Adresse.'})
+            if daten.get('was') == 'stop':
+                desktop.stoppen()
+                return self._raus(200, {'ok': True})
+            if daten.get('was') != 'start':
+                return self._raus(400, {'fehler': 'unbekannt'})
+            if zu_oft(ip):
+                return self._raus(429, {'fehler': 'Zu viele Versuche. In 5 Minuten nochmal.'})
+            if not passwort_stimmt(str(daten.get('passwort') or '')):
+                fehlversuche.setdefault(ip, []).append(time.time())
+                return self._raus(403, {'fehler': 'Falsches Passwort.'})
+            try:
+                vnc = desktop.starten(daten.get('breite') or 1280, daten.get('hoehe') or 720)
+            except (desktop.DesktopFehler, OSError, ValueError, TypeError, subprocess.SubprocessError) as e:
+                return self._raus(409, {'fehler': str(e)[:200]})
+            DESKTOP[0] = self._kennung()
+            abschottung.notiere('desktop', 'Desktop im Browser gestartet', 0)
+            return self._raus(200, {'vnc': vnc})
         if self.path == '/surfen':
             if not verschluesselt:
                 return self._raus(400, {'fehler': 'Der Browser geht nur ueber die https-Adresse.'})
@@ -926,5 +984,6 @@ if __name__ == '__main__':
     except Exception as e:
         print('https nicht verfuegbar:', type(e).__name__, e, flush=True)
     threading.Thread(target=terminal.waechter, daemon=True).start()
+    threading.Thread(target=desktop.waechter, daemon=True).start()
     print('PIpix Web auf Port %d, https auf %d' % (PORT, TLS['port']), flush=True)
     server().serve_forever()

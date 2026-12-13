@@ -8,6 +8,7 @@ Stand: 13. Dezember 2026
 - Display-Ansicht in der Weboberfläche, Chrome-Post als Kanban-Karte.
 - Noch offen: Browser-Steuerung an echten Shops erproben.
 - Browser selbst bedienen (13.12.2026): lokal getestet (Klicken, Tippen, Handy, Profil bleibt, Schalter). Anmeldung an einer echten Seite noch nicht erprobt.
+- Desktop im Browser (13.12.2026): auf dem Pi 3B+ getestet (Start in etwa 2 s nach Laden der Seite, Klicks und Tasten kommen an, beendet sich ohne Zuschauer). Handy noch ungetestet.
 - Web-Terminal (13.12.2026): im Probelauf über https getestet, auf dem Pi Shell und `ssh` zum zweiten Pi geprüft. Die Anmeldung zu `ssh` am eigenen Rechner ist noch nicht durchgespielt. Auf dem Handy ungetestet.
 
 ### Auf dem Raspberry Pi 2 B nachgemessen (13. Dezember 2026)

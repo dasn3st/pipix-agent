@@ -97,6 +97,15 @@ In der Weboberfläche rechts oben bei „Ergebnisse“ auf **🌐 Browser** tipp
 - Das Profil ist nicht stark verschlüsselt: Wer die SD-Karte hat, kommt an die Anmeldungen.
 - Nur öffentliche Adressen, nichts aus dem Heimnetz. Manche Seiten (etwa Google) lehnen die Anmeldung in einem ferngesteuerten Browser ab.
 
+## Der Desktop im Browser (Notfallzugriff)
+
+Bei „Ergebnisse“ auf **🖥 Desktop** tippen, Web-Passwort eingeben (nur über https). Es startet ein eigener XFCE-Bildschirm auf dem Pi; der kleine Bildschirm am Gerät bleibt, wie er ist. Getippt wird mit deiner Tastatur, am Handy über den Knopf **Tastatur**.
+
+- Einmal nötig: `sudo apt install --no-install-recommends novnc`. Außerdem braucht es XFCE und TightVNC (bei Kali meist schon da).
+- **Beenden** schließt ihn sofort. Ohne Zuschauer beendet er sich nach gut zwei Minuten selbst.
+- Der VNC-Server hört nur auf dem Pi selbst, mit Zufallspasswort je Start. Von außen geht es nur durch die angemeldete Weboberfläche.
+- Er braucht spürbar Speicher, und jeder Klick dauert auf dem Pi etwas. Für Befehle ist das Terminal unter dem Chat schneller.
+
 ## Browser-Steuerung
 
 - Im Chat sagen, was er auf einer Seite tun soll („Geh auf …, such nach …, filtere nach …“). Zum reinen Lesen nimmt er weiter die sparsamen Werkzeuge.

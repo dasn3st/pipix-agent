@@ -16,7 +16,7 @@ HEIM = os.path.expanduser('~')
 CONF = os.environ.get('PIPIX_CONF') or os.path.join(HEIM, '.config', 'pipix')
 HIER = os.path.dirname(os.path.abspath(__file__))
 PROTOKOLL = os.path.join(CONF, 'befehle.jsonl')
-GEHEIM_ORDNER = [os.path.join(HEIM, p) for p in ('.ssh', '.gnupg', '.aws', '.config/pipix/vpn', '.config/pipix/browser-profil')] + \
+GEHEIM_ORDNER = [os.path.join(HEIM, p) for p in ('.ssh', '.gnupg', '.aws', '.config/pipix/vpn', '.config/pipix/browser-profil', '.config/pipix/desktop')] + \
     ['/etc/wireguard', '/etc/NetworkManager/system-connections', '/etc/ssh']
 GEHEIM_DATEIEN = [os.path.join(CONF, n) for n in ('geheim.json', 'deepgram.key', 'google.json', 'github.json',
                   'anbieter.json', 'mcp.json', 'web.json', 'web-sitzungen.json', 'web-tls.key', 'team.json', 'echo.json', 'tokens.json', 'kalender-quellen.json', 'browser_konten.json')] + \

@@ -1,0 +1,31 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PIpix Desktop</title><style>
+:root{--v:#af87ff;--r:#2a2a33}*{box-sizing:border-box}html,body{margin:0;height:100%;background:#0c0c0e;color:#eee;font:14px/1.4 system-ui,sans-serif}
+body{display:flex;flex-direction:column}.hide{display:none!important}button,input,a.kn{font:inherit;color:inherit;background:#17171b;border:1px solid var(--r);border-radius:10px;padding:8px 12px;text-decoration:none}
+button:disabled{opacity:.5;cursor:default}button,a.kn{cursor:pointer;border-color:var(--v)}#auf{margin:auto;display:flex;flex-direction:column;gap:10px;max-width:340px;padding:16px}#auf p{margin:0}
+#leiste{display:flex;gap:8px;padding:6px 8px;align-items:center}#leiste span{flex:1;font-size:12px;color:#999}#bild{flex:1;min-height:0}#tasten{position:fixed;left:0;bottom:0;width:1px;height:1px;opacity:0;border:0;padding:0}
+</style></head><body>
+<form id="auf"><p>Der Desktop deines Pi. Er läuft nur, solange du ihn offen hast, und braucht einen Moment zum Starten.</p><input id="pw" type="password" placeholder="Web-Passwort" autocomplete="current-password" aria-label="Web-Passwort"><button id="los" disabled>Desktop starten</button><small id="info" role="status">Lade Anzeige …</small></form>
+<div id="leiste" class="hide"><span id="stand"></span><button type="button" id="kbd">Tastatur</button><a class="kn" href="/desktop" target="_blank" rel="noopener">Neuer Tab</a><button type="button" id="ende">Beenden</button></div>
+<div id="bild" class="hide"></div><textarea id="tasten" aria-label="Tippen auf dem Desktop" autocapitalize="off" autocomplete="off" spellcheck="false"></textarea>
+<script type="module">
+import RFB from '/desktop/novnc/core/rfb.js';
+const $=id=>document.getElementById(id);let rfb=null,selbst=false;
+const post=d=>fetch('/desktop',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(d)}).then(async r=>({ok:r.ok,d:await r.json().catch(()=>({}))}));
+function zeigen(an){$('auf').classList.toggle('hide',an);$('leiste').classList.toggle('hide',!an);$('bild').classList.toggle('hide',!an)}
+function verbinden(passwort){zeigen(true);$('stand').textContent='verbinde …';
+  rfb=new RFB($('bild'),(location.protocol==='https:'?'wss://':'ws://')+location.host+'/desktop/ws',{credentials:{password:passwort}});
+  rfb.scaleViewport=true;rfb.background='#0c0c0e';
+  rfb.addEventListener('connect',()=>{$('stand').textContent='verbunden'});
+  rfb.addEventListener('disconnect',()=>{rfb=null;zeigen(false);$('info').textContent=selbst?'Beendet.':'Verbindung getrennt. Zum Weitermachen nochmal starten.';selbst=false});
+  rfb.addEventListener('securityfailure',()=>{$('info').textContent='Anmeldung am Bildschirm fehlgeschlagen.'})}
+$('auf').onsubmit=async e=>{e.preventDefault();$('info').textContent='Der Pi startet den Desktop …';
+  const r=await post({was:'start',passwort:$('pw').value,breite:Math.max(1024,window.innerWidth),hoehe:Math.max(640,window.innerHeight-48)});$('pw').value='';
+  if(!r.ok){$('info').textContent=r.d.fehler||'Hat nicht geklappt.';return}$('info').textContent='';verbinden(r.d.vnc)};
+$('los').disabled=false;$('info').textContent='';
+$('ende').onclick=async()=>{selbst=true;await post({was:'stop'});if(rfb)rfb.disconnect()};
+// Handy: eigene Tastatur, weil der Bildschirm keine aufklappt
+const taste=k=>{if(rfb)rfb.sendKey(k)};
+$('kbd').onclick=()=>$('tasten').focus();
+$('tasten').addEventListener('input',()=>{for(const z of $('tasten').value){const c=z.codePointAt(0);taste(c===10?0xff0d:c<256?c:0x01000000|c)}$('tasten').value=''});
+$('tasten').addEventListener('keydown',e=>{const k={Backspace:0xff08,Enter:0xff0d,Tab:0xff09,Escape:0xff1b,ArrowLeft:0xff51,ArrowUp:0xff52,ArrowRight:0xff53,ArrowDown:0xff54}[e.key];if(k){e.preventDefault();taste(k)}});
+</script></body></html>
