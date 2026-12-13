@@ -130,6 +130,23 @@ def tagliste():
     return '\n'.join(zeilen) + '\n\nEinfach in die Nachricht oder Post-Notiz schreiben. Neu: „neues Projekt Name“.'
 
 
+def steckbrief():
+    """Je Projekt ein paar Stichworte (Chats, Berichte, Ziel), damit die Zuordnung mehr als den Namen kennt."""
+    karte = _lies(os.path.join(os.path.dirname(CHATS), 'berichte_projekt.json'))
+    zeilen = []
+    for name in liste():
+        stich = [c['titel'] for c in chats(name)[:4]]
+        stich += [re.sub(r'^(auto-)?\d{8}-\d{4}-', '', k).replace('-', ' ') for k, v in sorted(karte.items()) if v == name][-4:]
+        try:
+            with open(os.path.join(ORT, name, 'PROJEKT.md'), encoding='utf-8') as f:
+                ziel = f.read(2000).split('## Ziel', 1)[-1].split('##', 1)[0]
+            stich.append(' '.join(ziel.split())[:150])
+        except OSError:
+            pass
+        zeilen.append('- %s: %s' % (name, '; '.join(x for x in stich if x)[:400]))
+    return '\n'.join(zeilen)
+
+
 def aus_tag(text):
     """#Projekt, #Allgemein oder #Chat-Titel -> (Projekt, Chat-Kennung), sonst None."""
     for wort in re.findall(r'(?<![\w/])#([\wÄÖÜäöüß._-]+)', str(text or '')):
