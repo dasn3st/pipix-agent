@@ -419,7 +419,8 @@ TOOLS_SCHEMA = [
             'description': 'Gib dem Partner-Pi (Arbeitsdrohne) einen Teilauftrag, waehrend du selbst weiterarbeitest. '
                            'Sagt der Mensch „im Hintergrund“ oder will er waehrenddessen weiterreden: hintergrund=true. '
                            'Der Auftrag laeuft im Hintergrund, das Werkzeug kehrt sofort zurueck. Hol das Ergebnis spaeter mit '
-                           'team_ergebnis. Nur fuer lesende Teilaufgaben (Recherche, Pruefung, zweite Meinung), nie fuer '
+                           'team_ergebnis. Nur fuer lesende Teilaufgaben (Recherche, Pruefung, zweite Meinung; auch im eigenen '
+                           'Browser nachsehen, suchen, filtern), nie fuer '
                            'Aenderungen. Der Auftrag muss ohne dein Gespraech verstaendlich sein: Ziel, Umfang, gewuenschte Form.',
             'parameters': {
                 'type': 'object',
@@ -1252,6 +1253,14 @@ def _sprich_async(text):
     threading.Thread(target=_run, daemon=True).start()
 
 
+def _geraet_modell():
+    try:
+        with open('/proc/device-tree/model') as f:
+            return f.read().strip('\x00 \n') + ' '
+    except OSError:
+        return ''
+
+
 def log_aktivitaet(typ, text):
     """Schreibt einen Eintrag ins Activity-Log (JSONL). Wird vom Terminal-Display gelesen.
     typ = 'think' | 'cloud' | 'exec' | 'result' | 'info' | 'error' | 'memory'."""
@@ -1829,8 +1838,7 @@ class Bot:
         threading.Thread(target=los, daemon=True).start()
 
     def _browser_werkzeug(self, args):
-        if getattr(self, 'quelle', '') == 'team':
-            return 'Der Partner-Pi darf den Browser nicht bedienen.'
+        helfer = getattr(self, 'quelle', '') == 'team'  # fuer den Haupt-Pi: nur nachsehen, nichts ausloesen
         self._fremdtext = True                       # alles von Webseiten ist fremder Text
         if not getattr(self, '_browser', None):
             self._browser, self._browser_offen = browser.Browser(), {}
@@ -1841,6 +1849,8 @@ class Bot:
                 b.schliessen()
                 return 'Browser geschlossen.'
             if was == 'bild':
+                if helfer:
+                    return 'Als Helfer schickst du keine Fotos. Antworte dem Haupt-Pi in Text.'
                 return 'Foto der Seite verschickt.' if self.sende_foto(b.bild()) else 'Foto konnte nicht verschickt werden.'
             if args.get('text') and self.ohne_geheimnisse(str(args['text'])) != str(args['text']):
                 return 'Nein: Darin steckt einer meiner Schluessel. Den tippe ich in keine Webseite.'
@@ -1859,8 +1869,13 @@ class Bot:
             else:
                 return 'Unbekannte Aktion.'
             log_aktivitaet('exec', 'Browser: %s %s' % (was, str(args.get('url') or args.get('nr') or '')[:80]))
+            if was == 'oeffnen' and 'Raspberry Pi 2 ' in _geraet_modell():
+                kopf = '(Raspberry Pi 2: Browsen geht, ist aber langsam. Nur wenige Seiten.)\n' + kopf
             return kopf + aus
         except browser.Nachfrage as f:
+            if helfer:                               # hier sitzt niemand, der Ja sagen koennte
+                return ('Nicht erlaubt: Als Helfer darfst du nur nachsehen. Nichts ausgefuehrt. Sag dem Haupt-Pi, '
+                        'welcher Schritt noetig waere.')
             kennung = secrets.token_hex(4)
             self._browser_offen[kennung] = f.weiter
             self.frage(str(f), 'browser:' + kennung, vom_modell=True, anzeige=self.ohne_geheimnisse(str(f)), immer=True)
@@ -3457,7 +3472,7 @@ class Bot:
         sonst koennte eine Webseite dem Agenten Befehle unterschieben."""
         fremd = {'web_suche', 'seite_lesen', 'seite_js', 'seite_ansehen', 'youtube_suche', 'wikipedia',
                  'github_suche', 'video_bild', 'video_bilder', 'recherche_parallel', 'bild_ansehen',
-                 'team_delegiere', 'team_ergebnis', 'team_frage'}
+                 'team_delegiere', 'team_ergebnis', 'team_frage', 'browser'}
         return (bool(self.auto) and getattr(self, 'quelle', '') == 'telegram'
                 and not getattr(self, '_fremdtext', False)
                 and not gefahr.ist_gefaehrlich(befehl)
@@ -4418,6 +4433,8 @@ class Bot:
                 self.stimme = False
                 if self.quelle == 'team':
                     self._team_antwort_abgeben(name[:-4], text)
+                    if getattr(self, '_browser', None):
+                        self._browser.schliessen()   # der Helfer gibt den Speicher sofort wieder frei
                     # Team-Auftraege schicken dem Menschen nichts: ohne das bleibt das Display auf "Denkt nach"
                     try:
                         schreibe_state('happy', 'Team-Auftrag erledigt', busy=False)
