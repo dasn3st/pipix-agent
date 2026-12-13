@@ -13,6 +13,7 @@
   .reiter button{margin:0;padding:8px 4px;background:#2a2238;color:#cfc4e6;font-weight:500}
   .reiter button.an{background:linear-gradient(90deg,#af87ff,#ff87d7);color:#17131f;font-weight:600}
   .zweit{background:#2a2238;color:#f1ecfa}
+  #board{box-sizing:border-box;width:100%;margin-bottom:8px;padding:7px 8px;border:1px solid #3a3150;border-radius:8px;background:#211b2e;color:#f1ecfa;font:inherit}
   label{display:block;margin:6px 0 2px;color:#cfc4e6}
   [hidden]{display:none!important}
   #stand{min-height:18px;margin:10px 0 0}
@@ -20,6 +21,11 @@
 <h1><img src="icon48.png" alt="">PIpix Post</h1>
 <p id="seite"></p>
 <div class="reiter"><button id="r-seite" class="an">Seite</button><button id="r-yt">YouTube</button><button id="r-gh">GitHub</button><button id="r-ch">Chrome</button></div>
+<select id="board" aria-label="Aufs Board">
+<option value="gleich">📋 Aufs Board und gleich bearbeiten</option>
+<option value="merken">📌 Aufs Board, nur merken</option>
+<option value="">✉️ Nur in den Postkasten</option>
+</select>
 <section id="seite-reiter">
 <textarea id="notiz" placeholder="Was soll er damit tun? (freiwillig)"></textarea>
 <button data-art="beides">📸📄 Alles: Text + Screenshot (ganze Seite)</button>

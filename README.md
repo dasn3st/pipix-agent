@@ -130,6 +130,12 @@ Die Bilder zeigen Beispieldaten.
 - **Google, iCloud, Outlook, Nextcloud:** Im Maschinenraum die geheime iCal-Adresse deines Kalenders einfügen, dann kennt PIpix die Termine (nur lesend, keine Anmeldung bei einem Anbieter nötig). Die Adresse bleibt auf dem Pi.
 - **Vorlesen:** Der Lautsprecher-Knopf im Browser liest neue Antworten vor. In Telegram schickt `/vorlesen an` zu jeder Antwort eine Sprachnachricht (Deepgram-Stimme, ohne Schlüssel die einfache espeak-Stimme).
 
+### Er klickt selbst, und du siehst sein Gesicht
+
+- **Browser-Steuerung:** PIpix öffnet Seiten in einem unsichtbaren Chromium, klickt, tippt, wählt Filter aus und schickt dir auf Wunsch ein Foto. Vor Kaufen, Senden, Anmelden oder Löschen fragt er. Passwörter und Zahlungsdaten tippt er nie, ins Heimnetz kommt der Browser nicht.
+- **Display im Browser:** Der Knopf „Display“ zeigt live, was auf dem kleinen Bildschirm am Pi läuft.
+- **Von Chrome aufs Board:** Die Erweiterung legt Funde direkt als Karte aufs Board, wahlweise gleich mit Bearbeitung.
+
 ## Die Chrome-Erweiterung: ein Klick, und PIpix weiß Bescheid
 **Seite scannen, Screenshot machen, in den Postkasten schicken: ein Klick.** Das ist einer der größten Hebel im ganzen Projekt. Du surfst wie immer, und was dir wichtig ist, landet in
 einem Klick bei deinem Agenten. Er liest es, schaut sich das Bild an, fasst zusammen und merkt sich, was bleiben soll. Der Agent hat dadurch in kurzer Zeit, mit nur wenigen Schleifen,

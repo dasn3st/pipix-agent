@@ -458,6 +458,22 @@ def kalender_tun(daten):
     return 'Unbekannte Aktion.'
 
 
+def display_bild():
+    """Was gerade auf dem kleinen Bildschirm zu sehen ist (PNG), b'' wenn es keinen gibt.
+    Weckt dabei den Bildschirmschoner: sonst saehe man nur Schwarz."""
+    pfad = os.path.join(ORDNER, 'wecken.json')
+    with open(pfad + '.neu', 'w', encoding='utf-8') as f:
+        json.dump({'ts': time.time()}, f)
+    os.replace(pfad + '.neu', pfad)
+    umgebung = dict(os.environ, DISPLAY=os.environ.get('DISPLAY') or ':0',
+                    XAUTHORITY=os.environ.get('XAUTHORITY') or os.path.expanduser('~/.Xauthority'))
+    try:
+        r = subprocess.run(['import', '-window', 'root', 'png:-'], capture_output=True, timeout=20, env=umgebung)
+        return r.stdout if r.returncode == 0 else b''
+    except (OSError, subprocess.TimeoutExpired):
+        return b''
+
+
 def maschine():
     def wecker_():
         import wecker
@@ -601,7 +617,7 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             self.send_header('X-Frame-Options', 'DENY')
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
-        self.send_header('Content-Security-Policy', csp or "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'")
+        self.send_header('Content-Security-Policy', csp or "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self'; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'")
         if cookie:
             self.send_header('Set-Cookie', cookie)
         self.end_headers()
@@ -626,6 +642,11 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if not self._angemeldet():
                 return self._raus(401, {'eingerichtet': bool(lese('web.json', {}).get('hash'))})
             return self._raus(200, dict(stand(), tls=TLS['port']))
+        if pfad == '/display':
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            bild = display_bild()
+            return self._raus(200, bild, 'image/png') if bild else self._raus(503, {'fehler': 'kein Bildschirm'})
         if pfad == '/board':
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})

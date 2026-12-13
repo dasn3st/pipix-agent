@@ -87,6 +87,21 @@ Unter „Modelle & Schlüssel“ lassen sich weitere Anbieter anbinden (OpenRout
 DeepSeek, Mistral oder ein eigener Server im OpenAI-Format). Jeder wird vor dem Speichern getestet, als Ersatz oder
 als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und zeigt sie nie wieder an.
 
+## Browser-Steuerung
+
+- Im Chat sagen, was er auf einer Seite tun soll („Geh auf …, such nach …, filtere nach …“). Zum reinen Lesen nimmt er weiter die sparsamen Werkzeuge.
+- Bei Kaufen, Bezahlen, Senden, Anmelden, Löschen, Abonnieren, Zustimmen kommt erst eine Rückfrage mit dem, was mitgeschickt würde.
+- Grenzen: keine Anmeldungen (Wegwerf-Profil, keine Passwörter), keine Datei-Uploads, keine CAPTCHAs. Auf dem Pi 3B+ dauert eine größere Seite rund 30 Sekunden. Nach 10 Minuten Ruhe schließt der Browser.
+- Die Erkennung heikler Knöpfe geht nach Beschriftung und Formular. Ein Knopf mit nichtssagendem Namen auf einer fremden Seite kann durchrutschen: nichts darauf loslassen, wo ein Fehlklick teuer wäre.
+
+## Display ansehen
+
+Knopf „Display“ oben in der Weboberfläche. Solange das Fenster offen ist, bleibt der Bildschirmschoner am Pi aus.
+
+## Von Chrome aufs Board
+
+Im Fenster der Erweiterung oben wählen: gleich bearbeiten, nur merken, oder nur Postkasten. Damit das ohne offene SSH-Verbindung geht, kann in der `config.json` des Mac-Helfers `"schluessel": "~/.ssh/<dein Schlüssel>"` stehen.
+
 ## Kalender
 
 - Im Chat: „Was steht diese Woche an?“, „Trag morgen 9 Uhr Werkstatt ein“. `/termine` (oder `/termine 30`) listet ohne Modellaufruf.

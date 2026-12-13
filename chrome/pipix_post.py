@@ -58,7 +58,8 @@ def dateien(post, ordner):
           *(['%s: %s' % ('Link' if post.get('art') in ('transkript', 'github') else 'Adresse', eine_zeile(post.get('url')))]
             if post.get('url') else []),
           *(['Creator: %s' % eine_zeile(post.get('kanal'))] if post.get('kanal') else []),
-          'Geschickt: %s aus Chrome' % time.strftime('%d.%m.%Y %H:%M')]
+          'Geschickt: %s aus Chrome' % time.strftime('%d.%m.%Y %H:%M'),
+          *(['Board: %s' % post['board']] if post.get('board') in ('gleich', 'merken') else [])]
     if post.get('notiz'):
         md += ['', '## Notiz des Nutzers', str(post['notiz'])[:2000]]
     if post['art'] in AUFTRAEGE:
@@ -85,6 +86,8 @@ def dateien(post, ordner):
 def zum_pi(pfade, cfg):
     opt = ['-o', 'ControlPath=' + os.path.expanduser(cfg.get('steuerung') or '~/.ssh/cm-kali'), '-o', 'BatchMode=yes',
            '-o', 'ConnectTimeout=6', '-o', 'LogLevel=ERROR']
+    if cfg.get('schluessel'):                            # eigener Schluessel: geht auch ohne offene Verbindung
+        opt += ['-i', os.path.expanduser(cfg['schluessel']), '-o', 'IdentitiesOnly=yes']
     if cfg.get('hostschluessel'):
         opt += ['-o', 'HostKeyAlias=' + cfg['hostschluessel']]
     try:
@@ -107,7 +110,8 @@ def bearbeite(post):
     try:
         pfade = dateien(post, tmp)
         if zum_pi(pfade, cfg):
-            return {'ok': True, 'meldung': '✓ Liegt im Postkasten. Sag PIpix: „Post?“'}
+            meldung = {'gleich': '✓ Auf dem Board, PIpix arbeitet es ab.', 'merken': '✓ Als Karte auf dem Board gemerkt.'}
+            return {'ok': True, 'meldung': meldung.get(post.get('board'), '✓ Liegt im Postkasten. Sag PIpix: „Post?“')}
         warte = os.path.expanduser(cfg.get('ausgang') or '~/Desktop/PIpix-Austausch/zum-Pi')
         os.makedirs(warte, exist_ok=True)
         for p in pfade:

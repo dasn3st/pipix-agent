@@ -540,7 +540,8 @@ class PIpix:
             state = lese_state()
             neu = state.get('ts', 0) != self._state_ts
             self._state_ts = state.get('ts', 0)
-            arbeit = bool(state.get('busy')) or neu or self.seite not in ('start', 'terminal', 'antwort')
+            arbeit = bool(state.get('busy')) or neu or self.seite not in ('start', 'terminal', 'antwort') \
+                or time.time() - lese_json('wecken.json').get('ts', 0) < 10      # jemand schaut im Browser zu
             if arbeit:
                 self._akt_ts = time.time()
             if self._schoner_aktiv:

@@ -1,3 +1,8 @@
+const boardWahl = document.getElementById('board');
+if (localStorage.getItem('board') !== null) boardWahl.value = localStorage.getItem('board');
+boardWahl.onchange = () => localStorage.setItem('board', boardWahl.value);
+const schicke = post => chrome.runtime.sendNativeMessage('de.pipix.post', { ...post, board: boardWahl.value });
+
 // PIpix Post: schickt die aktuelle Seite an den Mac-Helfer, der sie in den Postkasten legt.
 // Es wird nur auf Knopfdruck etwas gelesen (activeTab).
 const stand = document.getElementById('stand');
@@ -80,7 +85,7 @@ knoepfe.forEach(k => k.addEventListener('click', async () => {
   stand.textContent = 'Schicke …';
   try {
     const post = await sammeln(k.dataset.art);
-    const a = await chrome.runtime.sendNativeMessage('de.pipix.post', post);
+    const a = await schicke(post);
     stand.textContent = (a.meldung || 'Keine Antwort.') + hinweis;
   } catch (e) {
     stand.textContent = /native messaging host/i.test(e.message)
@@ -130,7 +135,7 @@ async function ytAktion(aktion) {
       await navigator.clipboard.writeText('# ' + t.titel + '\n' + t.kanal + ' · ' + t.url + '\n\n' + t.text);
       stand.textContent = '✓ ' + t.segmente + ' Zeilen kopiert (' + Math.round(t.text.length / 1000) + ' k Zeichen).';
     } else {
-      const a = await chrome.runtime.sendNativeMessage('de.pipix.post', {
+      const a = await schicke({
         art: 'transkript', titel: t.titel, kanal: t.kanal, url: t.url, text: t.text,
         notiz: document.getElementById('yt-notiz').value.trim(),
       });
@@ -168,7 +173,7 @@ async function ghAktion(aktion) {
       await navigator.clipboard.writeText('# ' + g.besitzer + '/' + g.projekt + '\n\n' + steckbrief(g) + '\n\n## README\n' + g.readme);
       stand.textContent = '✓ Steckbrief und README kopiert.';
     } else {
-      const a = await chrome.runtime.sendNativeMessage('de.pipix.post', {
+      const a = await schicke({
         art: 'github', titel: g.besitzer + '/' + g.projekt, url: g.url, steckbrief: steckbrief(g), text: g.readme,
         notiz: document.getElementById('gh-notiz').value.trim(),
       });
@@ -189,7 +194,7 @@ document.getElementById('ch-schicken').addEventListener('click', async () => {
   const k = document.getElementById('ch-schicken');
   k.disabled = true; stand.textContent = 'Schicke …';
   try {
-    const a = await chrome.runtime.sendNativeMessage('de.pipix.post', {
+    const a = await schicke({
       art: 'gespraech', titel: text.split('\n')[0].slice(0, 70), url: '', text, notiz: document.getElementById('ch-notiz').value.trim(),
     });
     stand.textContent = a.meldung || 'Keine Antwort.';

@@ -2,6 +2,12 @@
 
 Stand: 13. Dezember 2026
 
+## Browser, Display, Board (13. Dezember 2026)
+
+- `browser.py`: Chromium über `--remote-debugging-pipe`, Netzfilter gegen Heimnetz-Zugriffe, Rückfrage vor heiklen Schritten. `test_browser.py`: 19 Prüfungen auf Mac und Pi 3B+; Wikipedia in 28 s, 358 MB frei.
+- Display-Ansicht in der Weboberfläche, Chrome-Post als Kanban-Karte.
+- Noch offen: Browser-Steuerung durch das Modell an echten Shops erproben, auf dem Pi 2 nicht getestet.
+
 ## Kalender und Vorlesen (13. Dezember 2026)
 
 - `kalender.py`: eigene Termine mit Erinnerung per Telegram, abonnierte iCal-Kalender (nur lesend). Werkzeuge `kalender_termine/eintragen/loeschen`, `/termine`, Abschnitt im Maschinenraum. Getestet mit `test_kalender.py` (Wiederholungen, Ausnahmen, Zeitzonen, Abo).

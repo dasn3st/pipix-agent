@@ -69,6 +69,56 @@ def in_ruhe(ruhe, jetzt=None):
     return a <= h < b if a < b else (h >= a or h < b)
 
 
+def _fuers_board(name, pfad):
+    """Gehoert die Datei zu einer Board-Post? Dann fasst die alte Automatik sie nicht an."""
+    md = pfad.rsplit('.', 1)[0] + '.md'
+    try:
+        with open(md, encoding='utf-8', errors='replace') as f:
+            return any(z.startswith('Board: ') for z in f.read(6000).split('\n## ')[0].split('\n')[1:])
+    except OSError:
+        return False
+
+
+def board_posts(jetzt=None):
+    """Post mit 'Board: ...' im Kopf wird zur Karte (auch in der Ruhezeit, das kostet noch nichts).
+    Gibt [(kartentext, gleich_bearbeiten)] zurueck und merkt sich die Dateien, damit die Automatik sie laesst.
+    Gezaehlt wird nur der Kopf vor dem ersten '## ': dahinter steht fremder Text."""
+    jetzt = jetzt or time.time()
+    stand = _json(STAND, {'versucht': [], 'briefing': ''})
+    versucht = set(stand.get('versucht') or [])
+    neu = []
+    for n, p in post._neu():
+        try:
+            neu.append((n, p, int(os.path.getmtime(p))))
+        except OSError:
+            continue
+    aus, erledigt = [], []
+    for n, p, m in neu:
+        if not n.endswith('.md') or '%s@%d' % (n, m) in versucht or jetzt - m < 8:
+            continue
+        try:
+            with open(p, encoding='utf-8', errors='replace') as f:
+                kopf = f.read(6000).split('\n## ')[0]
+                f.seek(0)
+                ganz = f.read(6000)
+        except OSError:
+            continue
+        art = next((z[7:].strip() for z in kopf.split('\n')[1:] if z.startswith('Board: ')), '')
+        if art not in ('gleich', 'merken'):
+            continue
+        notiz = ''
+        if '\n## Notiz des Nutzers\n' in ganz:
+            notiz = ' '.join(ganz.split('\n## Notiz des Nutzers\n', 1)[1].split('\n## ')[0].split('\n\nScreenshot (ganze Seite):')[0].split())[:600]
+        stamm = n[:-3]
+        dazu = [(x, t) for x, _, t in neu if x.rsplit('.', 1)[0] == stamm]
+        text = 'Post aus Chrome: lies %s mit post und bearbeite sie.' % ', '.join(x for x, _ in dazu)
+        aus.append((text + (' Meine Notiz: ' + notiz if notiz else ''), art == 'gleich'))
+        erledigt += dazu
+    if erledigt:
+        versucht_merken(erledigt)
+    return aus
+
+
 def faellige_post(jetzt=None):
     """Liste der Dateinamen, die neu, fertig kopiert (still seit ruhe_sekunden) und noch nicht versucht sind.
     Jede Datei (Name+Aenderungszeit) wird hoechstens einmal angegangen: keine Endlosschleife."""
@@ -86,7 +136,7 @@ def faellige_post(jetzt=None):
             continue
         if jetzt - m < int(d.get('ruhe_sekunden') or 25):
             continue            # wird eventuell noch kopiert
-        if '%s@%d' % (n, m) in versucht:
+        if '%s@%d' % (n, m) in versucht or _fuers_board(n, p):
             continue
         reif.append((n, m))
     return reif
