@@ -67,18 +67,34 @@ python3 ~/pipix/web_ui.py --passwort
 | Bereich | Inhalt |
 |---|---|
 | Chat | Schreiben, Dateien anhängen (Text, PDF, Bilder bis 5 MB), Spracheingabe, anklickbare Links |
-| Kopfleiste | Zweiter Pi, Subagenten, Stärke, Stopp |
+| Kopfzeile | Zweiter Pi, Subagenten, Stärke, Stopp, „Live“ und „Maschinenraum“ (öffnen als Fenster darüber), Geräte-Anzeige |
 | Live | Welche Subagenten auf welchem Pi gerade arbeiten |
 | Ergebnisse | Alle Berichte durchsuchen, filtern, sortieren und direkt daneben lesen |
-| Maschinenraum | Modell, Telegram, neuer Chat, Systemwerte, Dienste, Wecker, Pläne, Memos, Skills, Neustart |
+| Maschinenraum | Modell, Telegram, neuer Chat, Systemwerte, Befehlsprotokoll, Dienste, Wecker, Pläne, Memos, Skills, Neustart |
 
 Die Trennung zwischen Chat und rechtem Bereich lässt sich ziehen. Für das Mikrofon verlangt der Browser
 Verschlüsselung: `https://<Adresse-des-Pi>:8794` öffnen und die Warnung zum selbst erzeugten Zertifikat einmal
 bestätigen. Die Abschrift macht Deepgram (eigener Schlüssel nötig).
 
-Grenzen: nur im Heimnetz, nicht ins Internet freigeben. Befehle mit `/`, das Bestätigen riskanter Befehle,
+Zugriff haben nur Geräte im Heimnetz oder über Tailscale (dort auf beiden Seiten installiert), immer mit Passwort.
+
+Grenzen: keine Portfreigabe ins Internet einrichten. Befehle mit `/`, das Bestätigen riskanter Befehle,
 Terminal und Pentest-Werkzeuge gibt es im Browser bewusst nicht. Über `http` geht das Passwort unverschlüsselt
 durchs eigene WLAN, über `https` nicht.
+
+## Abschottung
+
+Befehle, die PIpix ohne deine Bestätigung ausführt, laufen in einer Abschottung (`bubblewrap`):
+
+| Art | Darf |
+|---|---|
+| Nur lesend | Nichts ändern, keine Schlüssel oder Passwörter lesen |
+| Nur lesend mit `sudo` | Nur einzelne Nachseh-Werkzeuge wie `arp-scan` oder `dmesg`, ohne Ketten und ohne Pipes, keine Dienste steuern |
+| Automodus | Nur im eigenen Ordner schreiben; Programm, Einstellungen und Autostart bleiben fest; `sudo` fragt immer |
+
+Befehle, die du bestätigst, laufen wie bisher. Alle stehen im Maschinenraum unter „Befehlsprotokoll“.
+Grenzen: das Netz bleibt offen, und was über D-Bus erreichbar ist, erreicht man auch von innen. Ausschalten lässt
+es sich nur am Gerät (`~/.config/pipix/abschottung.json` mit `{"an": false}`).
 
 ## Display
 Der Avatar zeigt die letzte Antwort. Der untere Block öffnet den **Maschinenraum** (4 Seiten) mit Sprache, Memos,

@@ -2,6 +2,11 @@
 
 Stand: 12. Dezember 2026
 
+## Abschottung (13. Dezember 2026)
+Auf dem Pi 3B+ eingespielt. Gemessen am Gerät: System und Autostart schreibgeschützt, Schlüssel, SSH-Ordner und
+WLAN-Passwörter nicht lesbar, Ausbruch über `systemd-run` und fremde Prozesse abgewiesen; Status, Temperatur,
+Netz, Journal und `arp-scan` laufen weiter. **Offen:** Automodus mit echten Alltagsaufträgen, Pi 2.
+
 ## Weboberfläche (13. Dezember 2026)
 Auf dem Pi 3B+ eingespielt und geprüft: Seite erreichbar über http (8793) und https (8794), Anhang aus dem Browser
 wurde vom Agenten gelesen und richtig beantwortet, Maschinenraum liefert die echten Werte. Oberfläche (Filter,

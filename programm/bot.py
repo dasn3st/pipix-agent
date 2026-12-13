@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 """PIpix-Telegram: feste Befehle und freie Saetze. Modellbefehle laufen nur nach Bestaetigung."""
+import abschottung
 import gedaechtnis
 import erinnerung
 import bild
@@ -712,6 +713,10 @@ def _ist_heimnetz(ziel):
     return ort.im_heimnetz(ziel)
 
 
+SUDO_LESEND = ('arp-scan', 'arp', 'nmap', 'dmesg', 'journalctl', 'ss', 'netstat', 'lsof', 'iw', 'iwlist', 'vcgencmd',
+               'cat', 'tail', 'head', 'ls', 'grep')
+
+
 def _tool_is_safe_readonly(cmd):
     """Prueft ob ein Shell-Befehl als read-only gilt (kein Bestaetigungs-Knopf noetig).
     Erlaubt auch 'sudo -n <readonly-befehl>' — der sudo-Prefix wird abgezogen und
@@ -722,8 +727,12 @@ def _tool_is_safe_readonly(cmd):
     for prefix in ('sudo -n ', 'sudo -S -p "" '):
         if c.startswith(prefix):
             c = c[len(prefix):].strip()
+            # als root nur EIN Nachsehwerkzeug: nichts Angehaengtes, keine Kette, keine Pipe
+            if c.split()[:1] and (c.split()[0] not in SUDO_LESEND
+                                  or re.search(r'[;&|`$<>\n]', re.sub(r'2>&1|[12&]?>\s*/dev/null', '', c))):
+                return False
             break
-    if not c:
+    if not c or re.search(r'(^|[;&|`(]\s*)sudo\b', c):
         return False
     # 2) Schreib-Redirects sperren (nur /dev/null und 2>&1 sind harmlos)
     ohne_null = c
@@ -1476,9 +1485,14 @@ def schreibe(name, daten):
     os.replace(pfad + '.neu', pfad)
 
 
-def ausfuehren(befehl, timeout=120):
+def ausfuehren(befehl, timeout=120, zone=None):
+    """zone: 'lesen' oder 'schreiben' = ohne Bestaetigung, also abgeschottet. None = bestaetigt oder fest eingebaut."""
+    aufruf = ['bash', '-c', befehl]
+    if zone and abschottung.eingeschaltet() and abschottung.bereit():
+        innen, wurzel = abschottung.ohne_sudo(befehl)
+        aufruf = abschottung.argv(innen, 'wurzel' if wurzel and zone == 'lesen' else zone)
     with tempfile.TemporaryFile('w+b') as aus:
-        p = subprocess.Popen(['bash', '-c', befehl], stdout=aus, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
+        p = subprocess.Popen(aufruf, stdout=aus, stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL,
                              env={**os.environ, **GUI}, start_new_session=True)
         try:
             code = p.wait(timeout)
@@ -3252,7 +3266,8 @@ class Bot:
             if antwort:
                 self.sende(antwort[:2000])
             log_aktivitaet('exec', f'(lesend) {befehl[:120]}')
-            code, aus = ausfuehren(befehl)
+            code, aus = ausfuehren(befehl, zone='lesen')
+            abschottung.notiere('lesen', self.ohne_geheimnisse(befehl), code)
             aus = self.ohne_geheimnisse(aus)
             self.schritte += 1
             self.fertig.append(befehl)
@@ -3267,7 +3282,8 @@ class Bot:
                 self.sende(antwort[:2000])
             self._auto_zaehler = getattr(self, '_auto_zaehler', 0) + 1
             log_aktivitaet('exec', f'(auto) {befehl[:120]}')
-            code, aus = ausfuehren(befehl)
+            code, aus = ausfuehren(befehl, zone='schreiben')
+            abschottung.notiere('schreiben', self.ohne_geheimnisse(befehl), code)
             aus = self.ohne_geheimnisse(aus)
             self.schritte += 1
             self.fertig.append(befehl)
@@ -3295,6 +3311,8 @@ class Bot:
         return (bool(self.auto) and getattr(self, 'quelle', '') == 'telegram'
                 and not getattr(self, '_fremdtext', False)
                 and not gefahr.ist_gefaehrlich(befehl)
+                # ohne Abschottung kein Selbstlauf; sudo braucht immer deinen Knopf
+                and abschottung.eingeschaltet() and abschottung.bereit() and not re.search(r'\bsudo\b', befehl)
                 and getattr(self, '_auto_zaehler', 0) < 8
                 and not fremd.intersection(getattr(self, 'werkzeuge', []) or [])
                 # Mails, Dateien und andere Plugin-Inhalte sind ebenfalls fremder Text
@@ -3388,7 +3406,8 @@ class Bot:
                             'ohne Netz: ls, cat, grep, systemctl status. Alles andere braucht die '
                             'Bestaetigung des Nutzers.',
                 }, ensure_ascii=False)
-            code, out = ausfuehren(cmd, timeout=timeout)
+            code, out = ausfuehren(cmd, timeout=timeout, zone='lesen')
+            abschottung.notiere('lesen', self.ohne_geheimnisse(cmd), code)
             return json.dumps({'code': code, 'stdout': out[:5000]}, ensure_ascii=False)
         if name == 'read_file':
             pfad = args.get('path', '')
@@ -3959,6 +3978,7 @@ class Bot:
             except Exception:
                 pass
         code, aus = ausfuehren(befehl)
+        abschottung.notiere('bestaetigt', self.ohne_geheimnisse(befehl), code)
         aus = self.ohne_geheimnisse(aus)
         self.sende(f'{"Fertig" if code == 0 else f"Fehler {code}"}:\n{aus}')
         if vom_modell:

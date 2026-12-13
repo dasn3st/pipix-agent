@@ -74,7 +74,7 @@ fi
 
 echo "== 1/6  Systempakete =="
 PAKETE="python3 python3-pip python3-tk python3-pil python3-qrcode python3-aiohttp \
-ffmpeg espeak-ng nmap curl git unzip alsa-utils openssl poppler-utils"
+ffmpeg espeak-ng nmap curl git unzip alsa-utils openssl poppler-utils bubblewrap"
 if command -v apt-get >/dev/null 2>&1; then
     sudo_ apt-get update -qq || true
     sudo_ apt-get install -y --no-install-recommends $PAKETE

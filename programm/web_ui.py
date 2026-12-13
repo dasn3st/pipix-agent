@@ -27,6 +27,7 @@ import urllib.parse
 
 HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
+import abschottung                                 # noqa: E402
 import gespraech                                   # noqa: E402
 import subagent                                    # noqa: E402
 import team                                        # noqa: E402
@@ -38,7 +39,7 @@ SITZUNG_TAGE = 30
 DATEI_MAX = 5_000_000
 TLS = {'port': 0}
 RUNDEN = 200000
-sitzungen = {}                                     # Kennung -> Ablaufzeit
+sitzungen = {}                                     # Hash der Kennung -> Ablaufzeit (ueberlebt Neustarts)
 fehlversuche = {}                                  # IP -> [Zeiten]
 _sperre = threading.Lock()
 _partner = {'zeit': 0.0, 'stand': [], 'holt': False}
@@ -61,6 +62,15 @@ def schreibe(name, daten):
     os.replace(pfad + '.neu', pfad)
 
 
+def _merke(kennung):
+    return hashlib.sha256(kennung.encode()).hexdigest()
+
+
+def sitzungen_laden():
+    jetzt = time.time()
+    sitzungen.update({k: v for k, v in lese('web-sitzungen.json', {}).items() if v > jetzt})
+
+
 def _hash(passwort, salz):
     return hashlib.pbkdf2_hmac('sha256', passwort.encode(), bytes.fromhex(salz), RUNDEN).hex()
 
@@ -68,6 +78,8 @@ def _hash(passwort, salz):
 def passwort_setzen(passwort):
     salz = secrets.token_hex(16)
     schreibe('web.json', {'salz': salz, 'hash': _hash(passwort, salz), 'ts': time.time()})
+    sitzungen.clear()
+    schreibe('web-sitzungen.json', {})
 
 
 def passwort_stimmt(passwort):
@@ -82,14 +94,25 @@ def zu_oft(ip):
         return len(v) >= 5
 
 
+TAILSCALE = ipaddress.ip_network('100.64.0.0/10')
+
+
+def adresse_erlaubt(wer, ziel):
+    """Heimnetz, oder Tailscale: dann muessen beide Enden im Tailscale-Bereich liegen (verschluesselter Tunnel)."""
+    a, z = ipaddress.ip_address(wer), ipaddress.ip_address(ziel)
+    return a.is_private or a.is_loopback or (a in TAILSCALE and z in TAILSCALE)
+
+
 def host_erlaubt(host):
     """Nur eigene Adresse oder eigener Name: schuetzt vor fremden Seiten, die auf den Pi zeigen (DNS-Rebinding)."""
     name = (host or '').rsplit(':', 1)[0].strip('[]').lower()
     try:
-        return ipaddress.ip_address(name).is_private
+        a = ipaddress.ip_address(name)
+        return a.is_private or a in TAILSCALE
     except ValueError:
         eigen = socket.gethostname().lower()
-        return name in ('localhost', eigen, eigen + '.local')
+        # MagicDNS: nur der eigene Geraetename mit der Tailscale-Endung
+        return name in ('localhost', eigen, eigen + '.local') or (name.startswith(eigen + '.') and name.endswith('.ts.net'))
 
 
 def _partner_holen():
@@ -317,7 +340,10 @@ def maschine():
     return {'system': _system(), 'dienste': _sicher(_dienste, []), 'modell': _modelle(),
             'telegram': bool(lese('telegram_mode.json', {}).get('enabled', True)),
             'kontext': _sicher(kontext_, ''), 'wecker': _sicher(wecker_, []), 'plaene': _sicher(plaene_, []),
-            'memos': _sicher(memos_, []), 'skills': _sicher(_skills, [])}
+            'memos': _sicher(memos_, []), 'skills': _sicher(_skills, []),
+            'abschottung': _sicher(lambda: abschottung.eingeschaltet() and abschottung.bereit(), False),
+            'befehle': [{'wann': _zeit(b.get('ts')), 'zone': b.get('zone'), 'was': b.get('befehl'), 'code': b.get('code')}
+                        for b in abschottung.letzte(40)]}
 
 
 def tun(daten):
@@ -382,12 +408,12 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         self.wfile.write(roh)
 
     def _darf(self):
-        ip = ipaddress.ip_address(self.client_address[0])
-        return (ip.is_private or ip.is_loopback) and host_erlaubt(self.headers.get('Host'))
+        return (adresse_erlaubt(self.client_address[0], self.connection.getsockname()[0])
+                and host_erlaubt(self.headers.get('Host')))
 
     def _angemeldet(self):
         m = re.search(r'(?:^|;\s*)pipix=([0-9a-f]{64})', self.headers.get('Cookie') or '')
-        return bool(m) and sitzungen.get(m.group(1), 0) > time.time()
+        return bool(m) and sitzungen.get(_merke(m.group(1)), 0) > time.time()
 
     def do_GET(self):
         if not self._darf():
@@ -442,7 +468,8 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                 fehlversuche.setdefault(ip, []).append(time.time())
                 return self._raus(401, {'fehler': 'Falsches Passwort.'})
             kennung = secrets.token_hex(32)
-            sitzungen[kennung] = time.time() + SITZUNG_TAGE * 86400
+            sitzungen[_merke(kennung)] = time.time() + SITZUNG_TAGE * 86400
+            schreibe('web-sitzungen.json', sitzungen)
             return self._raus(200, {'ok': True}, cookie='pipix=%s; HttpOnly; SameSite=Strict; Path=/; Max-Age=%d'
                               % (kennung, SITZUNG_TAGE * 86400))
         if not self._angemeldet():
@@ -501,6 +528,7 @@ def tls_server(port, adresse='0.0.0.0'):
 
 
 if __name__ == '__main__':
+    sitzungen_laden()
     if '--passwort' in sys.argv:
         a = getpass.getpass('Neues Passwort fuer PIpix Web (mindestens 8 Zeichen): ')
         if len(a) < 8 or a != getpass.getpass('Nochmal: '):
