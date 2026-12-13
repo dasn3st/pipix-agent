@@ -147,6 +147,52 @@ def steckbrief():
     return '\n'.join(zeilen)
 
 
+def fest(kanal):
+    """Per /hashtag festgesetztes Projekt ('' = keins)."""
+    n = (_lies(MERKER).get('fest') or {}).get(kanal, '')
+    return n if _ordner(n) else ''
+
+
+def fest_setzen(kanal, name):
+    d = _lies(MERKER)
+    d.setdefault('fest', {})[kanal] = name
+    _schreib(MERKER, d)
+
+
+def pflicht():
+    """Braucht eine Nachricht im allgemeinen Chat ein #? (/hashtag pflicht an|aus)"""
+    return _lies(MERKER).get('pflicht', True)
+
+
+def pflicht_setzen(an):
+    d = _lies(MERKER)
+    d['pflicht'] = bool(an)
+    _schreib(MERKER, d)
+
+
+def ablegen(name, text):
+    """Lange Zusendungen (Briefings usw.) als Datei ins Projektwissen."""
+    d = _ordner(name)
+    if not d:
+        return ''
+    os.makedirs(os.path.join(d, 'wissen'), exist_ok=True)
+    rel = 'wissen/eingang-%s.md' % time.strftime('%Y%m%d-%H%M%S')
+    with open(os.path.join(d, rel), 'w', encoding='utf-8') as f:
+        f.write(str(text))
+    return rel
+
+
+def neuer_tag(text):
+    """#Unbekannt ganz am Anfang legt das Projekt an. Farbwerte zaehlen nicht."""
+    m = re.match(r'^\s*#([A-Za-zÄÖÜäöüß][\wÄÖÜäöüß-]{2,40})(?=$|[\s:,.])', str(text))
+    if not m or re.fullmatch(r'[0-9a-fA-F]{3,8}', m.group(1)):
+        return ''
+    vorher = AKTUELL
+    ok = not starten(m.group(1)).startswith('Fehler')
+    globals()['AKTUELL'] = vorher
+    return finde(sauber(m.group(1))) if ok else ''
+
+
 def aus_tag(text):
     """#Projekt, #Allgemein oder #Chat-Titel -> (Projekt, Chat-Kennung), sonst None."""
     for wort in re.findall(r'(?<![\w/])#([\wÄÖÜäöüß._-]+)', str(text or '')):

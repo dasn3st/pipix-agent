@@ -14,7 +14,7 @@ import projekt
 
 WERKZEUG = 'ordnung'
 AKTIONEN = ('liste', 'projekt_umbenennen', 'projekt_beschreiben', 'projekt_loeschen', 'chat_neu', 'chat_umbenennen',
-            'chat_verschieben', 'chat_loeschen', 'ergebnis_verschieben', 'karte_zuordnen')
+            'chat_verschieben', 'chat_loeschen', 'ergebnis_verschieben', 'karte_zuordnen', 'nachricht_verschieben')
 ABSCHNITTE = ('Ziel', 'Regeln', 'Stand')
 
 
@@ -23,7 +23,8 @@ def schema():
             'Neues Projekt anlegen: projekt_starten. Immer DIREKT dieses Werkzeug nehmen, nicht erst Dateien, Post oder '
             'Listen ansehen: „loesch Projekt X“ = projekt_loeschen (das Ja holt es selbst), „schieb die (wartende) Post/Karte '
             'ins Projekt X“ = karte_zuordnen (ziel = Stichwort der Karte oder „Post“, neu = X), „verschieb den Chat …“ = '
-            'chat_verschieben (ziel = Chat-Titel, auch ungefaehr). '
+            'chat_verschieben (ziel = Chat-Titel, auch ungefaehr), „schieb die letzte Nachricht / das Briefing nach X“ = '
+            'nachricht_verschieben (ziel = „letzte“ oder ein Stueck Text). '
             'aktion: ' + ', '.join(AKTIONEN))
     f = lambda d: {'type': 'string', 'description': d}
     return {'type': 'function', 'function': {'name': WERKZEUG, 'description': text, 'parameters': {
@@ -264,6 +265,94 @@ def karte_zuordnen(wort, ziel):
     return 'Karte gehört jetzt zu #%s.' % (p or 'Allgemein')
 
 
+def _verlauf_aendern(fn):
+    """fn(liste) aendert die Eintraege; Rueckgabe wird durchgereicht."""
+    eintraege = []
+    if os.path.exists(gespraech.DATEI):
+        with open(gespraech.DATEI, encoding='utf-8', errors='replace') as f:
+            for z in f:
+                try:
+                    eintraege.append(json.loads(z))
+                except ValueError:
+                    pass
+    aus = fn(eintraege)
+    with open(gespraech.DATEI + '.neu', 'w', encoding='utf-8') as f:
+        f.writelines(json.dumps(e, ensure_ascii=False) + '\n' for e in eintraege)
+    os.chmod(gespraech.DATEI + '.neu', 0o600)
+    os.replace(gespraech.DATEI + '.neu', gespraech.DATEI)
+    return aus
+
+
+def _umhaengen(e, p):
+    herkunft = e.get('aus', e.get('chat', '') if not e.get('projekt') else None)
+    e.pop('projekt', None); e.pop('chat', None); e.pop('aus', None)
+    if p:
+        e['projekt'] = p
+        if herkunft is not None:
+            e['aus'] = herkunft
+    elif herkunft:
+        e['chat'] = herkunft
+
+
+def nachricht_verschieben(wahl, ziel, mit_antwort=True):
+    """wahl = Zeitstempel, ein Stueck Text oder 'letzte'. Die Antwort darauf zieht mit."""
+    p = projekt_finde(ziel, allgemein=True)
+    if p is None:
+        p = projekt.neuer_tag('#' + str(ziel).lstrip('#'))
+        if not p:
+            return 'Fehler: Projekt nicht gefunden.'
+    def tun(l):
+        i = None
+        if isinstance(wahl, (int, float)):
+            i = next((n for n, e in enumerate(l) if abs(e.get('ts', 0) - wahl) < 1e-4), None)
+        else:
+            du = [n for n, e in enumerate(l) if e.get('rolle') == 'du']
+            if str(wahl).strip().lower() in ('letzte', 'die letzte', 'letzte nachricht', ''):
+                i = du[-2] if len(du) > 1 else None      # die letzte ist der Befehl selbst
+            else:
+                w = glatt(wahl)
+                i = next((n for n in reversed(du[:-1]) if w and w in glatt(l[n].get('text'))), None)
+        if i is None:
+            return None
+        gruppe = [l[i]]
+        if mit_antwort and l[i].get('rolle') == 'du':
+            for e in l[i + 1:]:
+                if e.get('rolle') == 'du':
+                    break
+                gruppe.append(e)
+        for e in gruppe:
+            _umhaengen(e, p)
+        return l[i]
+    e = _verlauf_aendern(tun)
+    if not e:
+        return 'Fehler: Diese Nachricht finde ich nicht.'
+    if p and len(str(e.get('text'))) > 600:
+        projekt.ablegen(p, e['text'])
+    return 'Nachricht liegt jetzt in #%s.' % (p or 'Allgemein')
+
+
+def nachricht_bearbeiten(ts, text):
+    """Text aendern; steht danach ein #Projekt drin, wird die Nachricht dorthin sortiert."""
+    text = str(text or '').strip()[:6000]
+    if not text:
+        return 'Fehler: Text fehlt.'
+    def tun(l):
+        e = next((e for e in l if abs(e.get('ts', 0) - ts) < 1e-4), None)
+        if e is None:
+            return None
+        alt, e['text'] = e.get('text', ''), text
+        return alt, e.get('projekt', '')
+    r = _verlauf_aendern(tun)
+    if not r:
+        return 'Fehler: Diese Nachricht finde ich nicht.'
+    alt, bisher = r
+    tag = projekt.aus_tag(text)
+    neu = tag[0] if tag else (projekt.neuer_tag(text.split('\n', 1)[0]) or None)
+    if neu is not None and neu != bisher and projekt.aus_tag(alt) != tag:
+        return nachricht_verschieben(ts, neu or 'Allgemein', mit_antwort=False)
+    return 'Gespeichert.'
+
+
 def vormerken(kanal, art, ziel):
     """Loeschen erst nach dem Ja des Menschen."""
     wert = projekt_finde(ziel, genau=True) if art == 'projekt' else chat_finde(ziel, genau=True)
@@ -320,6 +409,8 @@ def werkzeug(a, kanal):
             return vormerken(kanal, 'chat', ziel)
         if aktion == 'ergebnis_verschieben':
             return ergebnis_verschieben(ziel, neu)
+        if aktion == 'nachricht_verschieben':
+            return nachricht_verschieben(ziel, neu)
         if aktion == 'karte_zuordnen':
             return karte_zuordnen(ziel, neu)
         return 'Fehler: unbekannte Aktion. Moeglich: ' + ', '.join(AKTIONEN)

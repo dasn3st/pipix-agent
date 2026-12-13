@@ -19,6 +19,9 @@ NAMEN = {'telegram': 'Telegram', 'cli': 'CLI', 'sprache': 'Echo', 'display': 'Di
 PROJEKT = CHAT = ''     # setzt der Bot: in welchem Projekt und Chat gerade geredet wird
 
 
+AUS = None
+
+
 def schreibe(rolle, quelle, text):
     text = str(text or '').strip()
     if not text:
@@ -32,6 +35,8 @@ def schreibe(rolle, quelle, text):
                 eintrag['projekt'] = PROJEKT
             if CHAT:
                 eintrag['chat'] = CHAT
+            if AUS is not None:          # aus Allgemein einsortiert: dort weiter sichtbar
+                eintrag['aus'] = AUS
             f.write(json.dumps(eintrag, ensure_ascii=False) + '\n')
         if neu:
             os.chmod(DATEI, 0o600)

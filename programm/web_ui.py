@@ -206,9 +206,9 @@ def stand():
     zustand = lese('state.json', {})
     offen = lese('bestaetigung.json', {})
     wo, chat = projekt.wahl('web'), projekt.chatwahl('web')
-    return {'planen': bool(projekt.planen_seit('web')), 'projekt': wo, 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text')}
+    return {'planen': bool(projekt.planen_seit('web')), 'fest': projekt.fest('web'), 'projekt': wo, 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text'), 'projekt': n.get('projekt', '')}
                             for n in [n for n in gespraech.letzte(400)
-                                      if n.get('projekt', '') == wo and n.get('chat', '') == chat][-40:]],
+                                      if (n.get('projekt', '') == wo and n.get('chat', '') == chat) or (not wo and n.get('aus') == chat)][-40:]],
             'arbeitet': bool(zustand.get('busy')), 'gerade': str(zustand.get('text') or '')[:200],
             'bestaetigung': bool(offen.get('kennung')) and time.time() - float(offen.get('ts') or 0) < 600,
             'pis': pis(),
@@ -218,12 +218,12 @@ def stand():
 
 
 # Harmlose Befehle fuer den Web-Chat (Neustart, Ausschalten, WLAN usw. bleiben draussen)
-WEB_BEFEHLE = ('/planen', '/projekte', '/projekt', '/neu', '/kompakt', '/stopp', '/status', '/merke', '/suche', '/termine',
+WEB_BEFEHLE = ('/plan', '/hashtag', '/planen', '/projekte', '/projekt', '/neu', '/kompakt', '/stopp', '/status', '/merke', '/suche', '/termine',
                '/skills', '/memos', '/puls')
 
 
 def nachricht(text):
-    text = str(text or '').strip()[:4000]
+    text = str(text or '').strip()[:12000]
     while text.lower().startswith('[voice]'):
         text = text[7:].strip()
     if not text:
@@ -670,7 +670,7 @@ def tun(daten):
         if not eintrag:
             return 'Den Auftrag gibt es nicht mehr.'
         if aktion == 'fertigstellen':
-            _inbox('web', unfertig.WEITER + eintrag['text'])
+            _inbox('knopf-web', unfertig.WEITER + eintrag['text'])
         else:
             unfertig.loesche(eintrag['id'])
         return ''
@@ -689,7 +689,7 @@ def tun(daten):
         import kontext
         kontext.fordere_reset()
     elif aktion == 'bericht':
-        _inbox('web', 'Erstelle den Netzwerk-Bericht mit python3 %s --bericht und fasse die wichtigsten Risiken '
+        _inbox('knopf-web', 'Erstelle den Netzwerk-Bericht mit python3 %s --bericht und fasse die wichtigsten Risiken '
                       'in zwei bis drei Saetzen zusammen.' % os.path.join(HIER, 'findings.py'))
     elif aktion == 'dienst':
         erlaubt = {d['name']: d for d in _dienste()}
@@ -1038,6 +1038,29 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             meldung = vtun() if vtun else 'Fehler: unbekannt.'
             return self._raus(400 if meldung.startswith('Fehler') else 200,
                               {'fehler': meldung} if meldung.startswith('Fehler') else {'ok': meldung})
+        if self.path in ('/nachsortieren', '/bearbeiten'):
+            try:
+                ts = float(daten.get('ts'))
+            except (TypeError, ValueError):
+                return self._raus(400, {'fehler': 'Welche Nachricht?'})
+            if self.path == '/bearbeiten':
+                meldung = verwalten.nachricht_bearbeiten(ts, daten.get('text'))
+            else:
+                meldung = verwalten.nachricht_verschieben(ts, str(daten.get('projekt') or 'Allgemein'))
+                # Unbeantwortet geblieben (nur der Hinweis)? Dann jetzt wirklich an den Agenten geben.
+                offen = []
+                def holen(l):
+                    for i, e in enumerate(l[:-1]):
+                        if abs(e.get('ts', 0) - ts) < 1e-4 and str(l[i + 1].get('text', '')).startswith('Ohne Hashtag'):
+                            offen.append(e.get('text', ''))
+                            del l[i:i + 2]
+                            return
+                if not meldung.startswith('Fehler'):
+                    verwalten._verlauf_aendern(holen)
+                if offen:
+                    nachricht('#%s %s' % (str(daten.get('projekt') or 'Allgemein').lstrip('#'), offen[0]))
+            schlecht = meldung.startswith('Fehler')
+            return self._raus(400 if schlecht else 200, {'fehler': meldung} if schlecht else {'ok': meldung})
         if self.path == '/tag-neu':          # nur anlegen, nichts umschalten
             name = str(daten.get('name') or '')
             if projekt.starten(name).startswith('Fehler'):

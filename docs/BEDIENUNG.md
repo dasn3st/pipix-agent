@@ -282,3 +282,6 @@ Hashtag-Liste (auch in Telegram): `/projekte` oder „liste mir alle Projekte mi
 
 ### Projekte verwalten
 Links an jeder Zeile `⋯`: umbenennen, Ziel & Regeln bearbeiten, löschen. Oder einfach sagen (Web, Telegram, Sprache): „Benenn das Projekt X um in Y“, „Trag beim Projekt X als Ziel ein …“, „Verschieb den Chat … nach X“, „Lösch das Projekt X“. Gelöscht wird erst nach „ja, löschen“; der Ordner landet in `~/projekte-papierkorb/`.
+
+### Sortieren mit #
+Im allgemeinen Chat (Web und Telegram) braucht jede Nachricht ein `#Projekt`, sonst gibt es nur einen Hinweis. `#Neu` am Anfang legt das Projekt an; die Nachricht bleibt in Allgemein mit Etikett sichtbar. `/hashtag Name` setzt ein Projekt fest, `/hashtag aus` löst es, `/hashtag pflicht aus` schaltet die Pflicht ab. Gesprochenes „Hashtag Name“ zählt. In einem Projekt, am Display, Echo und Terminal ist kein `#` nötig. An jeder Nachricht: `✎` bearbeiten, `#` nachsortieren.
