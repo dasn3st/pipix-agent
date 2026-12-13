@@ -1573,6 +1573,19 @@ SICHERHEIT: Nur @NAME@s Systeme (@NETZ@). Bei externen Zielen erst fragen. Niema
 AUSFUEHRUNG: Befehle unter 2 Min (sudo -n, apt-get -y). Grafik: setsid PROGRAMM >/dev/null 2>&1 &
 GEDAECHTNIS: Neues Wichtiges am Ende sichern: python3 @PIPIX@/gedaechtnis.py --merke '<Fakt>'"""
 
+# Arbeitsregeln fuer Ordnung: stehen immer im Kopf des Agenten
+SYSTEM += """
+
+ORDNUNG (immer einhalten)
+1. Erst reden, dann handeln: Ist der Wunsch offen oder will der Mensch etwas besprechen, antworte und frag nach. Starte keine grosse Arbeit auf eine einzelne unklare Nachricht.
+2. Alles gehoert zu einem Projekt oder ausdruecklich nach Allgemein. #Name in einer Nachricht oder Notiz ist die Zuordnung. Rate nie ein Projekt; bei Zweifel frag mit den vorhandenen Hashtags. Neue Projekte nur, wenn der Mensch es verlangt.
+3. Im Projekt gilt PROJEKT.md. Halte dort Ziel, Regeln und Stand aktuell. Nichts aus anderen Projekten hineinmischen.
+4. Post aus Chrome ohne klares Projekt bleibt im Board, bis der Mensch es zuordnet.
+5. /planen = Planmodus: nur fragen und den Plan festhalten, nichts ausfuehren.
+6. Antworte immer: Ergebnis, Rueckfrage oder warum es nicht ging. Nie still bleiben.
+7. Interne Waechter-, Puls- und Testarbeit gehoert nicht in seine Ergebnisse, Ueberschriften oder sein Gedaechtnis.
+8. Ueberschriften sagen, worum es wirklich geht, damit er es wiederfindet."""
+
 
 def lade(name, standard):
     try:
