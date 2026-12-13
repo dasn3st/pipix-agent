@@ -10,6 +10,13 @@ const EN = [
   ['#d2-p', 'Research as finished pages. Search, filter and open them without leaving the conversation.'],
   ['#d3-h', 'Split it your way'],
   ['#d3-p', 'Drag the divider between chat and results with your mouse.'],
+  ['#tt-k', 'Workbench'],
+  ['#tt-h', 'Terminal inside, results sorted.'],
+  ['#tt-p', 'A button below the chat opens a real shell, for the Pi, the second Pi or your own computer. On the right you see at a glance what is new.'],
+  ['#tt-0', 'Terminal over https only, with password, drag to resize'],
+  ['#tt-1', 'Colours by day, “new” and “updated” marks'],
+  ['#tt-2', 'Finish interrupted tasks with one click'],
+  ['#tt-3', 'List, tiles or large tiles with preview'],
   ['#tn-k', 'New'],
   ['#tn-h', 'He clicks for himself. And you see his face.'],
   ['#tn-3', 'Even a Raspberry Pi 2 joins in: both Pis with their own browser'],
@@ -124,6 +131,7 @@ const EN = [
   ['.fuss span:nth-child(2)', 'Private project · built on a Raspberry Pi 3B+'],
 ];
 const ATTR = [
+  ['#b-terminal', 'alt', 'Web interface with a terminal below the chat and large result tiles'],
   ['#b-uebersicht', 'alt', 'Chat on the left, an open report on the right'],
   ['#b-display', 'alt', 'The screens of both Pis with avatar and gauges, violet and blue'],
   ['#b-kalender', 'alt', 'Calendar in the engine room with dates and input fields'],

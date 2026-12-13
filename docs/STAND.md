@@ -7,6 +7,7 @@ Stand: 13. Dezember 2026
 - `browser.py`: Chromium über `--remote-debugging-pipe`, Netzfilter gegen Heimnetz-Zugriffe, Rückfrage vor heiklen Schritten. `test_browser.py`: 19 Prüfungen auf Mac und Pi 3B+; Wikipedia in 28 s, 358 MB frei.
 - Display-Ansicht in der Weboberfläche, Chrome-Post als Kanban-Karte.
 - Noch offen: Browser-Steuerung an echten Shops erproben.
+- Web-Terminal (13.12.2026): im Probelauf über https getestet, auf dem Pi Shell und `ssh` zum zweiten Pi geprüft. Die Anmeldung zu `ssh` am eigenen Rechner ist noch nicht durchgespielt. Auf dem Handy ungetestet.
 
 ### Auf dem Raspberry Pi 2 B nachgemessen (13. Dezember 2026)
 
