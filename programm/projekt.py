@@ -22,8 +22,8 @@ NAMEN = ('projekt_starten', 'datei_schreiben', 'datei_aendern', 'datei_lesen', '
 
 
 def schemas():
-    def t(name, text, pflicht, **felder):
-        return {'type': 'function', 'function': {'name': name, 'description': text, 'parameters': {
+    def t(werkzeugname, text, pflicht, **felder):
+        return {'type': 'function', 'function': {'name': werkzeugname, 'description': text, 'parameters': {
             'type': 'object', 'required': pflicht,
             'properties': {k: {'type': 'string', 'description': v} for k, v in felder.items()}}}}
     return [
