@@ -1,6 +1,11 @@
 # Stand und Fahrplan
 
-Stand: 12. Dezember 2026
+Stand: 13. Dezember 2026
+
+## Landingpage und Zugang (13. Dezember 2026)
+Board klappt über einen Griff unter der Kopfzeile auf, Schwarm-Schalter stecken im Maschinenraum. Die Landingpage hat
+einen eigenen Bereich zur Weboberfläche (live, am PC und in Handygröße geprüft, Bilder mit Beispieldaten). SSH auf dem
+Haupt-Pi nimmt nur noch Schlüssel an (getestet). **Offen:** Tailscale ist installiert, aber nicht angemeldet; keine Firewall.
 
 ## Abschottung (13. Dezember 2026)
 Auf dem Pi 3B+ eingespielt. Gemessen am Gerät: System und Autostart schreibgeschützt, Schlüssel, SSH-Ordner und

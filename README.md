@@ -65,7 +65,9 @@ Gegenüber einem Pi sind zwei 1,3 bis 1,6 mal so schnell, bei gleichem Token-Ver
 ## Was er kann
 | | |
 |---|---|
-| **Überall derselbe** | Telegram, Terminal, Touchdisplay und Echo Dot teilen ein Gespräch |
+| **Überall derselbe** | Telegram, Terminal, Browser, Touchdisplay und Echo Dot teilen ein Gespräch |
+| **Eigene Weboberfläche** | Chat mit Dateien und Sprache, Berichte daneben, Board für Aufträge, Maschinenraum mit eigenen API-Schlüsseln ([Bilder](#im-browser-alles-auf-einer-seite)) |
+| **Abgeschottet** | Was ohne Rückfrage läuft, kann deine Schlüssel nicht lesen und das System nicht ändern; jeder Befehl wird protokolliert |
 | **Dazulernen** | Aus Aufgaben entstehen Skills im `SKILL.md`-Format, die er wiederverwendet und verbessert |
 | **MCP** | Werkzeug-Server im Standardformat `mcp.json`, lokal oder über HTTP |
 | **Modelle** | Mehrere Anbieter mit Ersatz bei Ausfall |

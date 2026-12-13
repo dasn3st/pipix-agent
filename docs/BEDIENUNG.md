@@ -87,6 +87,17 @@ Unter „Modelle & Schlüssel“ lassen sich weitere Anbieter anbinden (OpenRout
 DeepSeek, Mistral oder ein eigener Server im OpenAI-Format). Jeder wird vor dem Speichern getestet, als Ersatz oder
 als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und zeigt sie nie wieder an.
 
+## Zugang absichern
+Nach der Einrichtung zwei Dinge tun: Die Passwörter aus dem Kartenabbild ändern (`passwd`), und SSH auf Schlüssel
+umstellen. Erst den eigenen Schlüssel hinterlegen und in einem zweiten Fenster prüfen (`ssh-copy-id benutzer@pi`), dann auf dem Pi:
+
+```sh
+printf 'PasswordAuthentication no\nKbdInteractiveAuthentication no\n' | sudo tee /etc/ssh/sshd_config.d/00-nur-schluessel.conf
+sudo sshd -t && sudo systemctl reload ssh
+```
+
+Zurück geht es, indem man die Datei löscht und SSH neu lädt. `ssh -t pipix pipix` funktioniert danach wie vorher.
+
 ## Abschottung
 
 Befehle, die PIpix ohne deine Bestätigung ausführt, laufen in einer Abschottung (`bubblewrap`):
