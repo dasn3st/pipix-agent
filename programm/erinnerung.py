@@ -25,6 +25,7 @@ import json
 import os
 import re
 import sqlite3
+import sys
 import time
 
 ORDNER = os.path.expanduser('~/.config/pipix')
@@ -138,6 +139,9 @@ def merke(inhalt, quelle='user', art='episode', tags='', wichtig=0, ts=None):
         return None
     jetzt = time.time()
     h = _hash(inhalt)
+    gespraech = sys.modules.get('gespraech')      # laufendes Projekt als #Hashtag mitschreiben
+    if gespraech and getattr(gespraech, 'PROJEKT', '') and '#' not in (tags or ''):
+        tags = ((tags or '') + ' #' + gespraech.PROJEKT).strip()
     c = _c()
     try:
         alt = c.execute('SELECT id FROM erinnerungen WHERE hash=?', (h,)).fetchone()

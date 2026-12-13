@@ -210,7 +210,7 @@ def stand():
             'eingang': [[n.get('ts', 0), n.get('projekt', ''), n.get('chat', '')] for n in gespraech.letzte(400)
                         if n.get('rolle') == 'pipix'], 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text'), 'projekt': n.get('projekt', ''), 'chat': n.get('chat', '')}
                             for n in [n for n in gespraech.letzte(400)
-                                      if (n.get('projekt', '') == wo and n.get('chat', '') == chat) or (not wo and n.get('aus') == chat)][-40:]],
+                                      if (n.get('projekt', '') == wo and n.get('chat', '') == chat) or (not wo and n.get('aus') == chat)][-(150 if wo else 40):]],
             'arbeitet': bool(zustand.get('busy')), 'gerade': str(zustand.get('text') or '')[:200],
             'bestaetigung': bool(offen.get('kennung')) and time.time() - float(offen.get('ts') or 0) < 600,
             'pis': pis(),
@@ -818,7 +818,7 @@ def universum_daten(ordner, anfrage):
             if isinstance(n, dict) and n.get('rolle') == 'du':
                 txt = str(n.get('text') or '').strip()
                 if not txt.startswith(('/', 'Datei:', 'Foto geschickt')):
-                    yield ausgabe('fragen', n.get('ts'), txt)
+                    yield ausgabe('fragen', n.get('ts'), '#%s %s' % (n['projekt'], txt) if n.get('projekt') else txt)
 
     def aufgaben():
         p = basis / 'kanban.json'
