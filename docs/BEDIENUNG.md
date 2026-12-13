@@ -264,3 +264,6 @@ Mit mehreren gekoppelten Geräten liegt die Post bei allen, siehe [Team](TEAM.md
 ## Mehrere Nachrichten
 
 Während PIpix arbeitet, schickt Enter eine weitere Nachricht hinterher; sie wird danach bearbeitet. Esc zieht alle wartenden zurück.
+
+## Projekte
+Sag PIpix: „Lege ein Projekt wetter an und bau darin …“. Er legt `~/projekte/wetter` an, schreibt und ändert dort Dateien und führt sie aus. Schreiben geht nur im Projektordner; Befehle laufen ohne Netz und ohne sudo, höchstens 120 Sekunden. „Öffne das Projekt wetter“ macht später dort weiter.

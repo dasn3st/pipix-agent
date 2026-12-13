@@ -31,6 +31,7 @@ import profil
 import charakter
 import grundausstattung
 import post
+import projekt
 import eingang_auto
 
 # ---- Tool-Registry (Phase 1) -----------------------------------------
@@ -830,9 +831,11 @@ HINTERGRUND = re.compile(r'^\s*(?:/hintergrund\s+|(?:lass|gib)\s+(?:pipix2|dem\s
                          r'[^:]{0,80}?hintergrund[^:]{0,80}:)\s*(.+)', re.I | re.S)
 
 # Grosse Arbeit (viele Agenten, Bericht) nur auf Ansage. Sonst wird geredet.
-SCHWERE_WERKZEUGE = ('recherche_parallel', 'bericht_erstellen', 'team_delegiere')
+SCHWERE_WERKZEUGE = ('recherche_parallel', 'bericht_erstellen', 'team_delegiere',
+                     'projekt_starten', 'datei_schreiben', 'datei_aendern', 'projekt_befehl')
 AUFTRAGSWORT = re.compile(r'recherch|rechach|\bsuch|\bfinde|\bmach|\bbau|erstell|\bpr(ü|ue)f|\bcheck|\bguck|\bschau|\bhol\b|\bholt\b|'
-                          r'\blos\b|leg los|\bstarte|fang an|bericht|\bweiter\b|zweiten? lauf|\bschreib|\bvergleich|^\s*(ja|jo|jup|klar|gerne|ok|okay)\b', re.I)
+                          r'\blos\b|leg los|\bstarte|fang an|bericht|\bweiter\b|zweiten? lauf|\bschreib|\bvergleich|^\s*(ja|jo|jup|klar|gerne|ok|okay)\b|'
+                          r'\bleg(e)?\b|anlegen|programmier|\bfix|reparier|(ä|ae)nder|\bf(ü|ue)g|\bpass|\bentfern|benenn|\btest|\bstart', re.I)
 REDEWUNSCH = re.compile(r'besprech|\breden\b|quatschen|was (meinst|denkst|h(ä|ae)ltst)|deine meinung|erst ?mal (nur )?(reden|fragen)|'
                         r'noch nicht|nicht (gleich )?los|^\s*(warum|wieso|weshalb|was soll)\b', re.I)
 REDEN_HINWEIS = ('[System] Er bespricht gerade etwas mit dir, das ist noch kein Auftrag. Antworte im Gespraech: kurz, '
@@ -1046,6 +1049,7 @@ def tools_schema():
         else:
             schema.append(werkzeug)
     # MCP-Server: Werkzeuge aus dem Cache (startet keinen Server, kostet nichts)
+    schema.extend(projekt.schemas())
     try:
         import mcp
         schema.extend(mcp.schemas())
@@ -3644,6 +3648,10 @@ class Bot:
                     self._geladene_skills.append(sk['name'])
                     log_aktivitaet('memory', 'Skill geladen: ' + sk['name'])
             return t
+        if name in projekt.NAMEN:
+            if getattr(self, 'quelle', '') == 'team':
+                return 'Fehler: Projekte nur auf Auftrag deines Menschen.'
+            return self.ohne_geheimnisse(projekt.werkzeug(name, args))
         if name == 'shell_readonly':
             cmd = args.get('command', '')
             timeout = min(int(args.get('timeout', 30)), 300)
