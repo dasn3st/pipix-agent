@@ -20,7 +20,10 @@ ABSCHNITTE = ('Ziel', 'Regeln', 'Stand')
 
 def schema():
     text = ('Projekte, Chats, Ergebnisse und Board-Karten verwalten, wenn der Mensch das sagt (auch gesprochen). '
-            'Neues Projekt anlegen: projekt_starten. Loeschen wird erst nach seinem Ja ausgefuehrt. '
+            'Neues Projekt anlegen: projekt_starten. Immer DIREKT dieses Werkzeug nehmen, nicht erst Dateien, Post oder '
+            'Listen ansehen: „loesch Projekt X“ = projekt_loeschen (das Ja holt es selbst), „schieb die (wartende) Post/Karte '
+            'ins Projekt X“ = karte_zuordnen (ziel = Stichwort der Karte oder „Post“, neu = X), „verschieb den Chat …“ = '
+            'chat_verschieben (ziel = Chat-Titel, auch ungefaehr). '
             'aktion: ' + ', '.join(AKTIONEN))
     f = lambda d: {'type': 'string', 'description': d}
     return {'type': 'function', 'function': {'name': WERKZEUG, 'description': text, 'parameters': {
