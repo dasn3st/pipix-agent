@@ -124,6 +124,12 @@ Der Pi liefert seine eigene Seite aus, im eigenen Netz, mit Passwort. Links wird
 
 Die Bilder zeigen Beispieldaten.
 
+### Termine und Vorlesen
+
+- **Kalender:** „Trag mir Freitag 15 Uhr Zahnarzt ein und erinnere mich eine Stunde vorher.“ Eigene Termine legst du im Chat oder im Maschinenraum an, die Erinnerung kommt per Telegram.
+- **Google, iCloud, Outlook, Nextcloud:** Im Maschinenraum die geheime iCal-Adresse deines Kalenders einfügen, dann kennt PIpix die Termine (nur lesend, keine Anmeldung bei einem Anbieter nötig). Die Adresse bleibt auf dem Pi.
+- **Vorlesen:** Der Lautsprecher-Knopf im Browser liest neue Antworten vor. In Telegram schickt `/vorlesen an` zu jeder Antwort eine Sprachnachricht (Deepgram-Stimme, ohne Schlüssel die einfache espeak-Stimme).
+
 ## Die Chrome-Erweiterung: ein Klick, und PIpix weiß Bescheid
 **Seite scannen, Screenshot machen, in den Postkasten schicken: ein Klick.** Das ist einer der größten Hebel im ganzen Projekt. Du surfst wie immer, und was dir wichtig ist, landet in
 einem Klick bei deinem Agenten. Er liest es, schaut sich das Bild an, fasst zusammen und merkt sich, was bleiben soll. Der Agent hat dadurch in kurzer Zeit, mit nur wenigen Schleifen,

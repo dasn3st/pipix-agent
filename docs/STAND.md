@@ -2,6 +2,12 @@
 
 Stand: 13. Dezember 2026
 
+## Kalender und Vorlesen (13. Dezember 2026)
+
+- `kalender.py`: eigene Termine mit Erinnerung per Telegram, abonnierte iCal-Kalender (nur lesend). Werkzeuge `kalender_termine/eintragen/loeschen`, `/termine`, Abschnitt im Maschinenraum. Getestet mit `test_kalender.py` (Wiederholungen, Ausnahmen, Zeitzonen, Abo).
+- `vorlesen.py`: Antworten als Telegram-Sprachnachricht (`/vorlesen an`); im Browser Vorlese-Knopf.
+- Noch offen: mit einem echten Google- oder iCloud-Kalender am Gerät prüfen, Vorlesen am Handy anhören.
+
 ## Installation in einer Zeile und Update (13. Dezember 2026)
 Auf dem Pi 3B+ gemessen: Update eingespielt, Dienste neu gestartet, zurückgenommen, erneut eingespielt, Daten gesichert.
 `holen.sh` lief dort als Probe mit echtem Download. **Ungetestet:** die eine Zeile auf einer frischen SD-Karte, die

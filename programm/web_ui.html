@@ -66,13 +66,14 @@ header{position:relative;z-index:8;background:#0b0b0d}#griff{position:absolute;l
 #klapp{position:fixed;left:0;right:0;bottom:0;z-index:7;background:#121216;display:flex;flex-direction:column;transform:translateY(-102%);visibility:hidden;transition:transform .25s ease,visibility .25s}#klapp.auf{transform:none;visibility:visible}#berr{padding:14px 14px 0;min-height:0;color:#ff87d7;font-size:13px}
 @media(max-width:700px){#spalten{grid-auto-rows:max-content;align-content:start}.spalte{min-height:0}#bform input{min-width:100%}#bform button{flex:1}}
 @media(max-width:900px){header .spacer{display:none}header #pille{width:auto;display:flex;flex-wrap:wrap;gap:6px;order:2}header #leiste-oben{width:auto;margin-left:auto}header #stopp{order:3}header .pill{font-size:11px;padding:3px 8px}}
+#laut.an{background:var(--v);color:#14101c}#laut.an svg{stroke:#14101c}
 </style></head><body>
 <div class="login hide" id="login"><canvas class="kopf" width="60" height="54"></canvas><h1>PIpix</h1>
 <p class="g" id="ltext"></p><form id="lform" style="flex-direction:column;padding:0"><input type="password" id="pw" autocomplete="current-password" placeholder="Passwort"><button>Anmelden</button></form><div class="err" id="lerr"></div></div>
 <header class="app hide"><canvas class="kopf" width="60" height="54"></canvas><div><b>PIpix</b><div class="g" id="gerade">bereit</div></div><span class="spacer"></span><div id="leiste-oben"><button class="oben" id="t-pis">Live</button><button class="oben" id="t-raum">Maschinenraum</button></div><span id="pille"></span><button class="stop" id="stopp">■ Stopp</button><button id="griff" aria-expanded="false" aria-controls="klapp">Board ▾</button></header>
 <main class="app hide">
 <section id="f-chat"><h2>CHAT</h2><div class="chat" id="chat"></div><div class="hinweis hide" id="best">PIpix fragt, ob er etwas ausführen darf. Bitte in Telegram, Terminal oder am Display bestätigen.</div>
-<div class="err" id="cerr" style="padding:0 14px;min-height:0"></div><div id="chip" class="hide"><span></span><button type="button" aria-label="Anhang entfernen">✕</button></div><input type="file" id="datei" class="hide"><form id="cform"><button type="button" class="ic" id="klammer" aria-label="Datei anhängen" title="Datei anhängen"><svg viewBox="0 0 24 24"><path d="M21 11l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9.2-9.2a3.7 3.7 0 015.2 5.2l-9.2 9.2a1.8 1.8 0 01-2.6-2.6L15.700 6"/></svg></button><input id="text" autocomplete="off" placeholder="Nachricht an PIpix …" maxlength="4000"><button type="button" class="ic" id="mikro" aria-label="Spracheingabe" title="Spracheingabe"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button>Senden</button></form></section>
+<div class="err" id="cerr" style="padding:0 14px;min-height:0"></div><div id="chip" class="hide"><span></span><button type="button" aria-label="Anhang entfernen">✕</button></div><input type="file" id="datei" class="hide"><form id="cform"><button type="button" class="ic" id="klammer" aria-label="Datei anhängen" title="Datei anhängen"><svg viewBox="0 0 24 24"><path d="M21 11l-8.6 8.6a5.5 5.5 0 01-7.8-7.8l9.2-9.2a3.7 3.7 0 015.2 5.2l-9.2 9.2a1.8 1.8 0 01-2.6-2.6L15.700 6"/></svg></button><input id="text" autocomplete="off" placeholder="Nachricht an PIpix …" maxlength="4000"><button type="button" class="ic" id="mikro" aria-label="Spracheingabe" title="Spracheingabe"><svg viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0014 0M12 18v3"/></svg></button><button type="button" class="ic" id="laut" aria-pressed="false" aria-label="Antworten vorlesen" title="Antworten vorlesen"><svg viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12"/></svg></button><button>Senden</button></form></section>
 <div id="teiler" role="separator" aria-orientation="vertical" aria-label="Breite ändern (Pfeiltasten)" tabindex="0"></div><section id="f-rechts"><h2>ERGEBNISSE</h2><div id="leiste"><div class="z"><input id="suche" type="search" placeholder="Ergebnisse durchsuchen …" autocomplete="off"><select id="ordnung" aria-label="Sortierung"><option value="neu">Neueste</option><option value="alt">Älteste</option><option value="az">A–Z</option></select></div><div id="arten"></div></div><div class="liste" id="liste"></div><div id="blatt" class="hide"><div class="kopfz"><button class="kn" id="zu">← zurück</button><span id="titel"></span><button class="kn" id="gross">⤢ groß</button><a class="kn" id="neu" target="_blank" rel="noopener">neuer Tab</a></div><iframe id="rahmen" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" title="Bericht"></iframe><div id="text-md"></div></div></section>
 </main>
 <div id="klapp"><div class="err" id="berr"></div><div id="board"><form id="bform"><input id="btext" maxlength="2000" placeholder="Neuer Auftrag …" autocomplete="off"><button type="button" id="bmerk" class="kn">Nur merken</button><button>An PIpix geben</button></form><div id="spalten"></div></div></div>
@@ -151,15 +152,32 @@ function geraetTeile(d){
   const farbe=bau('select',{ariaLabel:'Avatar-Farbe'});farbe.replaceChildren(...[['Violett-Rosa',''],['Rot','0'],['Orange','30'],['Gelb','55'],['Grün','130'],['Türkis','180'],['Blau','220']].map(([n,v])=>new Option(n,v,false,String(d.geraet.farbe??'')===v)));
   farbe.onchange=()=>{farbe.blur();tue({aktion:'farbe',wert:farbe.value===''?null:+farbe.value},'Farbe ändern? Das Display startet kurz neu.')};
   return [zeile('Spitzname',name),zeile('',knopf('Name speichern',()=>{name.blur();tue({aktion:'spitzname',wert:name.value})})),zeile('Avatar-Farbe',farbe),zeile('Zweiter Pi',d.partner.join(', ')||'nicht gekoppelt')]}
+const kneu={titel:'',datum:'',uhrzeit:'',erinnern:'30',name:'',url:''};
+async function kal(d,frage){if(frage&&!confirm(frage))return;$('rerr').textContent=d.was==='abo'?'Lade den Kalender …':'';const r=await post('kalender',d);$('rerr').textContent=r.ok?'':r.d.fehler||'Hat nicht geklappt.';
+  if(r.ok){if(d.was==='neu')kneu.titel='';if(d.was==='abo'){kneu.url='';kneu.name=''}if(document.activeElement)document.activeElement.blur();holeRaum()}}
+function kfeld(k,attr){const e=bau(attr.options?'select':'input',attr.options?{ariaLabel:attr.label}:{ariaLabel:attr.label,...attr});if(attr.options)e.replaceChildren(...attr.options.map(([n,v])=>new Option(n,v)));e.value=kneu[k];e.oninput=e.onchange=()=>kneu[k]=e.value;return e}
+function kalenderTeile(d){
+  const c=d.kalender,teile=c.termine.map(t=>zeile(t.wann+' · '+t.titel+(t.quelle?' ['+t.quelle+']':''),t.id?knopf('✕',()=>kal({was:'weg',id:t.id},'Termin „'+t.titel+'“ löschen?'),'rot'):el('span','g','')));
+  if(!teile.length)teile.push(el('small','g','Keine Termine in den nächsten 30 Tagen.'));
+  c.fehler.forEach(f=>teile.push(el('small','g',f)));
+  const f=el('div','neu');f.append(el('b','','Termin eintragen'),kfeld('titel',{placeholder:'Was steht an?',maxLength:200,label:'Titel'}),kfeld('datum',{type:'date',label:'Datum'}),kfeld('uhrzeit',{type:'time',label:'Uhrzeit'}),
+    kfeld('erinnern',{label:'Erinnern',options:[['Ohne Erinnerung',''],['10 Minuten vorher','10'],['30 Minuten vorher','30'],['1 Stunde vorher','60'],['1 Tag vorher','1440']]}),
+    knopf('Eintragen',()=>kal({was:'neu',titel:kneu.titel,datum:kneu.datum,uhrzeit:kneu.uhrzeit,erinnern:kneu.erinnern})));teile.push(f);
+  const a=el('div','neu');a.append(el('b','','Kalender dazuholen (Google, iCloud, Outlook)'),el('small','g','Nur lesen. Du brauchst die geheime iCal-Adresse deines Kalenders.'),...c.quellen.map(q=>zeile(q.name+' · '+q.wo,knopf('Entfernen',()=>kal({was:'abo_weg',name:q.name},q.name+' entfernen?'),'rot'))));
+  if(location.protocol!=='https:'&&location.hostname!=='127.0.0.1'){const l=el('a','','Zum Hinzufügen die https-Adresse öffnen');l.href='https://'+location.hostname+':'+tls+'/';a.append(l)}
+  else a.append(kfeld('name',{placeholder:'Name, z. B. Privat',maxLength:40,label:'Name'}),kfeld('url',{type:'password',placeholder:'https://… oder webcal://…',autocomplete:'off',label:'Abo-Adresse'}),knopf('Hinzufügen',()=>kal({was:'abo',name:kneu.name,url:kneu.url})));
+  teile.push(a);return teile}
 async function holeRaum(){
   raumStand=Date.now();const r=await fetch('maschine');if(!r.ok)return;const d=await r.json();
   if(document.activeElement&&['SELECT','INPUT'].includes(document.activeElement.tagName)&&$('raum').contains(document.activeElement))return;
-  if(neu.key||neu.modell)return;
+  if(neu.key||neu.modell||kneu.titel||kneu.url)return;
+  const vs=el('span','sw'+(d.vorlesen?' an':''));vs.setAttribute('role','switch');vs.tabIndex=0;vs.setAttribute('aria-label','Vorlesen');vs.onclick=()=>tue({aktion:'vorlesen',wert:!d.vorlesen});
   const sw=el('span','sw'+(d.telegram?' an':''));sw.setAttribute('role','switch');sw.tabIndex=0;sw.setAttribute('aria-label','Telegram');sw.onclick=()=>tue({aktion:'telegram',wert:!d.telegram});
   const wahl=document.createElement('select');wahl.setAttribute('aria-label','Modell');wahl.replaceChildren(...d.modell.liste.map(m=>new Option(m,m,false,m===d.modell.aktiv)));wahl.onchange=()=>{wahl.blur();tue({aktion:'modell',wert:wahl.value})};
   const reihe=(l)=>l.map(e=>zeile(e.wann,e.was));
   $('raum').replaceChildren(
-    gruppe('Schnell',null,[zeile('Telegram',sw),zeile('Modell',wahl),zeile('Gedächtnis '+d.kontext,knopf('Neuer Chat',()=>tue({aktion:'kontext'},'Kontext zurücksetzen? Das Wichtige wird vorher gesichert.'))),
+    gruppe('Kalender',d.kalender.termine.length,kalenderTeile(d)),
+    gruppe('Schnell',null,[zeile('Telegram',sw),zeile('Antworten in Telegram vorlesen',vs),zeile('Modell',wahl),zeile('Gedächtnis '+d.kontext,knopf('Neuer Chat',()=>tue({aktion:'kontext'},'Kontext zurücksetzen? Das Wichtige wird vorher gesichert.'))),
       zeile('Netzwerk-Bericht',knopf('Erstellen',()=>tue({aktion:'bericht'})))]),
     gruppe('Modelle & Schlüssel',d.anbieter.length,anbieterTeile(d)),
     gruppe('Netz',null,[zeile('VPN',d.vpn.datei?knopf(d.vpn.aktiv?'Ausschalten':'Einschalten',()=>tue({aktion:'vpn',wert:!d.vpn.aktiv},d.vpn.aktiv?'VPN ausschalten?':'VPN einschalten? Die Seite kann dabei kurz weg sein.')):el('span','g','keine VPN-Datei')),
@@ -235,6 +253,7 @@ $('mikro').onclick=async()=>{
 function male(s){
   $('gerade').textContent=s.arbeitet?(s.gerade||'arbeitet …'):'bereit';
   $('best').classList.toggle('hide',!s.bestaetigung);
+  vorlies(s.nachrichten);
   const k=JSON.stringify(s.nachrichten);
   if(k!==letzte){letzte=k;const c=$('chat');c.replaceChildren(...s.nachrichten.map(n=>{const m=el('div',n.du?'m ich':'m');if(n.du&&n.quelle!=='web')m.append(el('span','q',n.quelle));let t=String(n.text||'');const d=n.du&&/^Datei: (.+?) \(liegt unter [^)]*\)\n([^\n]*)/.exec(t),f=n.du&&/^Foto geschickt/.test(t);if(d)t='📎 '+d[1]+(d[2]?'\n'+d[2]:'');else if(f)t='📎 Bild geschickt';reich(m,t);return m}));c.scrollTop=c.scrollHeight}
   $('pille').replaceChildren(...s.pis.map(p=>{const e=el('span','pill');e.append(el('span',p.da?'ok':'g','● '),document.createTextNode(p.name+(p.da?' · '+(p.temp??'?')+' °C · '+(p.ram??'?')+' % RAM':' · nicht erreichbar')));return e}));
@@ -244,6 +263,13 @@ function male(s){
   $('s-team').classList.toggle('an',s.schalter.team);$('s-subagenten').classList.toggle('an',s.schalter.subagenten);
   const st=$('stufe');if(st.options.length!==s.stufen.length)st.replaceChildren(...s.stufen.map(n=>new Option(n,n)));if(document.activeElement!==st)st.value=s.schalter.stufe;
 }
+let laut=localStorage.getItem('pipix-laut')==='1',gehoert=null;
+function zumSprechen(t){return String(t||'').replace(/```[\s\S]*?```/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,' ').replace(/\S+\.(html|md)\b/g,' ').replace(/[*_`#|>]+/g,' ').replace(/\p{Extended_Pictographic}/gu,' ').slice(0,1500)}
+function vorlies(l){if(!('speechSynthesis' in window))return;const neu=l.filter(n=>!n.du),letzter=neu.length?neu[neu.length-1].ts:0;
+  if(gehoert!==null&&laut)for(const n of neu.filter(n=>n.ts>gehoert)){const u=new SpeechSynthesisUtterance(zumSprechen(n.text));u.lang='de-DE';speechSynthesis.speak(u)}
+  gehoert=Math.max(gehoert||0,letzter)}
+function lautZeigen(){$('laut').classList.toggle('an',laut);$('laut').setAttribute('aria-pressed',laut)}
+$('laut').onclick=()=>{if(!('speechSynthesis' in window))return $('cerr').textContent='Dieser Browser kann nicht vorlesen.';laut=!laut;localStorage.setItem('pipix-laut',laut?'1':'0');speechSynthesis.cancel();if(laut)speechSynthesis.speak(new SpeechSynthesisUtterance(''));lautZeigen()};lautZeigen();
 async function hole(){
   clearTimeout(uhr);
   try{const r=await fetch('stand'),d=await r.json();

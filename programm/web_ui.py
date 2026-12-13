@@ -30,6 +30,8 @@ sys.path.insert(0, HIER)
 import abschottung                                 # noqa: E402
 import gespraech                                   # noqa: E402
 import kanban                                      # noqa: E402
+import kalender                                    # noqa: E402
+import vorlesen                                    # noqa: E402
 import subagent                                    # noqa: E402
 import team                                        # noqa: E402
 
@@ -434,6 +436,28 @@ def board_tun(daten):
     return 'Unbekannte Aktion.'
 
 
+def _kalender():
+    liste, fehler = kalender.termine(30)
+    return {'termine': [{'id': t['id'], 'wann': kalender.wann(t), 'titel': t['titel'], 'quelle': t['quelle']} for t in liste[:30]],
+            'quellen': [{'name': q['name'], 'wo': urllib.parse.urlparse(q['url']).hostname} for q in kalender.quellen()],
+            'fehler': fehler}
+
+
+def kalender_tun(daten):
+    was = daten.get('was')
+    if was == 'neu':
+        t, fehler = kalender.eintragen(daten.get('titel'), daten.get('datum'), daten.get('uhrzeit') or None,
+                                       erinnern_min=daten.get('erinnern'))
+        return fehler
+    if was == 'weg':
+        return '' if kalender.loeschen(str(daten.get('id') or '')) else 'Diesen Termin gibt es nicht.'
+    if was == 'abo':
+        return kalender.abonnieren(daten.get('name'), daten.get('url'))
+    if was == 'abo_weg':
+        return '' if kalender.abbestellen(daten.get('name')) else 'Diesen Kalender gibt es nicht.'
+    return 'Unbekannte Aktion.'
+
+
 def maschine():
     def wecker_():
         import wecker
@@ -459,7 +483,8 @@ def maschine():
             'memos': _sicher(memos_, []), 'skills': _sicher(_skills, []),
             'abschottung': _sicher(lambda: abschottung.eingeschaltet() and abschottung.bereit(), False),
             'anbieter': _sicher(_anbieter_liste, []), 'arten': {k: v[0] for k, v in ANBIETER.items()},
-            'update': _sicher(_update, {}),
+            'update': _sicher(_update, {}), 'vorlesen': vorlesen.an(),
+            'kalender': _sicher(_kalender, {'termine': [], 'quellen': [], 'fehler': []}),
             'befunde': _sicher(_befunde, {'zahl': {}, 'liste': []}), 'netze': _sicher(_netze, []),
             'vpn': _sicher(_vpn, {'aktiv': False, 'datei': False}), 'geraet': _sicher(_geraet, {}),
             'partner': _sicher(lambda: [p.get('name') for p in team.partner_liste().values()], []),
@@ -497,7 +522,9 @@ def tun(daten):
     aktion, wert = daten.get('aktion'), daten.get('wert')
     if aktion in ('update_pruefen', 'update', 'update_zurueck', 'sicherung'):
         return update_tun(aktion)
-    if aktion == 'telegram':
+    if aktion == 'vorlesen':
+        vorlesen.setze(bool(wert))
+    elif aktion == 'telegram':
         schreibe('telegram_mode.json', {'enabled': bool(wert), 'ts': time.time()})
     elif aktion == 'modell' and wert in _modelle()['liste']:
         schreibe('model.json', {'name': wert, 'ts': time.time()})
@@ -663,10 +690,15 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         if self.path == '/board':
             fehler = board_tun(daten)
             return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
+        # Schluessel und geheime Adressen nie im Klartext uebers WLAN
+        verschluesselt = isinstance(self.connection, ssl.SSLSocket) or ipaddress.ip_address(ip) in TAILSCALE \
+            or ipaddress.ip_address(ip).is_loopback
+        if self.path == '/kalender':
+            if daten.get('url') and not verschluesselt:
+                return self._raus(400, {'fehler': 'Die Abo-Adresse bitte nur ueber die https-Seite eingeben.'})
+            fehler = kalender_tun(daten)
+            return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
         if self.path == '/anbieter':
-            # Schluessel nie im Klartext uebers WLAN
-            verschluesselt = isinstance(self.connection, ssl.SSLSocket) or ipaddress.ip_address(ip) in TAILSCALE \
-                or ipaddress.ip_address(ip).is_loopback
             if daten.get('key') and not verschluesselt:
                 return self._raus(400, {'fehler': 'Schluessel nur ueber die https-Adresse eingeben.'})
             fehler = anbieter_tun(daten)

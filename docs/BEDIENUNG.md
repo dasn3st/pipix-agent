@@ -87,6 +87,21 @@ Unter „Modelle & Schlüssel“ lassen sich weitere Anbieter anbinden (OpenRout
 DeepSeek, Mistral oder ein eigener Server im OpenAI-Format). Jeder wird vor dem Speichern getestet, als Ersatz oder
 als Hauptmodell. Schlüssel nimmt die Seite nur über die https-Adresse an und zeigt sie nie wieder an.
 
+## Kalender
+
+- Im Chat: „Was steht diese Woche an?“, „Trag morgen 9 Uhr Werkstatt ein“. `/termine` (oder `/termine 30`) listet ohne Modellaufruf.
+- Im Browser: Maschinenraum → Kalender: eintragen, löschen, Erinnerung wählen.
+- Fremde Kalender dazuholen (nur lesen), über die **https**-Seite: Maschinenraum → Kalender → Name und iCal-Adresse einfügen.
+  - Google: calendar.google.com → Einstellungen → links der Kalender → „Privatadresse im iCal-Format“.
+  - iCloud: Kalender-App → Kalender teilen → „Öffentlicher Kalender“ → Link kopieren (dann kann jeder mit dem Link lesen).
+  - Outlook: Einstellungen → Kalender → Freigegebene Kalender → Veröffentlichen → ICS-Link.
+- Die Adresse ist so geheim wie ein Passwort. Sie liegt mit Rechten 600 in `~/.config/pipix/kalender-quellen.json` und wird nie wieder angezeigt.
+
+## Vorlesen
+
+- Browser: Lautsprecher-Knopf neben dem Mikrofon. Liest neue Antworten mit der Stimme des Geräts, solange die Seite offen ist.
+- Telegram: `/vorlesen an` / `/vorlesen aus`, auch im Maschinenraum unter „Schnell“. Lange Antworten werden nach 1500 Zeichen abgeschnitten.
+
 ## Aktualisieren und sichern
 | Befehl | Was passiert |
 |---|---|
