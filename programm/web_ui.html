@@ -169,14 +169,14 @@ const BEFEHLE=[['hashtag','Projekt für alles Folgende festsetzen'],['hashtag au
 const tagZu=()=>{if(tagMenu)tagMenu.remove();tagMenu=null};
 function tagStueck(f){const m=f.value.slice(0,f.selectionStart??0).match(/(?:^|\s)#([\wÄÖÜäöüß._-]*)$/);return m?m[1]:null}
 function tagAlle(){const l=[];let nr=0;for(const g of projektBaum){if(g.name)l.push({tag:g.name,art:'Projekt',farbe:projektFarbe(nr++)});
-  for(const c of g.chats)l.push({tag:(g.name?g.name+'-':'')+(c.tag||c.titel),art:'Chat in '+(g.name||'Allgemein')})}l.push({tag:'Allgemein',art:'ohne Projekt'});return l}
-// „Projekt-“ getippt: die Unterkategorien dieses Projekts, sonst null
+  for(const c of g.chats)l.push({tag:(g.name?g.name+'_':'')+(c.tag||c.titel),art:'Chat in '+(g.name||'Allgemein')})}l.push({tag:'Allgemein',art:'ohne Projekt'});return l}
+// „Projekt_“ getippt: die Unterkategorien dieses Projekts, sonst null
 function unterListe(w,extra){
-  const g=projektBaum.filter(g=>g.name&&w.toLowerCase().startsWith(g.name.toLowerCase()+'-')).sort((a,b)=>b.name.length-a.name.length)[0];
+  const g=projektBaum.filter(g=>g.name&&w.toLowerCase().startsWith(g.name.toLowerCase()+'_')).sort((a,b)=>b.name.length-a.name.length)[0];
   if(!g)return null;
   const sub=w.slice(g.name.length+1),farbe=projektFarbe(projektBaum.filter(x=>x.name).indexOf(g));
-  const l=[...g.chats].reverse().filter(c=>(c.tag||'').toLowerCase().includes(sub.toLowerCase())).map(c=>({tag:g.name+'-'+c.tag,art:'in '+g.name,farbe,...extra}));
-  if(sub&&!g.chats.some(c=>(c.tag||'').toLowerCase()===sub.toLowerCase()))l.push({neu:true,unter:true,tag:g.name+'-'+sub,art:'',farbe,...extra});
+  const l=[...g.chats].reverse().filter(c=>(c.tag||'').toLowerCase().includes(sub.toLowerCase())).map(c=>({tag:g.name+'_'+c.tag,art:'in '+g.name,farbe,...extra}));
+  if(sub&&!g.chats.some(c=>(c.tag||'').toLowerCase()===sub.toLowerCase()))l.push({neu:true,unter:true,tag:g.name+'_'+sub,art:'',farbe,...extra});
   return l}
 function tagZeigen(f){
   const h=f.id==='text'&&f.value.match(/^\/hashtag\s+#?([\wÄÖÜäöüß._-]*)$/i);
@@ -230,10 +230,10 @@ function projektStand(s){
         const plus=el('span','plus','+');plus.title='Neuer Chat in #'+g.name;plus.onclick=e=>{e.stopPropagation();wechsle({name:g.name,neuer_chat:true})};z[z.length-1].append(plus)}
       if(farbe){const punkt=el('span','pf');punkt.style.background=farbe;z[z.length-1].prepend(punkt)}
       const alte=[...g.chats].reverse(),tagVon=x=>(x.tag||x.titel).toLowerCase();
-      const eltern=x=>alte.filter(y=>y!==x&&tagVon(x).startsWith(tagVon(y)+'-')).sort((a,b)=>tagVon(b).length-tagVon(a).length)[0];
+      const eltern=x=>alte.filter(y=>y!==x&&tagVon(x).startsWith(tagVon(y)+'_')).sort((a,b)=>tagVon(b).length-tagVon(a).length)[0];
       const stufe=(x,tiefe)=>{const e=eltern(x),name=x.tag||x.titel;
         zeile('#'+(e?name.slice((e.tag||e.titel).length+1):name),'c',x.id===c,x.id);const b=z[z.length-1];mehr(b,{chat:x.id,titel:x.titel});
-        if(farbe){b.title='#'+g.name+'-'+name;b.classList.add('stufe');b.style.setProperty('--pfarbe',farbe);b.style.marginLeft=12+14*tiefe+'px'}
+        if(farbe){b.title='#'+g.name+'_'+name;b.classList.add('stufe');b.style.setProperty('--pfarbe',farbe);b.style.marginLeft=12+14*tiefe+'px'}
         alte.filter(y=>eltern(y)===x).forEach(y=>stufe(y,tiefe+1))};
       alte.filter(x=>!eltern(x)).forEach(x=>stufe(x,0))}
     $('baum').replaceChildren(...z);
@@ -479,7 +479,7 @@ let laut=localStorage.getItem('pipix-laut')==='1',gehoert=null;
 function zumSprechen(t){return String(t||'').replace(/```[\s\S]*?```/g,' ').replace(/\[([^\]]+)\]\([^)]*\)/g,'$1').replace(/https?:\/\/\S+/g,' ').replace(/\S+\.(html|md)\b/g,' ').replace(/[*_`#|>]+/g,' ').replace(/\p{Extended_Pictographic}/gu,' ').slice(0,1500)}
 function nachrichtKnoepfe(m,n){
   if(n.projekt&&!projektJetzt){const c=(projektBaum.find(g=>g.name===n.projekt)?.chats||[]).find(c=>c.id===n.chat);
-    const t=el('span','mtag','#'+n.projekt+(c?'-'+c.tag:''));t.title='Im Projekt öffnen';t.onclick=()=>wechsle({name:n.projekt,chat:c?c.id:''});m.prepend(t)}
+    const t=el('span','mtag','#'+n.projekt+(c?'_'+c.tag:''));t.title='Im Projekt öffnen';t.onclick=()=>wechsle({name:n.projekt,chat:c?c.id:''});m.prepend(t)}
   const l=el('span','mk'),stift=el('b','','✎'),raute=el('b','','#');stift.title='Bearbeiten';raute.title='In ein Projekt sortieren';l.append(stift,raute);m.append(l);
   stift.onclick=()=>{const t=el('textarea','kb');t.value=n.text;const zu=()=>{t.classList.remove('kb');letzte='';hole()};
     const zeile=el('div','kk');zeile.append(knopf('Speichern',async()=>{const v=t.value;const r=await post('bearbeiten',{ts:n.ts,text:v});if(!r.ok)alert(r.d.fehler||'Hat nicht geklappt.');baumStand='';zu()}),knopf('Abbrechen',zu));
@@ -487,7 +487,7 @@ function nachrichtKnoepfe(m,n){
   raute.onclick=e=>{e.stopPropagation();zmenuZu();zmenu=el('div','');zmenu.id='zmenu';
     const nach=async name=>{zmenuZu();const r=await post('nachsortieren',{ts:n.ts,projekt:name});if(!r.ok)alert(r.d.fehler||'Hat nicht geklappt.');baumStand='';letzte='';hole()};
     for(const g of projektBaum){const z=el('div','','#'+(g.name||'Allgemein'));z.onclick=()=>nach(g.name||'Allgemein');zmenu.append(z);
-      if(g.name)for(const c of [...g.chats].reverse()){const u=el('div','','└ '+c.tag);u.style.paddingLeft='26px';u.onclick=()=>nach(g.name+'-'+c.tag);zmenu.append(u)}}
+      if(g.name)for(const c of [...g.chats].reverse()){const u=el('div','','└ '+c.tag);u.style.paddingLeft='26px';u.onclick=()=>nach(g.name+'_'+c.tag);zmenu.append(u)}}
     const neu=el('div','','+ Neues Projekt …');neu.onclick=()=>{const x=(prompt('Name des neuen Projekts:')||'').trim();if(x)nach(x)};zmenu.append(neu);
     document.body.append(zmenu);const r=raute.getBoundingClientRect();zmenu.style.left=Math.min(r.left,innerWidth-zmenu.offsetWidth-8)+'px';zmenu.style.top=Math.min(r.bottom+4,innerHeight-zmenu.offsetHeight-8)+'px'}}
 // Zahl an Projekt/Chat, solange dort etwas Neues vom Agenten liegt

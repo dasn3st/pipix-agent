@@ -332,7 +332,7 @@ def nachricht_verschieben(wahl, ziel, mit_antwort=True):
     if p and len(str(e.get('text'))) > 600:
         projekt.ablegen(p, e['text'])
     titel = next((c['tag'] for c in projekt.chats(p) if c['id'] == chat), '') if chat else ''
-    return 'Nachricht liegt jetzt in #%s%s.' % (p or 'Allgemein', '-' + titel if titel else '')
+    return 'Nachricht liegt jetzt in #%s%s.' % (p or 'Allgemein', '_' + titel if titel else '')
 
 
 def nachricht_bearbeiten(ts, text):
@@ -356,7 +356,7 @@ def nachricht_bearbeiten(ts, text):
     ziel = None
     if tag and tag != vorher:
         titel = next((c['tag'] for c in projekt.chats(tag[0]) if c['id'] == tag[1]), '') if tag[1] else ''
-        ziel = (tag[0] or 'Allgemein') + ('-' + titel if titel and tag[0] else '')
+        ziel = (tag[0] or 'Allgemein') + ('_' + titel if titel and tag[0] else '')
     elif not tag:
         ziel = projekt.neuer_tag(erste) or None
     if ziel:

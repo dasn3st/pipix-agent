@@ -207,9 +207,9 @@ def neuer_tag(text):
 
 
 def zerlegen(wort):
-    """„Sprachmodelle-Claude“ -> ('Sprachmodelle', 'Claude'). Das laengste passende Projekt gewinnt."""
+    """„Sprachmodelle_Claude“ -> ('Sprachmodelle', 'Claude'). Das laengste passende Projekt gewinnt."""
     for name in sorted(liste(), key=len, reverse=True):
-        vor = sauber(name).lower() + '-'
+        vor = sauber(name).lower() + '_'
         if wort.lower().startswith(vor) and len(wort) > len(vor):
             return name, wort[len(vor):]
     return None
@@ -229,7 +229,7 @@ def unterchat(name, titel, offen='', anlegen=True):
 
 
 def aus_tag(text, offen='', anlegen=True):
-    """#Projekt, #Projekt-Unterthema, #Allgemein oder #Chat-Titel -> (Projekt, Chat-Kennung), sonst None."""
+    """#Projekt, #Projekt_Unterthema, #Allgemein oder #Chat-Titel -> (Projekt, Chat-Kennung), sonst None."""
     for wort in re.findall(r'(?<![\w/])#([\wÄÖÜäöüß._-]+)', str(text or '')):
         wort = wort.strip('._-')
         if wort.lower() == 'allgemein':
