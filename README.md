@@ -133,6 +133,7 @@ Die Bilder zeigen Beispieldaten.
 ### Er klickt selbst, und du siehst sein Gesicht
 
 - **Browser-Steuerung:** PIpix öffnet Seiten in einem unsichtbaren Chromium, klickt, tippt, wählt Filter aus und schickt dir auf Wunsch ein Foto. Vor Kaufen, Senden, Anmelden oder Löschen fragt er. Passwörter und Zahlungsdaten tippt er nie, ins Heimnetz kommt der Browser nicht. Solange er im Browser ist, blinkt in der Weboberfläche „Live“, und du kannst ihm zuschauen.
+- **Terminal im Browser:** Ein Knopf klappt unter dem Chat eine echte Shell auf (xterm.js, MIT), nur über https und mit nochmaliger Passwortabfrage.
 - **Display im Browser:** Der Knopf „Display“ zeigt live, was auf den kleinen Bildschirmen läuft, bei zwei Pis beide nebeneinander.
 - **Von Chrome aufs Board:** Die Erweiterung legt Funde direkt als Karte aufs Board, wahlweise gleich mit Bearbeitung.
 

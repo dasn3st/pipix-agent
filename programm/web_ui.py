@@ -29,6 +29,7 @@ HIER = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HIER)
 import abschottung                                 # noqa: E402
 import unfertig                                    # noqa: E402
+import terminal                                    # noqa: E402
 import gespraech                                   # noqa: E402
 import kanban                                      # noqa: E402
 import kalender                                    # noqa: E402
@@ -526,6 +527,51 @@ def maschine():
                         for b in abschottung.letzte(40)]}
 
 
+def terminal_ziele():
+    """Erster Eintrag ist dieser Pi (lokale Shell), danach die gekoppelten Partner (ssh)."""
+    return [team.mein_name()] + [p.get('name') for p in team.partner_liste().values()]
+
+
+def terminal_befehl(ziel):
+    """Die Shell zum Ziel, None bei unbekanntem Ziel. Nie etwas aus der Anfrage in den Befehl uebernehmen."""
+    if not ziel:
+        return [os.environ.get('SHELL') or '/bin/bash', '-l']
+    for p in team.partner_liste().values():
+        if p.get('name') == ziel:
+            wohin = str(team.adresse(p))
+            if re.fullmatch(r'[0-9A-Za-z.:-]+', wohin) and not wohin.startswith('-'):
+                return ['ssh', '%s@%s' % (getpass.getuser(), wohin)]   # das Passwort dort tippt der Mensch selbst
+    return None
+
+
+def terminal_tun(daten, wem):
+    """(Statuscode, Antwort). Anmeldung, https und Passwort prueft der Aufrufer."""
+    was, kennung = daten.get('was'), daten.get('id')
+    if was == 'ziele':
+        return 200, {'ziele': terminal_ziele()}
+    if was == 'start':
+        befehl = terminal_befehl(str(daten.get('ziel') or '')[:40])
+        if not befehl:
+            return 400, {'fehler': 'Diesen Pi kenne ich nicht.'}
+        neu = terminal.start(wem, befehl, daten.get('spalten') or 80, daten.get('zeilen') or 24)
+        if not neu:
+            return 429, {'fehler': 'Es sind schon %d Terminals offen.' % terminal.HOECHSTENS}
+        abschottung.notiere('terminal', 'geoeffnet: %s' % (daten.get('ziel') or 'dieser Pi'), 0)
+        return 200, {'id': neu}
+    if was == 'lesen':
+        r = terminal.lesen(kennung, wem, max(0, int(daten.get('ab') or 0)))
+        return (200, r) if r else (404, {'fehler': 'Kein Terminal.'})
+    if was == 'tippen':
+        return (200, {'ok': True}) if terminal.tippen(kennung, wem, daten.get('daten')) else (404, {'fehler': 'Kein Terminal.'})
+    if was == 'groesse':
+        terminal.groesse(kennung, wem, daten.get('spalten'), daten.get('zeilen'))
+        return 200, {'ok': True}
+    if was == 'ende':
+        terminal.ende(kennung, wem)
+        return 200, {'ok': True}
+    return 400, {'fehler': 'unbekannt'}
+
+
 def update_tun(aktion):
     """Pruefen und Sichern laufen hier; Einspielen als eigener Dienst, weil es diese Seite neu startet."""
     import update
@@ -661,6 +707,10 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         m = re.search(r'(?:^|;\s*)pipix=([0-9a-f]{64})', self.headers.get('Cookie') or '')
         return bool(m) and sitzungen.get(_merke(m.group(1)), 0) > time.time()
 
+    def _kennung(self):
+        m = re.search(r'(?:^|;\s*)pipix=([0-9a-f]{64})', self.headers.get('Cookie') or '')
+        return _merke(m.group(1)) if m else ''
+
     def do_GET(self):
         if not self._darf():
             return self._raus(403, {'fehler': 'nur im Heimnetz'})
@@ -683,6 +733,13 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                 return self._raus(401, {'fehler': 'bitte anmelden'})
             bild = browser_bild()
             return self._raus(200, bild, 'image/jpeg') if bild else self._raus(503, {'fehler': 'noch kein Bild'})
+        if pfad == '/terminal':
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            with open(os.path.join(HIER, 'terminal.html'), 'rb') as f:
+                return self._raus(200, f.read(), 'text/html', csp="default-src 'none'; script-src 'unsafe-inline'; "
+                                  "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; "
+                                  "frame-ancestors 'self'")
         if pfad == '/board':
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
@@ -750,6 +807,16 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         # Schluessel und geheime Adressen nie im Klartext uebers WLAN
         verschluesselt = isinstance(self.connection, ssl.SSLSocket) or ipaddress.ip_address(ip) in TAILSCALE \
             or ipaddress.ip_address(ip).is_loopback
+        if self.path == '/terminal':
+            if not verschluesselt:
+                return self._raus(400, {'fehler': 'Das Terminal geht nur ueber die https-Adresse.'})
+            if daten.get('was') == 'start':               # eine offene Sitzung allein reicht nicht
+                if zu_oft(ip):
+                    return self._raus(429, {'fehler': 'Zu viele Versuche. In 5 Minuten nochmal.'})
+                if not passwort_stimmt(str(daten.get('passwort') or '')):
+                    fehlversuche.setdefault(ip, []).append(time.time())
+                    return self._raus(403, {'fehler': 'Falsches Passwort.'})
+            return self._raus(*terminal_tun(daten, self._kennung()))
         if self.path == '/kalender':
             if daten.get('url') and not verschluesselt:
                 return self._raus(400, {'fehler': 'Die Abo-Adresse bitte nur ueber die https-Seite eingeben.'})
@@ -819,5 +886,6 @@ if __name__ == '__main__':
         TLS['port'] = PORT + 1
     except Exception as e:
         print('https nicht verfuegbar:', type(e).__name__, e, flush=True)
+    threading.Thread(target=terminal.waechter, daemon=True).start()
     print('PIpix Web auf Port %d, https auf %d' % (PORT, TLS['port']), flush=True)
     server().serve_forever()
