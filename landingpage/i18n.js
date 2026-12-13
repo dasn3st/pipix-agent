@@ -13,7 +13,7 @@ const EN = [
   ['#tn-k', 'New'],
   ['#tn-h', 'He clicks for himself. And you see his face.'],
   ['#tn-p', 'PIpix operates websites in its own invisible browser. Before buying, sending or signing in, he asks you.'],
-  ['#tn-0', 'Click, type, filter, with a photo to check'],
+  ['#tn-0', 'Click, type, filter, and you can watch live'],
   ['#tn-1', 'One button shows the Pi screen live'],
   ['#tn-2', 'The Chrome extension puts finds straight on the board'],
   ['#tk-k', 'Calendar &amp; read aloud'],
