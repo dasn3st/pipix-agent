@@ -13,6 +13,22 @@ netz_da() {
     [ -n "$gw" ] && ip neigh show "$gw" | grep -q 'REACHABLE'
 }
 
+# Kabel zum zweiten Pi: teilt dieser Pi sein Internet (NetworkManager "shared"), muss die
+# Weiterleitungsregel da sein. Fehlt sie, die Verbindung einmal neu aufbauen.
+weitergabe_pruefen() {
+    nft=$(command -v nft || echo /usr/sbin/nft)
+    [ -x "$nft" ] || return 0
+    nmcli -t -f UUID,DEVICE connection show --active 2>/dev/null | while IFS=: read -r uuid dev; do
+        [ "$(nmcli -g ipv4.method connection show "$uuid" </dev/null 2>/dev/null)" = shared ] || continue
+        "$nft" list table ip "nm-shared-$dev" >/dev/null 2>&1 && continue
+        # aeltere Systeme legen die Regel mit iptables an
+        iptables -t nat -S 2>/dev/null | grep -q "nm-shared-$dev" && continue
+        log "Internet-Weitergabe an $dev fehlt - baue die Verbindung neu auf"
+        nmcli --wait 30 connection up "$uuid" </dev/null >/dev/null 2>&1
+    done
+}
+weitergabe_pruefen
+
 netz_da && exit 0
 sleep 10
 netz_da && exit 0

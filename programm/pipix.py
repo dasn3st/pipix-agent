@@ -4031,8 +4031,11 @@ def main():
         return
     srv.listen()
     srv.setblocking(False)
-    sh('xset', 's', 'off', '-dpms')
     root = _warte_auf_display()
+    # Erst jetzt: vor dem Start der Anzeige liefe xset ins Leere und der Schirm ginge nach 10 min aus.
+    # Nach einer Minute noch einmal, falls die Desktop-Sitzung es wieder einschaltet.
+    sh('xset', 's', 'off', '-dpms')
+    root.after(60000, lambda: sh('xset', 's', 'off', '-dpms'))
     root.title('PIpix')
     root.geometry('320x480+0+0')
     root.attributes('-fullscreen', True)
