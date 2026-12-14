@@ -4032,10 +4032,12 @@ def main():
     srv.listen()
     srv.setblocking(False)
     root = _warte_auf_display()
-    # Erst jetzt: vor dem Start der Anzeige liefe xset ins Leere und der Schirm ginge nach 10 min aus.
-    # Nach einer Minute noch einmal, falls die Desktop-Sitzung es wieder einschaltet.
-    sh('xset', 's', 'off', '-dpms')
-    root.after(60000, lambda: sh('xset', 's', 'off', '-dpms'))
+    def schirm_wach():
+        # Erst wenn die Anzeige steht (vorher liefe xset ins Leere) und immer wieder:
+        # der Stromverwalter des Desktops schaltet das Abdunkeln sonst nachtraeglich ein.
+        sh('xset', 's', 'off', '-dpms')
+        root.after(120000, schirm_wach)
+    schirm_wach()
     root.title('PIpix')
     root.geometry('320x480+0+0')
     root.attributes('-fullscreen', True)
