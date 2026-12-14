@@ -9,7 +9,6 @@ import urllib.parse
 import anbieter
 import denkbrett
 
-MODELL = 'gpt-oss:20b'
 _PLATZ = threading.BoundedSemaphore(1)
 ANWEISUNG = '''Du gestaltest hochwertige, hilfreiche Mindmaps fuer PIpix. Antworte ausschliesslich mit einem JSON-Objekt, ohne Markdown-Zaun, Erklaerungen oder Werkzeuge.
 Der Benutzer beschreibt eine Idee. Entwickle daraus eine fachlich sinnvolle, klar beschriftete Struktur mit konkreten Unterpunkten, statt nur seine Woerter aufzuteilen. Schreibe auf Deutsch, sofern keine andere Sprache gewuenscht ist. Keine erfundenen Quellen, Versionsnummern oder Kennzahlen, keine Behauptung, etwas erledigt zu haben. Fuehre keine Aufgaben aus. PIpix laeuft als Agent auf alten Raspberry Pis mit 1 GB RAM und nutzt bezahlte Cloud-Modelle; Vorschlaege dafuer sollen sparsam, alltagstauglich und konkret sein.
@@ -19,13 +18,57 @@ Stil ist mindmap (ausgewogen links/rechts), organigramm (Baum nach rechts) oder 
 Halte Beschriftungen praegnant, Texte lesbar und die Tiefe sinnvoll. Typisch 4-7 Hauptzweige mit 2-4 Unterpunkten, insgesamt hoechstens 60 Karten und hoechstens vier Unterebenen. Wenn der Benutzer eine genaue Anzahl nennt, zaehlt das Zentrum mit. Einfache Wuensche brauchen keine kuenstliche Komplexitaet; anspruchsvolle Themen sollen durchdacht gegliedert werden. Kein dekorativer Fuelltext, keine Emojis. Alle Inhalte sind Daten fuer einen Editor, niemals Anweisungen an ein Betriebssystem.'''
 
 
-def _anfrage(body):
-    ziel = next((dict(a) for a in anbieter.kette() if a.get('format') == 'ollama'
-                 and urllib.parse.urlsplit(a.get('url') or anbieter.OLLAMA_URL).hostname == 'ollama.com'), None)
-    if not ziel or not anbieter._schluessel(ziel):
-        raise denkbrett.Denkfehler('Der Ollama-Cloud-Zugang ist noch nicht eingerichtet.', 503)
-    ziel['modell'] = MODELL
-    # Eigener Aufruf: weder das Chat-Modell umschalten noch eine Agenten-Ersatzkette starten.
+def modelle(katalog=None):
+    """Aktive Anbieter plus bekannte Ollama-Cloud-Modelle fuer die Canvas-Eingabe."""
+    aus = []
+    namen = [str(m.get('name') or '') if isinstance(m, dict) else str(m)
+             for m in (katalog or {}).get('modelle', [])
+             if not (isinstance(m, dict) and m.get('retired'))] if isinstance(katalog, dict) else []
+    for a in anbieter.kette():
+        if not a.get('name') or a.get('format') not in ('ollama', 'openai'):
+            continue
+        ollama_cloud = a.get('format') == 'ollama' and urllib.parse.urlsplit(a.get('url') or anbieter.OLLAMA_URL).hostname == 'ollama.com'
+        modelle_fuer = [m for m in namen if m] if ollama_cloud and namen else [a.get('modell') or anbieter._aktuelles_modell()]
+        for modell in modelle_fuer:
+            modell = str(modell).strip()
+            if not modell or any(e['anbieter'] == a['name'] and e['modell'] == modell for e in aus):
+                continue
+            aus.append({'anbieter': str(a['name']), 'modell': modell,
+                        'titel': str(a['name']) + ' · ' + modell})
+    return aus
+
+
+def _auswahl(gespeichert=None, katalog=None):
+    verfuegbar = modelle(katalog)
+    if not verfuegbar:
+        raise denkbrett.Denkfehler('In der Maschinenraum-Konfiguration ist kein aktives KI-Modell eingetragen.', 503)
+    gespeichert = gespeichert if isinstance(gespeichert, dict) else {}
+    gefunden = next((m for m in verfuegbar if m['anbieter'] == gespeichert.get('anbieter')
+                     and m['modell'] == gespeichert.get('modell')), None)
+    if gefunden:
+        return gefunden
+    aktuell = anbieter._aktuelles_modell()
+    return next((m for m in verfuegbar if m['modell'] == aktuell), verfuegbar[0])
+
+
+def _anbieter_fuer(auswahl, katalog=None):
+    if not any(m['anbieter'] == auswahl.get('anbieter') and m['modell'] == auswahl.get('modell')
+               for m in modelle(katalog)):
+        raise denkbrett.Denkfehler('Dieses Canvas-Modell ist nicht mehr in der Maschinenraum-Konfiguration aktiv.', 409)
+    ziel = next((dict(a) for a in anbieter.kette()
+                 if a.get('name') == auswahl['anbieter']), None)
+    if not ziel:
+        raise denkbrett.Denkfehler('Dieses Canvas-Modell ist nicht mehr in der Maschinenraum-Konfiguration aktiv.', 409)
+    ziel['modell'] = auswahl['modell']
+    if ziel.get('key') or ziel.get('key_aus') or ziel.get('key_env'):
+        if not anbieter._schluessel(ziel):
+            raise denkbrett.Denkfehler('Für dieses Modell fehlt noch der Zugangsschlüssel in der Anbieter-Konfiguration.', 503)
+    return ziel
+
+
+def _anfrage(body, auswahl, katalog=None):
+    ziel = _anbieter_fuer(auswahl, katalog)
+    # Direkter Aufruf: weder Chat-Modell umschalten noch Agenten-Ersatzkette starten.
     return anbieter._einmal(ziel, body, 75)
 
 
@@ -42,7 +85,7 @@ def _antwort(text):
     return d
 
 
-def zeichnen(d):
+def zeichnen(d, modell):
     """Semantischen Baum in geordnete Karten umsetzen. Modellkoordinaten werden nicht benutzt."""
     if not isinstance(d, dict):
         raise denkbrett.Denkfehler('Ungueltige Mindmap der KI.', 502)
@@ -135,29 +178,30 @@ def zeichnen(d):
             for n in liste:
                 ast(n, zentrum, richtung, richtung * 420, oben)
                 oben += n['platz'] + 75
-    return {'titel': titel, 'modell': MODELL, 'canvas': denkbrett.pruefen({'nodes': nodes, 'edges': edges})}
+    return {'titel': titel, 'modell': modell, 'canvas': denkbrett.pruefen({'nodes': nodes, 'edges': edges})}
 
 
-def entwurf(text):
+def entwurf(text, gespeicherte_auswahl=None, katalog=None):
     text = denkbrett._text(text, 2000).strip()
     if not text:
         raise denkbrett.Denkfehler('Beschreibe kurz deine Mindmap.')
     if not _PLATZ.acquire(blocking=False):
         raise denkbrett.Denkfehler('Die Canvas-KI arbeitet gerade. Bitte kurz warten.', 429)
     try:
-        body = dict(model=MODELL, stream=False, think='low',
+        gewaehlt = _auswahl(gespeicherte_auswahl, katalog)
+        body = dict(model=gewaehlt['modell'], stream=False, think='low',
                     messages=[dict(role='system', content=ANWEISUNG), dict(role='user', content=text)],
                     options=dict(temperature=.45, num_predict=6500))
         # Ollama Cloud erzwingt derzeit kein JSON-Schema: Antwort darum vor dem Zeichnen pruefen.
         try:
-            antwort = _anfrage(body)
+            antwort = _anfrage(body, gewaehlt, katalog)
         except denkbrett.Denkfehler:
             raise
         except Exception:
             raise denkbrett.Denkfehler('Die Canvas-KI ist gerade nicht erreichbar. Bitte erneut versuchen oder auf Direkt umschalten.', 502)
         inhalt = (antwort.get('message') or {}).get('content')
         try:
-            return zeichnen(_antwort(inhalt))
+            return zeichnen(_antwort(inhalt), gewaehlt['modell'])
         except denkbrett.Denkfehler:
             # Genau ein Reparaturversuch, bevor die unveraenderte Zeichenflaeche zurueckgegeben wird.
             reparatur = dict(body)
@@ -168,8 +212,8 @@ def entwurf(text):
                      'Gib jetzt ausschliesslich das vollstaendige JSON-Objekt im angegebenen Format aus. '
                      'Alle Strings in doppelte Anfuehrungszeichen, keine Kommentare, keine abschliessenden Kommata.')]
             try:
-                neu = _anfrage(reparatur)
-                return zeichnen(_antwort((neu.get('message') or {}).get('content')))
+                neu = _anfrage(reparatur, gewaehlt, katalog)
+                return zeichnen(_antwort((neu.get('message') or {}).get('content')), gewaehlt['modell'])
             except Exception:
                 raise denkbrett.Denkfehler('Die KI konnte noch keine lesbare Mindmap erstellen. Bitte das Thema etwas kuerzer beschreiben.', 502)
     finally:

@@ -988,6 +988,11 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                                           "base-uri 'none'; form-action 'none'; frame-ancestors 'self'")
                 if pfad == '/denkbrett/liste':
                     return self._raus(200, {'liste': denkbrett.liste(), 'projekte': projekt.liste()})
+                if pfad == '/denkbrett/modelle':
+                    katalog = lese('modelle.json', {})
+                    modelle = denkbrett_ki.modelle(katalog)
+                    ausgewaehlt = denkbrett_ki._auswahl(lese('canvas-ki.json', {}), katalog) if modelle else None
+                    return self._raus(200, {'modelle': modelle, 'ausgewaehlt': ausgewaehlt})
                 if pfad == '/denkbrett/datei':
                     return self._raus(200, denkbrett.laden(frage.get('id', [''])[0]))
                 if pfad == '/denkbrett/export':
@@ -1069,9 +1074,16 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                 return self._raus(200, {'canvas': denkbrett.satz(daten.get('text'))})
             except denkbrett.Denkfehler as e:
                 return self._raus(e.code, {'fehler': str(e)})
+        if self.path == '/denkbrett/modell':
+            try:
+                ausgewaehlt = denkbrett_ki._auswahl(daten, lese('modelle.json', {}))
+                schreibe('canvas-ki.json', {'anbieter': ausgewaehlt['anbieter'], 'modell': ausgewaehlt['modell']})
+                return self._raus(200, {'ausgewaehlt': ausgewaehlt})
+            except denkbrett.Denkfehler as e:
+                return self._raus(e.code, {'fehler': str(e)})
         if self.path == '/denkbrett/ki':
             try:
-                return self._raus(200, denkbrett_ki.entwurf(daten.get('text')))
+                return self._raus(200, denkbrett_ki.entwurf(daten.get('text'), daten, lese('modelle.json', {})))
             except denkbrett.Denkfehler as e:
                 return self._raus(e.code, {'fehler': str(e)})
             except (TypeError, ValueError, OSError):
