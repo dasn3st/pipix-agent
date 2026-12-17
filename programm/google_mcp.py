@@ -166,10 +166,92 @@ def gmail_senden(a):
 DRIVE = 'https://www.googleapis.com/drive/v3/files'
 
 
+ORDNER_ART = 'application/vnd.google-apps.folder'
+DRIVE_HOCH = 'https://www.googleapis.com/upload/drive/v3/files'
+DATEI_MAX = 1_000_000
+# Nur diese Ordner des Pi duerfen nach Drive, nur diese Dateiarten. Schluessel liegen ausserhalb.
+FREI = ('~/projekte', '~/austausch', '~/.config/pipix/berichte')
+ARTEN = {'.md': 'text/markdown', '.txt': 'text/plain', '.csv': 'text/csv', '.html': 'text/html'}
+EMPFANG = '~/austausch/drive'
+
+
+def _q(wert):
+    return str(wert).replace('\\', '\\\\').replace("'", "\\'")
+
+
+def _ordner_id(name, anlegen=False):
+    q = "trashed = false and mimeType = '%s' and name = '%s'" % (ORDNER_ART, _q(name))
+    if anlegen:       # schreiben darf PIpix nur in Ordner, die es selbst angelegt hat
+        q += " and appProperties has { key='pipix' and value='1' }"
+    r = api(DRIVE, {'q': q, 'pageSize': 1, 'fields': 'files(id)'})
+    if r.get('files'):
+        return r['files'][0]['id']
+    if not anlegen:
+        raise RuntimeError('Ordner "%s" gibt es in Drive nicht.' % name)
+    return api(DRIVE, koerper={'name': name, 'mimeType': ORDNER_ART, 'appProperties': {'pipix': '1'}})['id']
+
+
+def _freie_datei(pfad):
+    echt = os.path.realpath(os.path.expanduser(str(pfad)))
+    if not any(echt.startswith(os.path.realpath(os.path.expanduser(o)) + os.sep) for o in FREI):
+        raise RuntimeError('Hochladen geht nur aus: ' + ', '.join(FREI))
+    if os.path.splitext(echt)[1].lower() not in ARTEN:
+        raise RuntimeError('Nur %s.' % ', '.join(sorted(ARTEN)))
+    if not os.path.isfile(echt):
+        raise RuntimeError('Datei gibt es nicht: %s' % pfad)
+    if os.path.getsize(echt) > DATEI_MAX:
+        raise RuntimeError('Datei ist zu gross (hoechstens 1 MB).')
+    return echt
+
+
+def drive_hochladen(a):
+    datei = _freie_datei(a['pfad'])
+    name, ordner = os.path.basename(datei), a.get('ordner') or 'PIpix'
+    with open(datei, 'rb') as f:
+        inhalt = f.read()
+    oid = _ordner_id(ordner, anlegen=True)
+    da = api(DRIVE, {'q': "trashed = false and name = '%s' and '%s' in parents "
+                          "and appProperties has { key='pipix' and value='1' }" % (_q(name), oid),
+                     'pageSize': 1, 'fields': 'files(id)'}).get('files')
+    meta = {'name': name} if da else {'name': name, 'parents': [oid], 'appProperties': {'pipix': '1'}}
+    grenze = 'pipix' + secrets.token_hex(12)
+    koerper = (('--%s\r\nContent-Type: application/json; charset=UTF-8\r\n\r\n%s\r\n'
+                '--%s\r\nContent-Type: %s; charset=UTF-8\r\n\r\n'
+                % (grenze, json.dumps(meta), grenze, ARTEN[os.path.splitext(datei)[1].lower()])).encode()
+               + inhalt + ('\r\n--%s--\r\n' % grenze).encode())
+    url = DRIVE_HOCH + ('/' + _teil(da[0]['id']) if da else '') + '?uploadType=multipart'
+    _http(url, koerper, {'Authorization': 'Bearer ' + _zugriff(),
+                         'Content-Type': 'multipart/related; boundary=' + grenze},
+          'PATCH' if da else 'POST')
+    return '%s "%s" in Drive-Ordner "%s".' % ('Aktualisiert:' if da else 'Hochgeladen:', name, ordner)
+
+
+def drive_herunterladen(a):
+    f = api(DRIVE + '/' + _teil(a['id']), {'fields': 'name,mimeType,size'})
+    name = os.path.basename(f['name']).lstrip('.') or 'datei'
+    stamm, endung = os.path.splitext(name)
+    if endung.lower() not in ARTEN:
+        raise RuntimeError('Herunterladen geht nur fuer %s.' % ', '.join(sorted(ARTEN)))
+    if int(f.get('size') or 0) > DATEI_MAX:
+        raise RuntimeError('%s ist zu gross (hoechstens 1 MB).' % name)
+    roh = api(DRIVE + '/' + _teil(a['id']), {'alt': 'media'}, roh=True)
+    ordner = os.path.expanduser(EMPFANG)
+    os.makedirs(ordner, exist_ok=True)
+    ziel, n = os.path.join(ordner, name), 1
+    while os.path.exists(ziel):       # nie etwas ueberschreiben
+        n += 1
+        ziel = os.path.join(ordner, '%s-%d%s' % (stamm, n, endung))
+    with open(ziel, 'xb') as aus:
+        aus.write(roh)
+    return 'Gespeichert: %s' % ziel
+
+
 def drive_suchen(a):
     wort = str(a.get('suche', '')).replace('\\', '\\\\').replace("'", "\\'")
     q = 'trashed = false' + (" and fullText contains '%s'" % wort if wort else '')
-    p = {'q': q, 'pageSize': 15, 'fields': 'files(id,name,mimeType,modifiedTime)'}
+    if a.get('ordner'):
+        q += " and '%s' in parents" % _ordner_id(a['ordner'])
+    p = {'q': q, 'pageSize': 50 if a.get('ordner') else 15, 'fields': 'files(id,name,mimeType,modifiedTime)'}
     if not wort:
         p['orderBy'] = 'modifiedTime desc'
     r = api(DRIVE, p)
@@ -216,14 +298,42 @@ def tabellen_lesen(a):
     return '\n'.join(' | '.join(str(z) for z in zeile) for zeile in r.get('values') or [])[:4000] or 'Leer.'
 
 
-def tabellen_anhaengen(a):
-    zeile = a.get('werte')
-    if not isinstance(zeile, list) or not zeile:
-        raise RuntimeError('werte muss eine Liste sein, z. B. ["09.12.", "Strom", 42]')
+ZEILEN_MAX = 1000
+
+
+def _zeilen(a):
+    zeilen = a.get('zeilen')
+    if not zeilen and a.get('werte'):
+        zeilen = [a['werte']]
+    if not isinstance(zeilen, list) or not zeilen or not all(isinstance(z, list) and z for z in zeilen):
+        raise RuntimeError('zeilen muss eine Liste von Zeilen sein, z. B. [["Strom", 42], ["Gas", 17]]')
+    if len(zeilen) > ZEILEN_MAX:
+        raise RuntimeError('Hoechstens %d Zeilen auf einmal.' % ZEILEN_MAX)
+    return zeilen
+
+
+def _schreiben(tid, bereich, zeilen):
     # RAW: Text bleibt Text, auch wenn er mit = beginnt (keine eingeschleusten Formeln)
-    api(SHEETS + _teil(a['id']) + '/values/' + _teil(a.get('bereich') or 'A1') + ':append?valueInputOption=RAW',
-        koerper={'values': [zeile]})
-    return 'Zeile angehaengt.'
+    api(SHEETS + _teil(tid) + '/values/' + _teil(bereich) + ':append?valueInputOption=RAW',
+        koerper={'values': zeilen})
+
+
+def tabellen_anhaengen(a):
+    zeilen = _zeilen(a)
+    _schreiben(a['id'], a.get('bereich') or 'A1', zeilen)
+    return '%d Zeile(n) angehaengt.' % len(zeilen)
+
+
+def tabellen_anlegen(a):
+    zeilen, spalten = _zeilen(a), a.get('spalten')
+    if not isinstance(spalten, list) or not spalten:
+        raise RuntimeError('spalten fehlt: die Ueberschriften als Liste.')
+    d = api(SHEETS.rstrip('/'), koerper={
+        'properties': {'title': a['name']},
+        'sheets': [{'properties': {'title': 'Liste', 'gridProperties': {'frozenRowCount': 1}}}]})
+    _schreiben(d['spreadsheetId'], 'Liste', [spalten] + zeilen)
+    return 'Tabelle "%s" mit %d Zeilen angelegt (id %s)\n%s' % (
+        a['name'], len(zeilen), d['spreadsheetId'], d.get('spreadsheetUrl', ''))
 
 
 # --- Werkzeuge --------------------------------------------------------------
@@ -232,6 +342,8 @@ def _s(beschreibung):
 
 
 _MAIL_FELDER = {'an': _s('Empfaenger'), 'betreff': _s('Betreff'), 'text': _s('Text, hoechstens %d Zeichen' % MAIL_MAX)}
+
+_ZEILEN = {'type': 'array', 'items': {'type': 'array', 'items': {}}, 'description': 'Liste von Zeilen'}
 
 # plugin -> (name, funktion, nur_lesend, beschreibung, felder, pflicht)
 WERKZEUGE = {
@@ -244,17 +356,27 @@ WERKZEUGE = {
     ],
     'drive': [
         ('suchen', drive_suchen, True, 'Dateien in Google Drive suchen (leer = zuletzt geaendert)',
-         {'suche': _s('Suchwort')}, []),
+         {'suche': _s('Suchwort'), 'ordner': _s('nur in diesem Ordner, z. B. PIpix')}, []),
         ('lesen', drive_lesen, True, 'Datei, Dokument oder Tabelle als Text lesen', {'id': _s('Datei-id')}, ['id']),
         ('anlegen', drive_anlegen, False, 'Neue Textdatei in Drive anlegen',
          {'name': _s('Dateiname'), 'text': _s('Inhalt')}, ['name', 'text']),
+        ('hochladen', drive_hochladen, False,
+         'Datei vom Pi (Markdown, Text, CSV, HTML) nach Drive laden, damit die anderen Rechner sie haben. '
+         'Gleicher Name im Ordner wird aktualisiert.',
+         {'pfad': _s('Pfad unter ~/projekte, ~/austausch oder ~/.config/pipix/berichte'),
+          'ordner': _s('Drive-Ordner, Voreinstellung PIpix')}, ['pfad']),
+        ('herunterladen', drive_herunterladen, True, 'Markdown-/Textdatei aus Drive nach ~/austausch/drive holen',
+         {'id': _s('Datei-id aus suchen')}, ['id']),
     ],
     'tabellen': [
         ('lesen', tabellen_lesen, True, 'Werte aus einer Google-Tabelle lesen (id ueber drive suchen)',
          {'id': _s('Tabellen-id'), 'bereich': _s('z. B. Blatt1!A1:D50')}, ['id']),
-        ('anhaengen', tabellen_anhaengen, False, 'Eine Zeile an eine Google-Tabelle anhaengen',
-         {'id': _s('Tabellen-id'), 'bereich': _s('Blattname'), 'werte': {'type': 'array', 'items': {}}},
-         ['id', 'werte']),
+        ('anhaengen', tabellen_anhaengen, False, 'Eine oder viele Zeilen an eine Google-Tabelle anhaengen',
+         {'id': _s('Tabellen-id'), 'bereich': _s('Blattname'), 'zeilen': _ZEILEN}, ['id', 'zeilen']),
+        ('anlegen', tabellen_anlegen, False,
+         'Neue Google-Tabelle anlegen und fuellen. Fuer Suchergebnisse, Listen, Vergleiche: alle Zeilen in einem Aufruf.',
+         {'name': _s('Titel der Tabelle'), 'spalten': {'type': 'array', 'items': {'type': 'string'}},
+          'zeilen': _ZEILEN}, ['name', 'spalten', 'zeilen']),
     ],
 }
 
@@ -284,9 +406,17 @@ def beschreibe(plugin, werkzeug, args):
             return '%s\nAn: %s\nBetreff: %s\n\n%s' % (kopf, a.get('an'), a.get('betreff'), a.get('text', '')[:MAIL_MAX])
     if plugin == 'drive' and werkzeug == 'anlegen':
         return '📄 Datei in Drive anlegen?\nName: %s\n\n%s' % (a.get('name'), a.get('text', '')[:MAIL_MAX])
-    if plugin == 'tabellen' and werkzeug == 'anhaengen':
-        return '➕ Zeile an Tabelle anhaengen?\nTabelle: %s %s\nWerte: %s' % (
-            a.get('id'), a.get('bereich', ''), a.get('werte', '')[:600])
+    if plugin == 'drive' and werkzeug == 'hochladen':
+        return '⬆️ Datei nach Drive laden?\nDatei: %s\nOrdner: %s' % (a.get('pfad'), a.get('ordner') or 'PIpix')
+    if plugin == 'tabellen' and werkzeug in ('anhaengen', 'anlegen'):
+        args = args or {}
+        zeilen = args.get('zeilen') or ([args['werte']] if args.get('werte') else [])
+        kopf = ('➕ Neue Tabelle anlegen?\nName: %s\nSpalten: %s' % (a.get('name'), args.get('spalten'))
+                if werkzeug == 'anlegen' else
+                '➕ An Tabelle anhaengen?\nTabelle: %s %s' % (a.get('id'), a.get('bereich', '')))
+        probe = '\n'.join(str(z)[:200] for z in zeilen[:10])
+        rest = '\n… und %d weitere' % (len(zeilen) - 10) if len(zeilen) > 10 else ''
+        return '%s\nZeilen: %d\n\n%s%s' % (kopf, len(zeilen), probe, rest)
     if plugin == 'github':
         if werkzeug == 'issue_anlegen':
             return '🐙 Issue auf GitHub anlegen?\nRepo: %s\nTitel: %s\n\n%s' % (
@@ -368,10 +498,13 @@ def anmelden(datei=None):
     if not c.get('client_id') or not c.get('client_secret'):
         sys.exit('Das ist keine OAuth-Client-Datei (Typ "Desktop-App").')
     nur_lesen = input('Soll PIpix nur LESEN duerfen? [J/n] ').strip().lower() not in ('n', 'nein')
+    mail = input('Auch Gmail anbinden? [j/N] ').strip().lower() in ('j', 'ja')
+    plugins = PLUGINS if mail else ('drive', 'tabellen')
+    rechte = [r for r in (RECHTE_LESEN if nur_lesen else RECHTE_ALLES) if mail or 'gmail' not in r]
     pruef, stand = secrets.token_urlsafe(48), secrets.token_urlsafe(16)
     url = 'https://accounts.google.com/o/oauth2/v2/auth?' + urllib.parse.urlencode({
         'client_id': c['client_id'], 'redirect_uri': UMLEITUNG, 'response_type': 'code',
-        'scope': ' '.join(RECHTE_LESEN if nur_lesen else RECHTE_ALLES), 'access_type': 'offline',
+        'scope': ' '.join(rechte), 'access_type': 'offline',
         'prompt': 'consent', 'state': stand, 'code_challenge_method': 'S256',
         'code_challenge': base64.urlsafe_b64encode(hashlib.sha256(pruef.encode()).digest()).decode().rstrip('=')})
     print('\n1. Diese Adresse auf deinem Rechner im Browser oeffnen und erlauben:\n\n%s\n' % url)
@@ -389,7 +522,7 @@ def anmelden(datei=None):
     _speichere({'client_id': c['client_id'], 'client_secret': c['client_secret'],
                 'refresh_token': d['refresh_token'], 'nur_lesen': nur_lesen})
     print('\nAngemeldet (%s). Plugins:' % ('nur lesen' if nur_lesen else 'lesen, Aendern nur mit Rueckfrage'))
-    eintragen()
+    eintragen(plugins)
     print('Fertig. Die client_secret-Datei kannst du jetzt loeschen. In pipix: /plugins')
 
 

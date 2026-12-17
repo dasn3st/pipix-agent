@@ -73,6 +73,7 @@ python3 ~/pipix/web_ui.py --passwort
 | Board | Canvas für freie Mindmaps; im Reiter „Aufträge“ bleibt das bisherige Kanban-Board erreichbar |
 | Ergebnisse | Alle Berichte durchsuchen, filtern, sortieren und direkt daneben lesen |
 | Maschinenraum | Zweiter Pi, Subagenten, Stärke, Modell, Telegram, neuer Chat, Systemwerte, Befehlsprotokoll, Dienste, Wecker, Pläne, Memos, Skills, Neustart |
+| Plugins | Plugin-Katalog mit Logos und ehrlichem Status. Gmail, Google Drive, Google Sheets und GitHub haben bereits PIpix-Anbindungen; Slack, Netlify, Supabase, Cloudflare, Notion, Jira/Confluence und Microsoft 365 sind als nächste Plugins vorgemerkt. Der Katalog verbindet keine Konten. |
 
 Die Trennung zwischen Chat und rechtem Bereich lässt sich ziehen. Für das Mikrofon verlangt der Browser
 Verschlüsselung: `https://<Adresse-des-Pi>:8794` öffnen und die Warnung zum selbst erzeugten Zertifikat einmal
@@ -150,6 +151,22 @@ Oben „Board“ aufklappen. Der Reiter **Canvas** ist eine freie Zeichenfläche
 
 Die Canvas-KI erstellt Vorschläge im Editor. Aus der Mindmap werden noch keine Agentenaufträge automatisch gestartet. Ein kopiertes Board-Bild kannst du mit deinem Auftrag an einen Projektchat schicken. Karten, Verbindungen und Beschriftungen werden als lesbare Daten gespeichert; die direkte Agenten-Anbindung folgt gesondert.
 
+## Lernkurve, Zeigen, Bestätigen und nächtliche Ordnung
+
+- **Lernkurve:** Das Diagramm-Symbol unten links öffnet ein Vollbild: Gedächtnis je Tag, geklappte und gescheiterte Aufträge, Werkzeuge, Berichtsqualität, gelernte Skills. Jedes Diagramm lässt sich als Tabelle zeigen. Der XP-Verlauf beginnt mit diesem Stand, ältere Werte gibt es nicht.
+- **Zeigen:** Das Auge neben dem Textfeld gibt ein Fenster deines Rechners frei. Fragst du dann „Was siehst du?“, holt sich PIpix genau ein Bild und löscht es danach. Nochmal tippen beendet die Freigabe. Braucht die https-Adresse und einen Rechner-Browser.
+- **Bestätigen:** Freigabefragen erscheinen im Web-Chat mit dem ganzen Befehl und den Knöpfen „Ausführen“ und „Nein“. Ein getipptes „ja“ oder „nein“ gilt auch, wenn genau eine Frage offen ist und kein fremder Text im Spiel war. Nach 15 Minuten verfällt die Frage.
+- **Mindmaps vom Agenten:** „Leg mir eine Mindmap an“ genügt; er kann sie auch ändern und löschen. Ältere Stände bleiben erhalten, Gelöschtes liegt im Papierkorb und kommt auf Zuruf zurück. `.canvas`-Dateien in Projektordnern erscheinen nach höchstens einer Minute im Board.
+- **Ergebnisse:** Neben Berichten stehen dort auch Mindmaps und Dateien aus den Projekten. Programmcode und Lerndaten bleiben draußen.
+- **Nächtliche Ordnung:** Um 3 Uhr bekommen neue Nachrichten feinere Hashtags, eindeutige Gespräche ohne Projekt wandern dorthin, dauerhafte Regeln kommen wörtlich in `wissen/absprachen.md`. Gelöscht oder umformuliert wird nichts, das Protokoll steht unter `#PIpix_Tagpflege`. `/tagpflege jetzt` startet sofort, `/tagpflege zurück` hebt den letzten Lauf auf.
+
+## PIpix benutzt deinen Rechner
+
+**Das Auge ist der Schalter:** Ist es im Web-Chat an, darf PIpix den Bildschirm ansehen, klicken, tippen und scrollen. Ist es aus, darf er nichts. Auf dem Rechner (Linux mit Wayland, z. B. Hyprland) braucht es einmalig `grim`, `wtype` und `ydotool` (unter Arch: `sudo pacman -S grim wtype ydotool`, dann `systemctl --user enable --now ydotool`) und das Skript unten mit `--dauerhaft`. Jede Aktion zeigt dort kurz eine Meldung. `sh laptop-zugang.sh --aus` schaltet den Hintergrund-Zugang ab.
+
+
+Auf dem Rechner (Linux oder Mac): `curl -o laptop-zugang.sh http://ADRESSE-DES-PI:8793/laptop-zugang.sh`, dann `sh laptop-zugang.sh kali@ADRESSE-DES-PI`. Beim ersten Mal entsteht ein Schlüssel, den du einmal auf dem Pi freischaltest (`python3 ~/pipix/zugang.py --erlauben '…'`). Dieser Schlüssel darf nur den Tunnel aufbauen, sonst nichts. Danach öffnet jeder Start ein eigenes Chrome-Fenster mit eigenem Profil, und PIpix bedient es („mach das auf meinem Rechner“). Kaufen, Senden und Anmelden fragt er wie gewohnt nach. Strg-C nimmt den Zugang weg; `zugang.py --entziehen` sperrt den Schlüssel.
+
 ## Von Chrome aufs Board
 
 Im Fenster der Erweiterung oben wählen: gleich bearbeiten, nur merken, oder nur Postkasten. Damit das ohne offene SSH-Verbindung geht, kann in der `config.json` des Mac-Helfers `"schluessel": "~/.ssh/<dein Schlüssel>"` stehen.
@@ -194,6 +211,8 @@ sudo sshd -t && sudo systemctl reload ssh
 Zurück geht es, indem man die Datei löscht und SSH neu lädt. `ssh -t pipix pipix` funktioniert danach wie vorher.
 
 ## Abschottung
+
+**Abschalten:** `{"an": false}` in `~/.config/pipix/abschottung.json`, dann `sudo systemctl restart pipix-telegram pipix-web`. Danach laufen Projektbefehle direkt auf dem System, mit Netz und überall beschreibbar, und können auch Schlüssel lesen. `sudo`, erkennbar Gefährliches und alles nach fremdem Text (Webseite, Mail, Datei) fragt weiter per Knopf. Geplante Aufgaben, Puls und der Partner-Pi bleiben im Projektordner eingesperrt.
 
 Befehle, die PIpix ohne deine Bestätigung ausführt, laufen in einer Abschottung (`bubblewrap`):
 

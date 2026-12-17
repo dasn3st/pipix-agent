@@ -9,6 +9,7 @@ import signal
 import subprocess
 import tempfile
 import time
+import unicodedata
 
 import abschottung
 
@@ -18,12 +19,16 @@ AKTUELL = ''      # Projekt, in dem gerade gearbeitet wird ('' = Allgemein); set
 VORLAGE = '# %s\n\n## Ziel\n\n## Regeln\n\n## Stand\n\n## Verlauf\n'
 CHATS = os.path.join(abschottung.CONF, 'chats.json')
 FRAGE = os.path.join(abschottung.CONF, 'projekt_frage.json')
-NAMEN = ('projekt_starten', 'datei_schreiben', 'datei_aendern', 'datei_lesen', 'projekt_befehl')
+NAMEN = ('projekt_starten', 'datei_schreiben', 'datei_anhaengen', 'datei_aendern', 'datei_lesen', 'projekt_befehl')
+VERSIONEN = os.path.join(abschottung.CONF, 'projekt-versionen')      # jede ueberschriebene Datei, die letzten 20
+ERGEBNIS_ENDUNGEN = ('.html', '.md', '.canvas', '.pdf', '.png', '.jpg', '.jpeg', '.webp', '.csv', '.xlsx', '.docx', '.pptx', '.zip', '.txt')
+# Lern- und Wachstumsdaten gehoeren in die Lernkurve, nicht in die Ergebnisse eines Projekts
+LERNDATEN = re.compile(r'lernkurve|lernlog|wachstum|reflexion|selbstkontroll', re.I)
 
 
 def schemas():
-    def t(werkzeugname, text, pflicht, **felder):
-        return {'type': 'function', 'function': {'name': werkzeugname, 'description': text, 'parameters': {
+    def t(werkzeugname, zweck, pflicht, /, **felder):
+        return {'type': 'function', 'function': {'name': werkzeugname, 'description': zweck, 'parameters': {
             'type': 'object', 'required': pflicht,
             'properties': {k: {'type': 'string', 'description': v} for k, v in felder.items()}}}}
     return [
@@ -31,10 +36,15 @@ def schemas():
           'wenn etwas gebaut, programmiert oder in Dateien abgelegt werden soll.', ['name'], name='Kurzer Ordnername'),
         t('datei_schreiben', 'Datei im offenen Projekt neu schreiben (ganzer Inhalt).', ['pfad', 'inhalt'],
           pfad='Pfad relativ zum Projekt', inhalt='Vollstaendiger Dateiinhalt'),
-        t('datei_aendern', 'Eine Stelle in einer Projektdatei ersetzen. "alt" muss genau einmal vorkommen.',
+        t('datei_anhaengen', 'Text ans Ende einer Projektdatei setzen; der vorhandene Inhalt bleibt unberuehrt. Immer so, '
+          'wenn nur etwas dazukommt (Notizen, Listen, Protokolle).', ['pfad', 'text'], pfad='Pfad relativ zum Projekt', text='Neuer Text'),
+        t('datei_aendern', 'Eine Stelle in einer Projektdatei ersetzen. "alt" muss genau einmal vorkommen. ALLES aus "alt", was '
+          'nicht auch in "neu" steht, ist danach weg. Nur etwas dazu? Dann datei_anhaengen.',
           ['pfad', 'alt', 'neu'], pfad='Pfad relativ zum Projekt', alt='Vorhandener Text', neu='Neuer Text'),
         t('datei_lesen', 'Projektdatei lesen.', ['pfad'], pfad='Pfad relativ zum Projekt', ab_zeile='Ab welcher Zeile'),
-        t('projekt_befehl', 'Befehl im Projektordner ausfuehren (bauen, testen, ansehen). Ohne Netz, ohne sudo, '
+        t('projekt_befehl', ('Befehl im Projektordner ausfuehren (bauen, testen, ansehen). Ohne Netz, ohne sudo, '
+                             if abschottung.eingeschaltet() else
+                             'Befehl auf dem Pi ausfuehren, Start im Projektordner, mit Netz und vollem Zugriff; sudo und Heikles bestaetigt dein Mensch per Knopf, ') +
           'hoechstens 120 s, keine dauerhaft laufenden Server.', ['befehl'], befehl='Shell-Befehl')]
 
 
@@ -498,14 +508,96 @@ def starten(name, wechsel=True):
 
 
 def _pfad(pfad):
-    """Voller Pfad, nur wenn er wirklich im offenen Projekt liegt."""
+    """Voller Pfad, nur wenn er wirklich im offenen Projekt liegt. Versteht auch ~/projekte/X/a.md, projekte/X/a.md und X/a.md."""
     d = aktiv()
     if not d:
         raise ValueError('Kein Projekt offen. Erst projekt_starten.')
-    ziel = os.path.realpath(os.path.join(d, str(pfad or '')))
-    if not ziel.startswith(os.path.realpath(d) + os.sep):
-        raise ValueError('Pfad liegt ausserhalb des Projekts.')
+    wurzel, ort = os.path.realpath(d), os.path.realpath(ORT)
+    roh = unicodedata.normalize('NFC', str(pfad or '').strip().strip('"\'`„“'))
+    if roh.startswith('~'):
+        roh = os.path.expanduser(roh)
+    if not os.path.isabs(roh) and not os.path.exists(os.path.join(d, roh.split('/', 1)[0])):
+        teile = roh.split('/')
+        if teile[0] == 'projekte' and len(teile) > 2:
+            teile = teile[1:]
+        if len(teile) > 1 and teile[0].lower() == AKTUELL.lower():
+            roh = '/'.join(teile[1:])
+    ziel = os.path.realpath(os.path.join(d, roh))
+    if not ziel.startswith(wurzel + os.sep):
+        anderes = os.path.relpath(ziel, ort).split(os.sep)[0] if ziel.startswith(ort + os.sep) else ''
+        if _ordner(anderes) and anderes != AKTUELL:
+            raise ValueError('Diese Datei gehoert zum Projekt „%s“, offen ist „%s“. Erst projekt_starten mit „%s“.'
+                             % (anderes, AKTUELL, anderes))
+        raise ValueError('Pfad liegt ausserhalb des Projekts „%s“ (%s). Pfade bitte relativ zum Projekt angeben.' % (AKTUELL, wurzel))
     return ziel
+
+
+def _version_sichern(ziel):
+    """Den jetzigen Stand einer Datei aufheben, bevor sie ueberschrieben wird."""
+    if not os.path.isfile(ziel) or os.path.getsize(ziel) > 5_000_000:
+        return
+    rel = os.path.relpath(ziel, os.path.realpath(aktiv()))
+    ordner = os.path.join(VERSIONEN, AKTUELL, rel.replace(os.sep, '__'))
+    os.makedirs(ordner, mode=0o700, exist_ok=True)
+    with open(ziel, 'rb') as f:
+        roh = f.read()
+    name = os.path.join(ordner, '%s-%03d' % (time.strftime('%Y%m%d-%H%M%S'), time.time_ns() // 1_000_000 % 1000))
+    with open(os.open(name, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600), 'wb') as f:
+        f.write(roh)
+    for alt in sorted(os.listdir(ordner))[:-20]:
+        os.unlink(os.path.join(ordner, alt))
+
+
+def _sicher_schreiben(ziel, inhalt):
+    """Am Stueck schreiben und zuruecklesen: Erfolg wird nur gemeldet, wenn er auf der Karte steht."""
+    _version_sichern(ziel)
+    os.makedirs(os.path.dirname(ziel), exist_ok=True)
+    rechte = os.stat(ziel).st_mode & 0o777 if os.path.exists(ziel) else 0o644
+    neu = ziel + '.neu~'
+    with open(neu, 'w', encoding='utf-8', newline='') as f:
+        f.write(inhalt)
+        f.flush()
+        os.fsync(f.fileno())
+    os.chmod(neu, rechte)
+    os.replace(neu, ziel)
+    with open(ziel, encoding='utf-8', newline='') as f:
+        if f.read() != inhalt:
+            raise OSError('Gegenprobe fehlgeschlagen, die Datei ist nicht wie gewuenscht. Frueherer Stand liegt unter %s' % VERSIONEN)
+
+
+def _bilanz(vorher, nachher):
+    """Was ist weggefallen? Das Modell soll verschluckten Text sofort sehen."""
+    weg = [z for z in vorher.split('\n') if z.strip() and z not in nachher]
+    text = '%d Zeichen (vorher %d), gegengelesen' % (len(nachher), len(vorher))
+    if weg:
+        text += '\nACHTUNG, diese %d Zeile(n) gibt es so nicht mehr. War das gewollt?\n' % len(weg)
+        text += '\n'.join('- ' + z.strip()[:160] for z in weg[:8]) + ('\n- …' if len(weg) > 8 else '')
+    return text
+
+
+def ergebnisse():
+    """Alles Vorzeigbare aus den Projektordnern fuer „Ergebnisse“ (ohne wissen/, Code und Lerndaten)."""
+    aus = []
+    for name in liste():
+        d, zahl = _ordner(name), 0
+        for wurzel, ordner, dateien in os.walk(d):
+            ordner[:] = sorted(o for o in ordner if not o.startswith('.') and o not in ('wissen', '__pycache__', 'node_modules')
+                               and not LERNDATEN.search(o))
+            for n in sorted(dateien):
+                pfad = os.path.join(wurzel, n)
+                if (n.startswith('.') or n == 'PROJEKT.md' or os.path.islink(pfad) or LERNDATEN.search(n)
+                        or os.path.splitext(n)[1].lower() not in ERGEBNIS_ENDUNGEN or zahl >= 100):
+                    continue
+                zahl += 1
+                aus.append({'projekt': name, 'pfad': os.path.relpath(pfad, d), 'ts': os.path.getmtime(pfad)})
+    return aus
+
+
+def ergebnis_pfad(name, rel):
+    """Datei fuer den Browser: nur, was auch in ergebnisse() steht."""
+    if any(e['projekt'] == name and e['pfad'] == rel for e in ergebnisse()):
+        return os.path.join(_ordner(name), rel)
+    return ''
 
 
 def _befehl(befehl):
@@ -552,18 +644,24 @@ def werkzeug(name, args):
             ab = max(1, int(args.get('ab_zeile') or 1))
             text = '\n'.join(zeilen[ab - 1:])
             return text if len(text) <= 4800 else text[:4700] + '\n… weiter ab Zeile %d' % (ab + text[:4700].count('\n'))
+        vorher = ''
+        if os.path.exists(ziel):
+            with open(ziel, encoding='utf-8', newline='') as f:
+                vorher = f.read()
         if name == 'datei_schreiben':
             inhalt = str(args.get('inhalt', ''))
-            os.makedirs(os.path.dirname(ziel), exist_ok=True)
+        elif name == 'datei_anhaengen':
+            if not str(args.get('text') or '').strip():
+                return 'Fehler: "text" fehlt. Nichts geschrieben.'
+            inhalt = vorher + ('\n' if vorher and not vorher.endswith('\n') else '') + str(args['text']).rstrip('\n') + '\n'
         else:
-            with open(ziel, encoding='utf-8') as f:
-                vorher = f.read()
             alt = str(args.get('alt', ''))
+            if 'neu' not in args:
+                return 'Fehler: "neu" fehlt. Nichts geaendert.'
             if not alt or vorher.count(alt) != 1:
-                return 'Fehler: "alt" kommt %d-mal vor, noetig ist genau einmal.' % (vorher.count(alt) if alt else 0)
-            inhalt = vorher.replace(alt, str(args.get('neu', '')))
-        with open(ziel, 'w', encoding='utf-8') as f:
-            f.write(inhalt)
-        return 'Geschrieben: %s (%d Zeichen)' % (ziel, len(inhalt))
+                return 'Fehler: "alt" kommt %d-mal vor, noetig ist genau einmal. Nichts geaendert.' % (vorher.count(alt) if alt else 0)
+            inhalt = vorher.replace(alt, str(args['neu']))
+        _sicher_schreiben(ziel, inhalt)
+        return 'Geschrieben: %s, %s' % (ziel, _bilanz(vorher, inhalt))
     except (OSError, ValueError) as e:
         return 'Fehler: %s' % e

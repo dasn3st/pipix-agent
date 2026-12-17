@@ -4,6 +4,7 @@ import contextlib
 import fcntl
 import json
 import os
+import re
 import secrets
 import time
 
@@ -52,8 +53,12 @@ def merke(kennung, **felder):
     return True
 
 
+# Der Planmodus haengt seinen Stand an jede Antwort: auf einer Karte hat der nichts verloren
+FUSSTEXT = re.compile(r'\n\s*(?:[-*_]{3,}\s*\n\s*)?(?:[#*_>\s]|📋|📌)*Stand des Plans\s*:.*\Z', re.S | re.I)
+
+
 def neu(text, **mehr):
-    text = str(text or '').strip()[:2000]
+    text = FUSSTEXT.sub('', str(text or '').strip()).strip()[:2000]
     while text.lower().startswith('[voice]'):
         text = text[7:].strip()
     if not text or text.startswith('/'):

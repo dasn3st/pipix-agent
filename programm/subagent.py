@@ -12,6 +12,7 @@ der Subagent liest nur und gibt Text zurueck. Schreiben tut der Hauptagent.
 
 Schalter: ~/.config/pipix/subagenten.json  {"an": true}
 """
+import hashlib
 import json
 import os
 import re
@@ -818,13 +819,77 @@ def packe(rest, groesse):
     return welle, spaeter
 
 
+# ---------------------------------------------------------------- Zwischensicherung
+ABLAGE = os.path.join(ORDNER, 'schwarm-zwischenstand')
+GESICHERT_STUNDEN = 6       # so lange gilt ein Teilergebnis aus einem abgebrochenen Auftrag
+
+
+def _ablage(thema, fertig=False):
+    return os.path.join(ABLAGE, 'fertig' if fertig else 'offen',
+                        hashlib.sha256(' '.join(thema.lower().split()).encode()).hexdigest()[:16] + '.json')
+
+
+def _sichern(thema, ergebnis):
+    """Jedes Teilergebnis sofort auf die Karte: ein Abbruch kostet hoechstens, was gerade laeuft."""
+    if ergebnis.get('fehler') or not ergebnis.get('text') or thema.startswith('datei:'):
+        return
+    try:
+        p = _ablage(thema)
+        os.makedirs(os.path.dirname(p), mode=0o700, exist_ok=True)
+        with open(p + '.neu', 'w', encoding='utf-8') as f:
+            json.dump(dict(ergebnis, gesucht=thema, ts=time.time()), f, ensure_ascii=False)
+        os.replace(p + '.neu', p)
+    except OSError:
+        pass
+
+
+def _gesichert(thema):
+    try:
+        with open(_ablage(thema), encoding='utf-8') as f:
+            e = json.load(f)
+        return e if time.time() - e['ts'] < GESICHERT_STUNDEN * 3600 else None
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def gesichert():
+    """Themen, die aus einem noch nicht abgeschlossenen Auftrag schon vorliegen."""
+    aus, d = [], os.path.join(ABLAGE, 'offen')
+    for n in sorted(os.listdir(d)) if os.path.isdir(d) else []:
+        try:
+            with open(os.path.join(d, n), encoding='utf-8') as f:
+                e = json.load(f)
+            if time.time() - e['ts'] < GESICHERT_STUNDEN * 3600:
+                aus.append(e['gesucht'])
+        except (OSError, ValueError, KeyError, TypeError):
+            continue
+    return aus
+
+
+def abgeliefert():
+    """Auftrag fertig: Teilergebnisse bleiben eine Woche als Rohmaterial, werden aber nicht mehr wiederverwendet."""
+    offen, fertig = os.path.join(ABLAGE, 'offen'), os.path.join(ABLAGE, 'fertig')
+    try:
+        if not os.path.isdir(offen):
+            return
+        os.makedirs(fertig, mode=0o700, exist_ok=True)
+        for n in os.listdir(offen):
+            os.replace(os.path.join(offen, n), os.path.join(fertig, n))
+        for n in os.listdir(fertig):
+            if time.time() - os.path.getmtime(os.path.join(fertig, n)) > 7 * 86400:
+                os.unlink(os.path.join(fertig, n))
+    except OSError:
+        pass
+
+
 def starte(themen, max_parallel=None, frist=FRIST):
     """Alle Themen recherchieren, in Wellen passend zur Art der Aufgabe und zur gelernten Groesse.
 
     Rueckgabe: Liste von dicts (thema, text, quellen, dauer) oder fehler, in Reihenfolge der Themen."""
     groesse = max_parallel or parallel()
     themen = [str(t).strip() for t in (themen or []) if str(t).strip()][:max(2 * plaetze(), groesse)]   # faellt der Partner aus, alles selbst, in Wellen
-    rest, ergebnisse = list(enumerate(themen)), {}
+    vorher = {nr: dict(e, gesichert=True) for nr, e in ((nr, _gesichert(t)) for nr, t in enumerate(themen)) if e}
+    rest, ergebnisse = [(nr, t) for nr, t in enumerate(themen) if nr not in vorher], dict(vorher)
     while rest:
         welle, rest = packe(rest, groesse)
         teil = _welle([t for _, t in welle], frist)
@@ -840,7 +905,9 @@ def starte(themen, max_parallel=None, frist=FRIST):
 def _welle(themen, frist):
     """Eine Welle Subagenten gleichzeitig starten und einsammeln."""
     if len(themen) == 1:
-        return [recherchiere(themen[0], frist)]
+        e = recherchiere(themen[0], frist)
+        _sichern(themen[0], e)
+        return [e]
 
     procs = []
     for thema in themen:
@@ -873,7 +940,9 @@ def _welle(themen, frist):
 
 if __name__ == '__main__':
     if len(sys.argv) > 2 and sys.argv[1] == '--einmal':
-        print(json.dumps(recherchiere(sys.argv[2]), ensure_ascii=False))
+        e = recherchiere(sys.argv[2])
+        _sichern(sys.argv[2], e)          # im Kind: ueberlebt, auch wenn der Bot vor dem Einsammeln stirbt
+        print(json.dumps(e, ensure_ascii=False))
     elif len(sys.argv) > 1 and sys.argv[1] == '--an':
         print('Subagenten:', 'AN' if setze(True) else 'AUS')
     elif len(sys.argv) > 1 and sys.argv[1] == '--aus':

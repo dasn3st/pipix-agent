@@ -1128,6 +1128,43 @@ def bauen(titel, inhalt, untertitel='', videos=None, quellen=None, bilder=None,
             'kauf': len(kauf or [])}
 
 
+def entwurf_ordner():
+    """Hier liegt ein Bericht, bis er geprueft ist. Nichts daraus erscheint unter „Ergebnisse“."""
+    d = os.path.join(CONF, 'bericht-entwuerfe')
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    for n in os.listdir(d):
+        p = os.path.join(d, n)
+        if os.path.isfile(p) and time.time() - os.path.getmtime(p) > 7 * 86400:
+            os.unlink(p)
+    return d
+
+
+def entwurf_sichern(titel, inhalt):
+    with open(os.path.join(entwurf_ordner(), _slug(titel) + '-entwurf.md'), 'w', encoding='utf-8') as f:
+        f.write(inhalt)
+
+
+def freigeben(r, titel):
+    """Geprueften Entwurf veroeffentlichen. Erst ab hier sieht ihn der Mensch."""
+    os.makedirs(ORDNER, exist_ok=True)
+    name = _dateiname(ORDNER, titel)
+    ziel = {art: os.path.join(ORDNER, name + '.' + art) for art in ('md', 'html')}
+    if PROJEKT:
+        zu = _zuordnung()
+        zu[name] = PROJEKT
+        with open(os.path.join(os.path.dirname(ORDNER), 'berichte_projekt.json'), 'w', encoding='utf-8') as f:
+            json.dump(zu, f, ensure_ascii=False)
+    for art in ziel:
+        os.replace(r[art], ziel[art])
+    return dict(r, name=name, **ziel)
+
+
+def vorpruefung(inhalt, quellen=None, videos=None):
+    """Kennzahlen aus dem Text allein, ohne Netz und ohne Seite: reicht, um vor dem Bauen zu urteilen."""
+    alle = set(quellen or []) | set(re.findall(r'\((https?://[^)\s]+)\)', inhalt))
+    return {'woerter': _woerter(inhalt), 'quellen': len(alle), 'videos': len(videos or []), 'bilder': None}
+
+
 def _titel_aus_md(pfad):
     """Echten Titel aus der Markdown-Fassung lesen, sonst aus dem Dateinamen."""
     try:
@@ -1177,6 +1214,24 @@ def protokoll(ergebnis, maengel=None, hinweise=None, titel='', anlaeufe=0, video
     return eintrag
 
 
+def bewertung_text():
+    """Was der Mensch von den letzten Ergebnissen haelt."""
+    try:
+        with open(os.path.join(os.path.dirname(QUALITAET), 'bewertungen.json'), encoding='utf-8') as f:
+            l = sorted(json.load(f).values(), key=lambda b: b.get('ts', 0))[-20:]
+        if not l:
+            return ''
+        zeilen = ['BEWERTUNG DURCH DEN MENSCHEN (1-5 Sterne, Schnitt %.1f aus %d). Mach mehr wie bei den guten, '
+                  'aendere etwas bei den schwachen:' % (sum(b['sterne'] for b in l) / len(l), len(l))]
+        for wort, passt in (('gut', lambda n: n >= 4), ('schwach', lambda n: n <= 2)):
+            titel = [str(b.get('titel', ''))[:80] for b in l if passt(b['sterne'])][-3:]
+            if titel:
+                zeilen.append('- %s: %s' % (wort, '; '.join(titel)))
+        return '\n'.join(zeilen)
+    except Exception:
+        return ''
+
+
 def erfahrung_text(anzahl=3):
     """Die letzten Berichte als Selbstkontrolle — das bekommt der Agent zu lesen."""
     try:
@@ -1212,6 +1267,9 @@ def erfahrung_text(anzahl=3):
             % ('\n'.join(zeilen), lehre))
 
 
+WOERTER_JE_QUELLE = 350
+
+
 def pruefen(ergebnis, titel, inhalt, kauf=None):
     """Prueft einen fertigen Bericht gegen die Qualitaetsvorgaben.
 
@@ -1229,6 +1287,9 @@ def pruefen(ergebnis, titel, inhalt, kauf=None):
         maengel.append('Nur %d Abschnitte (mindestens 6).' % abschnitte)
     if not ergebnis.get('quellen'):
         maengel.append('Keine Quellen. Jede Behauptung braucht einen Link.')
+    elif woerter > WOERTER_JE_QUELLE * ergebnis['quellen']:
+        maengel.append('Zu duenn belegt: %d Quellen fuer %d Woerter (hoechstens %d Woerter je Quelle).'
+                       % (ergebnis['quellen'], woerter, WOERTER_JE_QUELLE))
     elif ergebnis['quellen'] < 5:
         hinweise.append('Nur %d Quellen — fuer einen Vergleich duerften es mehr sein.'
                         % ergebnis['quellen'])
@@ -1237,7 +1298,7 @@ def pruefen(ergebnis, titel, inhalt, kauf=None):
     elif ergebnis['videos'] < 6:
         hinweise.append('Nur %d Videos — angestrebt sind zehn. Such mit anderen Begriffen '
                         'weiter (Geraet, Hersteller, Test, Vergleich).' % ergebnis['videos'])
-    if not ergebnis.get('bilder'):
+    if ergebnis.get('bilder', 0) == 0:
         hinweise.append('Keine Bilder eingebettet — die Seite wirkt dadurch textlastiger.')
     if not kauf and re.search(r'\b(kauf|preis|kostet|EUR|Euro|Dollar|Haendler|'
                               r'Raspberry|ESP32|Pi Zero|Hardware|Geraet)\b',

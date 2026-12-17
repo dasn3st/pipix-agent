@@ -3,9 +3,10 @@
 
 Passwort setzen (am Pi): python3 ~/pipix/web_ui.py --passwort
 Fuer das Mikrofon verlangt der Browser https: zweiter Port mit eigenem Zertifikat (Warnung einmal bestaetigen).
-Die Seite schreibt nur in die Inbox (wie Display und Terminal). Befehle mit "/" nimmt sie nicht an,
-und Bestaetigungen fuer riskante Befehle gibt es hier nicht."""
+Die Seite schreibt nur in die Inbox (wie Display und Terminal). Befehle mit "/" nimmt sie nur aus einer kurzen Liste an.
+Riskante Befehle bestaetigt man hier mit einem eigenen Knopf, der zu genau einer offenen Frage gehoert."""
 import base64
+import blick
 import getpass
 import hashlib
 import hmac
@@ -13,6 +14,7 @@ import http.server
 import ipaddress
 import json
 import os
+import lernkurve
 import projekt
 import verwalten
 import re
@@ -39,6 +41,7 @@ import gespraech                                   # noqa: E402
 import kanban                                      # noqa: E402
 import denkbrett                                   # noqa: E402
 import denkbrett_ki                                # noqa: E402
+import plugins_web                                 # noqa: E402
 import kalender                                    # noqa: E402
 import vorlesen                                    # noqa: E402
 import subagent                                    # noqa: E402
@@ -159,6 +162,28 @@ def berichte_ordner():
     return os.path.join(ORDNER, 'berichte')
 
 
+def bewertungen():
+    d = lese('bewertungen.json', {})
+    return d if isinstance(d, dict) else {}
+
+
+def bewerte(name, sterne):
+    """1 bis 5 Sterne je Ergebnis, 0 nimmt die Bewertung zurueck."""
+    treffer = next((e for e in berichte() if e['name'] == name), None)
+    if not treffer or type(sterne) is not int or not 0 <= sterne <= 5:
+        return 'Dieses Ergebnis kann ich nicht bewerten.'
+    d = bewertungen()
+    if sterne:
+        d[name] = {'sterne': sterne, 'ts': time.time(), 'titel': treffer['titel']}
+    else:
+        d.pop(name, None)
+    ziel = os.path.join(ORDNER, 'bewertungen.json')
+    with open(ziel + '.neu', 'w', encoding='utf-8') as f:
+        json.dump(d, f, ensure_ascii=False)
+    os.replace(ziel + '.neu', ziel)
+    return ''
+
+
 def berichte():
     """Die neuesten Berichte, je Thema mit HTML- und Markdown-Fassung."""
     d, aus = berichte_ordner(), {}
@@ -169,7 +194,9 @@ def berichte():
             e[endung[1:]] = True
             e['ts'] = max(e['ts'], os.path.getmtime(os.path.join(d, name)))
     liste = sorted(aus.values(), key=lambda e: -e['ts'])[:200]
+    noten = bewertungen()
     for e in liste:
+        e['sterne'] = (noten.get(e['name']) or {}).get('sterne', 0)
         titel = kurz = ''
         try:
             with open(os.path.join(d, e['name'] + '.md'), encoding='utf-8', errors='replace') as f:
@@ -194,6 +221,42 @@ def berichte():
     return liste
 
 
+DATEI_TYPEN = {'.html': 'text/html', '.md': 'text/plain', '.txt': 'text/plain', '.csv': 'text/plain', '.png': 'image/png',
+               '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp'}
+
+
+def weitere_ergebnisse():
+    """Alles, was sonst in Projekten entstanden ist: Mindmaps und Dateien. Erscheint von allein unter „Ergebnisse“."""
+    aus = []
+    for m in denkbrett.liste():
+        aus.append({'name': 'mindmap-' + m['id'], 'titel': m['titel'], 'ts': m['ts'], 'projekt': m['projekt'], 'mindmap': m['id'],
+                    'kurz': '%d Karten' % m['karten']})
+    for e in projekt.ergebnisse():
+        endung = os.path.splitext(e['pfad'])[1].lower()
+        if endung != '.canvas':                 # die liegen schon als Mindmap oben
+            aus.append({'name': 'datei-%s/%s' % (e['projekt'], e['pfad']), 'titel': e['pfad'], 'ts': e['ts'], 'projekt': e['projekt'],
+                        'datei': e['pfad'], 'zeigen': endung in DATEI_TYPEN, 'kurz': ''})
+    return [dict(e, html=False, md=False, auto=False, alt=False) for e in aus]
+
+
+def offene_frage():
+    """Die Rueckfrage, auf die der Agent gerade wartet, vollstaendig, oder None."""
+    f = lese('bestaetigung.json', {})
+    if not isinstance(f, dict) or not f.get('kennung') or time.time() - float(f.get('ts') or 0) > 900:
+        return None
+    return {'kennung': str(f['kennung']), 'text': str(f.get('text') or ''), 'befehl': str(f.get('befehl') or ''),
+            'anzeige': bool(f.get('anzeige'))}
+
+
+def bestaetigen(daten):
+    f = offene_frage()
+    if daten.get('wahl') not in ('ja', 'nein') or not f or not hmac.compare_digest(f['kennung'], str(daten.get('kennung') or '')):
+        return 'Diese Frage ist nicht mehr offen.'
+    _inbox('web', '/%s %s' % (daten['wahl'], f['kennung']))
+    schreibe('bestaetigung.json', {})           # jeder Knopf gilt nur einmal
+    return ''
+
+
 def bericht_pfad(name):
     """Nur Dateien, die wirklich im Berichte-Ordner liegen - kein Pfad aus der Anfrage."""
     d = berichte_ordner()
@@ -204,28 +267,51 @@ def bericht_pfad(name):
     return ''
 
 
+def wartend():
+    """Abgeschickt, aber noch nicht dran: soll sofort im Chat stehen."""
+    inbox, aus = os.path.join(ORDNER, 'inbox'), []
+    try:
+        namen = sorted(os.listdir(inbox))
+    except OSError:
+        return aus
+    for name in namen:
+        stamm = name.split('-')[0]
+        if not name.endswith('-web.txt') or name != stamm + '-web.txt' or not stamm.isdigit():
+            continue
+        try:
+            with open(os.path.join(inbox, name), encoding='utf-8') as f:
+                text = f.read().strip()
+        except OSError:
+            continue
+        if text and not text.startswith('/'):
+            aus.append({'ts': int(stamm) / 1e9, 'du': True, 'quelle': 'web', 'text': text,
+                        'tags': [], 'projekt': '', 'chat': '', 'wartet': True})
+    return aus
+
+
 def stand():
     zustand = lese('state.json', {})
-    offen = lese('bestaetigung.json', {})
+    frage = offene_frage()
     wo, chat = projekt.wahl('web'), projekt.chatwahl('web')
     return {'planen': bool(projekt.planen_seit('web')), 'fest': projekt.fest('web'), 'projekt': wo, 'frisch': projekt.frisch(chat),
             'beschreibung': projekt.kurzbeschreibung(wo) if wo else '',
             'abschnitte': projekt.abschnitte(wo) if wo else None,
             'eingang': [[n.get('ts', 0), n.get('projekt', ''), n.get('chat', '')] for n in gespraech.letzte(400)
-                        if n.get('rolle') == 'pipix'], 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text'), 'projekt': n.get('projekt', ''), 'chat': n.get('chat', '')}
+                        if n.get('rolle') == 'pipix'], 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text'), 'tags': n.get('tags') or [], 'projekt': n.get('projekt', ''), 'chat': n.get('chat', '')}
                             for n in [n for n in gespraech.letzte(400)
-                                      if (n.get('projekt', '') == wo and n.get('chat', '') == chat) or (not wo and n.get('aus') == chat)][-(150 if wo else 40):]],
+                                      if (n.get('projekt', '') == wo and n.get('chat', '') == chat) or (not wo and n.get('aus') == chat)][-(150 if wo else 40):]] + wartend(),
             'arbeitet': bool(zustand.get('busy')), 'gerade': str(zustand.get('text') or '')[:200],
-            'bestaetigung': bool(offen.get('kennung')) and time.time() - float(offen.get('ts') or 0) < 600,
+            'bestaetigung': bool(frage), 'frage': frage, 'blick': blick.wunsch(),
             'pis': pis(),
             'schalter': {'subagenten': subagent.ist_an(), 'stufe': subagent.stufe(),
                          'team': bool(lese('team_auto.json', {}).get('an', True))},
             'stufen': list(subagent.STUFEN)}
 
 
+OHNE_TAG_MARKE = 'Normalerweise darf ich das nicht bearbeiten'     # wie in bot.py: die Antwort auf eine Nachricht ohne #
 # Harmlose Befehle fuer den Web-Chat (Neustart, Ausschalten, WLAN usw. bleiben draussen)
 WEB_BEFEHLE = ('/plan', '/hashtag', '/planen', '/projekte', '/projekt', '/neu', '/kompakt', '/stopp', '/status', '/merke', '/suche', '/termine',
-               '/skills', '/memos', '/puls')
+               '/skills', '/memos', '/puls', '/tagpflege')
 
 
 def nachricht(text):
@@ -879,7 +965,7 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
     def log_message(self, *a):
         pass
 
-    def _raus(self, code, inhalt, typ='application/json', cookie=None, csp=None):
+    def _raus(self, code, inhalt, typ='application/json', cookie=None, csp=None, laden=''):
         roh = inhalt if isinstance(inhalt, bytes) else json.dumps(inhalt, ensure_ascii=False).encode()
         self.send_response(code)
         self.send_header('Content-Type', typ + '; charset=utf-8')
@@ -890,6 +976,8 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         self.send_header('X-Content-Type-Options', 'nosniff')
         self.send_header('Referrer-Policy', 'no-referrer')
         self.send_header('Content-Security-Policy', csp or "default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; frame-src 'self'; base-uri 'none'; form-action 'self'")
+        if laden:
+            self.send_header('Content-Disposition', "attachment; filename*=UTF-8''" + urllib.parse.quote(laden))
         if cookie:
             self.send_header('Set-Cookie', cookie)
         self.end_headers()
@@ -933,6 +1021,9 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         if pfad == '/':
             with open(os.path.join(HIER, 'web_ui.html'), 'rb') as f:
                 return self._raus(200, f.read(), 'text/html')
+        if pfad in ('/laptop-zugang.sh', '/rechner-helfer.py'):   # nichts Geheimes: der Rechner holt sie mit curl, ohne Anmeldung
+            with open(os.path.join(HIER, 'laptop-zugang.sh' if pfad.endswith('.sh') else 'rechner_helfer.py'), 'rb') as f:
+                return self._raus(200, f.read(), 'text/plain; charset=utf-8')
         if pfad == '/stand':
             if not self._angemeldet():
                 return self._raus(401, {'eingerichtet': bool(lese('web.json', {}).get('hash'))})
@@ -1020,6 +1111,37 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
             return self._raus(200, maschine())
+        if pfad in ('/lernkurve', '/lernkurve/daten'):
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            if pfad == '/lernkurve/daten':
+                return self._raus(200, lernkurve.daten())
+            with open(os.path.join(HIER, 'lernkurve.html'), 'rb') as f:
+                return self._raus(200, f.read(), 'text/html', csp="default-src 'none'; script-src 'unsafe-inline'; "
+                                  "style-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'none'; "
+                                  "frame-ancestors 'self'")
+        if pfad == '/projektdatei':
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            frage = urllib.parse.parse_qs(urllib.parse.urlsplit(self.path).query)
+            rel = frage.get('f', [''])[0]
+            datei, typ = projekt.ergebnis_pfad(frage.get('p', [''])[0], rel), DATEI_TYPEN.get(os.path.splitext(rel)[1].lower())
+            if datei and os.path.getsize(datei) <= 30_000_000:
+                with open(datei, 'rb') as f:
+                    return self._raus(200, f.read(), typ or 'application/octet-stream', csp=BERICHT_CSP,
+                                      laden='' if typ else os.path.basename(rel))
+        if pfad == '/plugins':
+            if not self._angemeldet():
+                return self._raus(401, {'fehler': 'bitte anmelden'})
+            return self._raus(200, {'katalog': plugins_web.katalog()})
+        if pfad.startswith('/plugin-icon/'):
+            name = pfad[len('/plugin-icon/'):]
+            if not re.fullmatch(r'[a-z0-9-]{1,32}', name):
+                return self._raus(404, {'fehler': 'nicht gefunden'})
+            datei = os.path.join(HIER, 'icons', 'plugins', name + '.svg')
+            if os.path.isfile(datei):
+                with open(datei, 'rb') as f:
+                    return self._raus(200, f.read(), 'image/svg+xml')
         if pfad in ('/berichte', '/projekte') or pfad.startswith('/bericht/'):
             if not self._angemeldet():
                 return self._raus(401, {'fehler': 'bitte anmelden'})
@@ -1028,7 +1150,7 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                     return self._raus(401, {'fehler': 'bitte anmelden'})
                 return self._raus(200, {'projekte': projekt.uebersicht()})
             if pfad == '/berichte':
-                return self._raus(200, {'liste': berichte(), 'unfertig': unfertig.liste()})
+                return self._raus(200, {'liste': berichte() + weitere_ergebnisse(), 'unfertig': unfertig.liste()})
             datei = bericht_pfad(urllib.parse.unquote(pfad[len('/bericht/'):]))
             if datei:
                 with open(datei, 'rb') as f:
@@ -1042,7 +1164,7 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
         if not self._darf() or (herkunft and herkunft.split('://', 1)[-1] != self.headers.get('Host')) \
                 or not (self.headers.get('Content-Type') or '').startswith('application/json'):
             return self._raus(403, {'fehler': 'abgelehnt'})
-        gross = self.path in ('/datei', '/sprache', '/denkbrett', '/denkbrett/bild')
+        gross = self.path in ('/datei', '/sprache', '/denkbrett', '/denkbrett/bild', '/blick')
         if gross and not self._angemeldet():               # erst pruefen, dann die grossen Daten lesen
             self.close_connection = True
             return self._raus(401, {'fehler': 'bitte anmelden'})
@@ -1125,7 +1247,8 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
                 offen = []
                 def holen(l):
                     for i, e in enumerate(l[:-1]):
-                        if abs(e.get('ts', 0) - ts) < 1e-4 and str(l[i + 1].get('text', '')).startswith('Ohne Hashtag'):
+                        if abs(e.get('ts', 0) - ts) < 1e-4 and str(l[i + 1].get('text', '')).startswith('Ohne Hashtag')\
+                                or abs(e.get('ts', 0) - ts) < 1e-4 and OHNE_TAG_MARKE in str(l[i + 1].get('text', '')):
                             offen.append(e.get('text', ''))
                             del l[i:i + 2]
                             return
@@ -1143,8 +1266,17 @@ class Anfrage(http.server.BaseHTTPRequestHandler):
             if projekt.starten(name).startswith('Fehler'):
                 return self._raus(400, {'fehler': 'Diesen Namen kann ich nicht anlegen.'})
             return self._raus(200, {'name': projekt.finde(projekt.sauber(name))})
+        if self.path == '/bewerten':
+            fehler = bewerte(str(daten.get('name')), daten.get('sterne'))
+            return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
         if self.path == '/nachricht':
             fehler = nachricht(daten.get('text'))
+            return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
+        if self.path == '/bestaetigen':
+            fehler = bestaetigen(daten)
+            return self._raus(409 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
+        if self.path == '/blick':
+            fehler = blick.annehmen(str(daten.get('id')), daten.get('bild')) if daten.get('id') else blick.melden(daten.get('an') is True)
             return self._raus(400 if fehler else 200, {'fehler': fehler} if fehler else {'ok': True})
         if self.path == '/datei':
             fehler = anhang(daten)

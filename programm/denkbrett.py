@@ -191,7 +191,8 @@ def pruefen(d):
     return erg
 
 
-def speichern(d):
+def speichern(d, sichern=False):
+    """sichern=True (Agent, Wiederherstellen): der vorige Stand wird immer als Version aufgehoben."""
     canvas = pruefen(d.get('canvas'))
     k = d.get('id') or secrets.token_hex(8)
     p = _pfad(k)
@@ -231,8 +232,79 @@ def speichern(d):
                 raise Denkfehler('Die Sicherungsdatei ist gesperrt.')
             shutil.copyfile(p, sicher)
             os.chmod(sicher, 0o600)
+            _version(k, p, sichern)
         os.replace(temp, p)
     return laden(k)
+
+
+VERSIONEN_MAX = 30
+VERSION_ABSTAND = 600      # beim Tippen speichert die Seite laufend: dann hoechstens alle 10 Minuten eine Version
+
+
+def _unterordner(name):
+    d = os.path.join(_ort(), name)
+    if os.path.islink(d):
+        raise Denkfehler('Der Sicherungsordner ist gesperrt.')
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    return d
+
+
+def versionen(kennung):
+    """Aufgehobene Staende einer Mindmap, neueste zuerst."""
+    _pfad(kennung)
+    d = os.path.join(_ort(), 'versionen', kennung)
+    return sorted((n for n in os.listdir(d) if re.fullmatch(r'\d{13}\.canvas', n)), reverse=True) if os.path.isdir(d) else []
+
+
+def _version(kennung, p, immer):
+    d = os.path.join(_unterordner('versionen'), kennung)
+    os.makedirs(d, mode=0o700, exist_ok=True)
+    alte = versionen(kennung)
+    if not immer and alte and time.time() - int(alte[0][:13]) / 1000 < VERSION_ABSTAND:
+        return
+    ziel = os.path.join(d, '%013d.canvas' % (time.time() * 1000))
+    shutil.copyfile(p, ziel)
+    os.chmod(ziel, 0o600)
+    for n in versionen(kennung)[VERSIONEN_MAX:]:
+        os.unlink(os.path.join(d, n))
+
+
+def wiederherstellen(kennung, schritte=1):
+    """Einen frueheren Stand zurueckholen; der jetzige wird vorher selbst zur Version. Geht auch nach dem Loeschen."""
+    p, alle = _pfad(kennung), versionen(kennung)
+    if not os.path.exists(p):
+        korb = os.path.join(_unterordner('papierkorb'), kennung + '.canvas')
+        if not os.path.isfile(korb) or os.path.islink(korb):
+            raise Denkfehler('Diese Mindmap gibt es nicht.', 404)
+        with _sperre():
+            os.replace(korb, p)
+        return laden(kennung)
+    if not 1 <= int(schritte) <= len(alle):
+        raise Denkfehler('Es gibt %d fruehere Staende.' % len(alle))
+    alt, jetzt = _lesen(os.path.join(_ort(), 'versionen', kennung, alle[int(schritte) - 1])), laden(kennung)
+    m = alt.get('_pipix', {})
+    return speichern({'id': kennung, 'titel': m.get('titel') or jetzt['titel'], 'projekt': m.get('projekt', ''),
+                      'version': jetzt['version'], 'canvas': alt, 'ansicht': m.get('ansicht') or {}}, sichern=True)
+
+
+def loeschen(kennung):
+    """In den Papierkorb, nicht weg."""
+    p = _pfad(kennung)
+    with _sperre():
+        if not os.path.isfile(p):
+            raise Denkfehler('Diese Mindmap gibt es nicht.', 404)
+        os.replace(p, os.path.join(_unterordner('papierkorb'), kennung + '.canvas'))
+
+
+def papierkorb():
+    d, aus = os.path.join(_ort(), 'papierkorb'), []
+    for n in os.listdir(d) if os.path.isdir(d) and not os.path.islink(d) else []:
+        if n.endswith('.canvas') and ID.fullmatch(n[:-7]):
+            try:
+                aus.append(_kurz(_lesen(os.path.join(d, n)), n[:-7]))
+            except (Denkfehler, OSError, ValueError, TypeError):
+                continue
+    return aus
 
 
 def bild_pfad(datei):

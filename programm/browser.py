@@ -6,8 +6,13 @@ gesteuert ueber seine eigene Schnittstelle (--remote-debugging-pipe, kein offene
 Sein ganzer Verkehr laeuft durch einen kleinen Filter in diesem Prozess: nur oeffentliche Adressen, nichts
 aus dem Heimnetz. Was kauft, bezahlt, sendet, loescht oder anmeldet, wird erst gefragt (Nachfrage).
 Passwoerter, Karten- und Kontonummern tippt er nie.
+
+Mit fern=True bedient er stattdessen den Chrome auf dem Rechner des Menschen. Den gibt der Mensch dort mit
+laptop-zugang.sh frei: ein eigenes Chrome-Profil, erreichbar nur ueber einen SSH-Tunnel auf 127.0.0.1:FERN_PORT
+des Pi. Kein offener Port im Netz; Strg-C auf dem Rechner nimmt den Zugang weg.
 """
 import base64
+import hashlib
 import contextlib
 import fcntl
 import ipaddress
@@ -34,6 +39,7 @@ HEIKEL = re.compile(r'kauf|bestell|bezahl|zahlungspflichtig|\bbuy\b|order|\bpay|
                     r'sign.?(in|up)|registrier|konto erstellen|absend|\bsend|submit|ver(oe|ö)ffentlich|publish|\bpost(en)?\b|'
                     r'l(oe|ö)sch|delete|entfern.*konto|k(ue|ü)ndig|abonn|subscri|zustimm|akzept|accept|allow|erlauben|'
                     r'best(ae|ä)tig|confirm|buchen|reservier|\bbook\b|spende|donat', re.I)
+FERN_PORT = int(os.environ.get('PIPIX_FERN_PORT', '9223'))
 KASSE = re.compile(r'checkout|kasse|payment|bezahl|warenkorb|/cart|order', re.I)
 
 
@@ -76,6 +82,125 @@ def profil_sperre():
     finally:
         if fd is not None:
             os.close(fd)
+
+
+def fern_adresse():
+    """Pfad der Browser-Schnittstelle, wenn der Rechner des Menschen gerade freigegeben ist, sonst ''."""
+    try:
+        with socket.create_connection(('127.0.0.1', FERN_PORT), timeout=3) as s:
+            s.sendall(b'GET /json/version HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nConnection: close\r\n\r\n' % FERN_PORT)
+            roh = b''
+            while len(roh) < 65536:               # Chrome haelt die Verbindung offen: nach Content-Length aufhoeren
+                teil = s.recv(8192)
+                if not teil:
+                    break
+                roh += teil
+                kopf, _, koerper = roh.partition(b'\r\n\r\n')
+                laenge = re.search(rb'(?im)^content-length:\s*(\d+)', kopf)
+                if _ and laenge and len(koerper) >= int(laenge.group(1)):
+                    break
+        url = json.loads(roh.split(b'\r\n\r\n', 1)[1]).get('webSocketDebuggerUrl', '')
+        return urllib.parse.urlsplit(url).path if url.startswith('ws://') else ''
+    except (OSError, ValueError, IndexError, AttributeError):
+        return ''
+
+
+class _Fern:
+    """Sieht fuer Browser aus wie der Chromium-Prozess mit seinen Rohren, redet aber per WebSocket durch den Tunnel."""
+    pid = None
+
+    def __init__(self, pfad):
+        self.s = socket.create_connection(('127.0.0.1', FERN_PORT), timeout=10)
+        schluessel = base64.b64encode(os.urandom(16)).decode()
+        self.s.sendall(('GET %s HTTP/1.1\r\nHost: 127.0.0.1:%d\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n'
+                        'Sec-WebSocket-Key: %s\r\nSec-WebSocket-Version: 13\r\n\r\n' % (pfad, FERN_PORT, schluessel)).encode())
+        kopf = b''
+        while b'\r\n\r\n' not in kopf:
+            teil = self.s.recv(4096)
+            if not teil or len(kopf) > 16384:
+                raise BrowserFehler('Der Rechner antwortet nicht. Ist der Zugang noch offen?')
+            kopf += teil
+        kopf, self.rest = kopf.split(b'\r\n\r\n', 1)
+        soll = base64.b64encode(hashlib.sha1((schluessel + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').encode()).digest())
+        if b' 101 ' not in kopf.split(b'\r\n')[0] or soll not in kopf:
+            self.s.close()
+            raise BrowserFehler('Der Chrome auf dem Rechner hat die Verbindung abgelehnt.')
+        self.s.settimeout(None)
+        self.lesen, schreiben = os.pipe()
+        self.stdout, self.stdin, self.zu, self.sperre, self.puffer = self, self, False, threading.Lock(), b''
+        threading.Thread(target=self._pumpe, args=(schreiben,), daemon=True).start()
+
+    # Browser liest aus stdout.fileno() und schreibt nach stdin: Nachrichten mit \0 dahinter
+    def fileno(self):
+        return self.lesen
+
+    def write(self, daten):
+        self.puffer += daten
+        *fertig, self.puffer = self.puffer.split(b'\0')
+        for m in fertig:
+            self._rahmen(1, m)
+
+    def flush(self):
+        pass
+
+    def _rahmen(self, art, nutz):
+        n, maske = len(nutz), os.urandom(4)
+        kopf = bytes([0x80 | art]) + (bytes([0x80 | n]) if n < 126 else bytes([0xfe]) + n.to_bytes(2, 'big') if n < 65536
+                                       else bytes([0xff]) + n.to_bytes(8, 'big'))
+        with self.sperre:
+            if self.zu:
+                raise OSError('zu')
+            self.s.sendall(kopf + maske + bytes(b ^ maske[i % 4] for i, b in enumerate(nutz)))
+
+    def _genau(self, n):
+        while len(self.rest) < n:
+            teil = self.s.recv(65536)
+            if not teil:
+                raise OSError('zu')
+            self.rest += teil
+        stueck, self.rest = self.rest[:n], self.rest[n:]
+        return stueck
+
+    def _pumpe(self, schreiben):
+        nachricht = b''
+        try:
+            while True:
+                a, b = self._genau(2)
+                n = b & 0x7f
+                if n >= 126:
+                    n = int.from_bytes(self._genau(2 if n == 126 else 8), 'big')
+                maske = self._genau(4) if b & 0x80 else b''
+                nutz = self._genau(n)
+                if maske:
+                    nutz = bytes(x ^ maske[i % 4] for i, x in enumerate(nutz))
+                art = a & 0x0f
+                if art == 8:
+                    break
+                if art == 9:
+                    self._rahmen(10, nutz)
+                elif art in (0, 1, 2):
+                    nachricht += nutz
+                    if a & 0x80:
+                        os.write(schreiben, nachricht + b'\0')
+                        nachricht = b''
+        except OSError:
+            pass
+        self.zu = True
+        os.close(schreiben)                    # Browser._lesen sieht das Ende wie bei einem beendeten Prozess
+
+    def poll(self):
+        return 0 if self.zu else None
+
+    def wait(self, timeout=None):
+        return 0
+
+    def kill(self):
+        self.zu = True
+        try:
+            self.s.shutdown(socket.SHUT_RDWR)
+        except OSError:
+            pass
+        self.s.close()
 
 
 class BrowserFehler(Exception):
@@ -199,9 +324,10 @@ return { titel: document.title, url: location.href, text: (document.body ? docum
 
 
 class Browser:
-    def __init__(self, live=True, konten=None):
+    def __init__(self, live=True, konten=None, fern=False):
         # konten: None = Wegwerf-Profil, 'erlaubt' = Anmeldungen, falls Schalter an und frei, 'pflicht' = nur damit
-        self.live, self.konten, self.schloss = live, konten, None
+        # fern: den freigegebenen Chrome auf dem Rechner des Menschen bedienen
+        self.live, self.konten, self.schloss, self.fern = live, konten, None, fern
         self.p = self.filter = self.profil = self.wecker = None
         self.sperre = threading.RLock()
         self.seite = None
@@ -211,6 +337,31 @@ class Browser:
         if self.p and self.p.poll() is None:
             return
         self.schliessen()
+        if self.fern:
+            pfad = fern_adresse()
+            if not pfad:
+                raise BrowserFehler('Der Rechner ist nicht freigegeben. Dort laeuft laptop-zugang.sh nicht (mehr).')
+            self.p = _Fern(pfad)
+        else:
+            self._prozess()
+        self.nr, self.offen, self.schreibsperre = 0, {}, threading.Lock()
+        self.sitzung = None
+        threading.Thread(target=self._lesen, args=(self.p,), daemon=True).start()
+        ziel = self._ruf('Target.createTarget', {'url': 'about:blank'}, sitzung=False)['targetId']
+        self.sitzung = self._ruf('Target.attachToTarget', {'targetId': ziel, 'flatten': True}, sitzung=False)['sessionId']
+        self.ziel = ziel
+        self._ruf('Page.enable')
+        self._ruf('Browser.setDownloadBehavior', {'behavior': 'deny'}, sitzung=False)
+        self._ruf('Target.setDiscoverTargets', {'discover': True}, sitzung=False)
+        self._frisch, self.host = False, ''
+        try:
+            os.remove(BILD)                               # nichts von der letzten Sitzung zeigen
+        except OSError:
+            pass
+        if self.live:
+            threading.Thread(target=self._live, args=(self.p,), daemon=True).start()
+
+    def _prozess(self):
         programm = os.environ.get('PIPIX_CHROMIUM') or shutil.which('chromium') or shutil.which('chromium-browser')
         if not programm:
             raise BrowserFehler('Kein Chromium installiert.')
@@ -241,22 +392,6 @@ class Browser:
         self.p = subprocess.Popen(['/bin/sh', '-c', 'exec "$0" "$@" 3<&0 4>&1 0</dev/null 1>/dev/null'] + args,
                                   stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                                   start_new_session=True)
-        self.nr, self.offen, self.schreibsperre = 0, {}, threading.Lock()
-        self.sitzung = None
-        threading.Thread(target=self._lesen, args=(self.p,), daemon=True).start()
-        ziel = self._ruf('Target.createTarget', {'url': 'about:blank'}, sitzung=False)['targetId']
-        self.sitzung = self._ruf('Target.attachToTarget', {'targetId': ziel, 'flatten': True}, sitzung=False)['sessionId']
-        self.ziel = ziel
-        self._ruf('Page.enable')
-        self._ruf('Browser.setDownloadBehavior', {'behavior': 'deny'}, sitzung=False)
-        self._ruf('Target.setDiscoverTargets', {'discover': True}, sitzung=False)
-        self._frisch, self.host = False, ''
-        try:
-            os.remove(BILD)                               # nichts von der letzten Sitzung zeigen
-        except OSError:
-            pass
-        if self.live:
-            threading.Thread(target=self._live, args=(self.p,), daemon=True).start()
 
     # ---- Zuschauen
     def _schreibe(self, pfad, daten):
@@ -354,6 +489,12 @@ class Browser:
             if self.p:
                 if self.p.poll() is None and getattr(self, 'sitzung', None):
                     self._knipsen()                       # letztes Bild bleibt kurz ansehbar
+                if self.fern and self.p.poll() is None:   # nur den eigenen Reiter schliessen, sein Chrome bleibt
+                    try:
+                        self._sende('Target.closeTarget', {'targetId': self.ziel}, None)
+                        time.sleep(0.3)
+                    except (BrowserFehler, AttributeError):
+                        pass
                 if self.schloss is not None and self.p.poll() is None:
                     try:                                  # sauber beenden, damit Anmeldungen gespeichert werden
                         self._sende('Browser.close', {}, None)

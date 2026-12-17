@@ -784,6 +784,7 @@ def _schwarm_eingang(p, d):
     try:
         _anzeige('Schwarm: %d Themen fuer %s' % (len(themen), p['name']), True)
         ergebnisse = subagent.starte(themen)
+        subagent.abgeliefert()
     finally:
         _schwarm_frei.release()
         _anzeige('Schwarm fertig', False)

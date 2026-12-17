@@ -1,6 +1,13 @@
 # Stand und Fahrplan
 
-Stand: 13. Dezember 2026
+Stand: 17. Dezember 2026
+
+## Mindmap-Werkzeug, Lernkurve, Zeigen, nächtliche Ordnung (17. Dezember 2026, auf dem Haupt-Pi eingespielt)
+
+- Gesamte Testsuite grün, dazu 23 neue Prüfungen; diese liefen bis auf eine auch auf dem Pi. Mit echtem Modell geprüft: Mindmap anlegen und ändern (je rund 5 s), `sed -n` lesend.
+- Nächtliche Ordnung an echten Daten: 160 Nachrichten; der erste Lauf wurde vollständig zurückgenommen, alle 771 Einträge danach unverändert.
+- Lernkurve, Bestätigungskasten, Ergebnisse und „Zeigen“ im Browser mit Testserver angesehen. „Zeigen“ nur mit nachgestelltem Fensterbild, noch nicht mit echter Bildschirmfreigabe; Handy ungeprüft.
+- Berichtsprüfung vor dem Versand und Fortsetzen abgebrochener Recherchen: nur in Tests, noch nicht mit echtem Auftrag.
 
 ## Canvas-Editor (13. Dezember 2026, auf dem Haupt-Pi eingespielt)
 
