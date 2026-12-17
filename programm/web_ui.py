@@ -7,6 +7,7 @@ Die Seite schreibt nur in die Inbox (wie Display und Terminal). Befehle mit "/" 
 Riskante Befehle bestaetigt man hier mit einem eigenen Knopf, der zu genau einer offenen Frage gehoert."""
 import base64
 import blick
+import darstellung
 import getpass
 import hashlib
 import hmac
@@ -289,17 +290,41 @@ def wartend():
     return aus
 
 
+def taetigkeit(zustand, offen):
+    """Die kleine Figur aus der CLI: was tut PIpix gerade? None = nichts."""
+    if not zustand.get('busy'):
+        return {'wort': 'kommt gleich', 'bilder': list(darstellung.GESICHTER['idle'])} if offen else None
+    typ, text, ts = 'think', '', time.time()
+    try:
+        with open(os.path.join(ORDNER, 'activity.log'), 'rb') as f:
+            f.seek(max(0, f.seek(0, 2) - 8192))
+            for z in reversed(f.read().decode('utf-8', 'replace').splitlines()):
+                try:
+                    e = json.loads(z)
+                    if e.get('typ') != 'cloud':
+                        typ, text, ts = str(e.get('typ')), str(e.get('text') or ''), float(e.get('ts', 0))
+                        break
+                except (ValueError, AttributeError):
+                    pass
+    except OSError:
+        pass
+    art = darstellung.taetigkeit(typ, text, '', time.time() - ts)
+    stimmungen, wort = darstellung.TAETIGKEIT[art]
+    return {'wort': wort, 'bilder': [b for s in stimmungen for b in darstellung.GESICHTER[s]]}
+
+
 def stand():
     zustand = lese('state.json', {})
     frage = offene_frage()
     wo, chat = projekt.wahl('web'), projekt.chatwahl('web')
-    return {'planen': bool(projekt.planen_seit('web')), 'fest': projekt.fest('web'), 'projekt': wo, 'frisch': projekt.frisch(chat),
+    offen = wartend()
+    return {'tun': taetigkeit(zustand, offen), 'planen': bool(projekt.planen_seit('web')), 'fest': projekt.fest('web'), 'projekt': wo, 'frisch': projekt.frisch(chat),
             'beschreibung': projekt.kurzbeschreibung(wo) if wo else '',
             'abschnitte': projekt.abschnitte(wo) if wo else None,
             'eingang': [[n.get('ts', 0), n.get('projekt', ''), n.get('chat', '')] for n in gespraech.letzte(400)
                         if n.get('rolle') == 'pipix'], 'chat': chat, 'baum': projekt.baum(), 'nachrichten': [{'ts': n.get('ts'), 'du': n.get('rolle') == 'du', 'quelle': n.get('quelle'), 'text': n.get('text'), 'tags': n.get('tags') or [], 'projekt': n.get('projekt', ''), 'chat': n.get('chat', '')}
                             for n in [n for n in gespraech.letzte(400)
-                                      if (n.get('projekt', '') == wo and n.get('chat', '') == chat) or (not wo and n.get('aus') == chat)][-(150 if wo else 40):]] + wartend(),
+                                      if (n.get('projekt', '') == wo and n.get('chat', '') == chat) or (not wo and n.get('aus') == chat)][-(150 if wo else 40):]] + offen,
             'arbeitet': bool(zustand.get('busy')), 'gerade': str(zustand.get('text') or '')[:200],
             'bestaetigung': bool(frage), 'frage': frage, 'blick': blick.wunsch(),
             'pis': pis(),
