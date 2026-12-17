@@ -22,7 +22,7 @@ ZIEL = os.environ.get('PIPIX_ZIEL') or os.path.dirname(os.path.abspath(__file__)
 CONF = os.environ.get('PIPIX_CONF') or os.path.expanduser('~/.config/pipix')
 SICHER = os.environ.get('PIPIX_SICHERUNGEN') or os.path.expanduser('~/.pipix-backups')
 DIENSTE = ('pipix-telegram', 'pipix-berichte', 'pipix-team', 'pipix-echo', 'pipix-antouch', 'pipix-display', 'pipix-web')
-ENDUNGEN = ('.py', '.json', '.sh', '.html', '.service', '.timer', '.png', '.gif', '.ppm')
+ENDUNGEN = ('.py', '.json', '.sh', '.html', '.service', '.timer', '.png', '.gif', '.ppm', '.svg')
 
 
 def _lese(name, sonst):
