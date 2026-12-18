@@ -31,7 +31,7 @@ class Google(unittest.TestCase):
             return {'name': '../.plan.md', 'size': '7'}
         if url == g.DRIVE and params:
             return {'files': []}
-        return {'id': 'o1', 'spreadsheetId': 't1', 'spreadsheetUrl': 'https://docs.google.com/x'}
+        return {'id': 'o1', 'presentationId': 'p1', 'documentId': 'd1', 'spreadsheetId': 't1', 'spreadsheetUrl': 'https://docs.google.com/x'}
 
     def test_tabelle_anlegen(self):
         aus = g.aufrufen('tabellen', 'anlegen', {'name': 'Funde', 'spalten': ['Was', 'Preis'],
@@ -69,6 +69,27 @@ class Google(unittest.TestCase):
         frage = g.beschreibe('tabellen', 'anlegen', {'name': 'F', 'spalten': ['a'], 'zeilen': [[i] for i in range(25)]})
         self.assertIn('Zeilen: 25', frage)
         self.assertIn('15 weitere', frage)
+
+    def test_neue_dienste(self):
+        self.assertIn('angelegt', g.aufrufen('kalender', 'anlegen', {'titel': 'Zahnarzt', 'beginn': '2026-12-24T18:00'}))
+        koerper = self.rufe[-1][2]
+        self.assertEqual(koerper['end']['dateTime'], '2026-12-24T19:00:00')
+        with self.assertRaises(RuntimeError):
+            g.aufrufen('kalender', 'anlegen', {'titel': 'x', 'beginn': 'morgen'})
+        self.assertIn('angelegt', g.aufrufen('praesentationen', 'anlegen',
+                                             {'name': 'P', 'folien': [{'titel': 'A', 'text': 'b'}]}))
+        with self.assertRaises(RuntimeError):
+            g.aufrufen('praesentationen', 'anlegen', {'name': 'P', 'folien': []})
+        with self.assertRaises(RuntimeError):
+            g.aufrufen('aufgaben', 'anlegen', {'titel': 'x', 'faellig': 'bald'})
+        g.zugang = lambda: {'nur_lesen': True}
+        for plugin in ('kalender', 'dokumente', 'praesentationen', 'aufgaben', 'kontakte'):
+            for w in g.werkzeugliste(plugin):
+                self.assertTrue(w['annotations']['readOnlyHint'], (plugin, w['name']))
+        with self.assertRaises(RuntimeError):
+            g.aufrufen('kalender', 'loeschen', {'id': '1'})
+        self.assertIn('LOESCHEN', g.beschreibe('kalender', 'loeschen', {'id': '1'}))
+        self.assertEqual(set(g.RECHTE), set(g.PLUGINS))
 
 
 if __name__ == '__main__':

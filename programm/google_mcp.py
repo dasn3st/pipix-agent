@@ -1,12 +1,13 @@
 #!/usr/bin/env python3
-"""Google-Plugins fuer PIpix: Gmail, Drive, Tabellen. Nur Standardbibliothek.
+"""Google-Plugins fuer PIpix: Gmail, Drive, Tabellen, Kalender, Dokumente, Folien, Aufgaben, Kontakte. Nur Standardbibliothek.
 
 Jedes Plugin ist ein eigener kleiner MCP-Server und laesst sich in pipix mit /plugins
 einzeln ein- und ausschalten. Was etwas veraendert, fragt immer erst nach.
 
   python3 google_mcp.py anmelden [client_secret.json]   einmalig einrichten
   python3 google_mcp.py abmelden                         Zugang widerrufen und loeschen
-  python3 google_mcp.py gmail|drive|tabellen             (startet PIpix selbst)
+  python3 google_mcp.py gmail|drive|tabellen|kalender|dokumente|
+                                     praesentationen|aufgaben|kontakte  (startet PIpix selbst)
 """
 import base64
 import hashlib
@@ -24,15 +25,28 @@ from email.message import EmailMessage
 
 ORDNER = os.path.expanduser('~/.config/pipix')
 ZUGANG = os.environ.get('PIPIX_GOOGLE') or os.path.join(ORDNER, 'google.json')
-PLUGINS = ('gmail', 'drive', 'tabellen')
+PLUGINS = ('gmail', 'drive', 'tabellen', 'kalender', 'dokumente', 'praesentationen', 'aufgaben', 'kontakte')
+STANDARD = ('drive', 'tabellen')
 UMLEITUNG = 'http://127.0.0.1:8765'
 MAIL_MAX = 1500          # so viel passt in die Rueckfrage: nichts geht ungesehen raus
 _token = ['', 0.0]
 
 _G = 'https://www.googleapis.com/auth/'
-RECHTE_LESEN = [_G + 'gmail.readonly', _G + 'drive.readonly', _G + 'spreadsheets.readonly']
-RECHTE_ALLES = [_G + 'gmail.readonly', _G + 'gmail.compose', _G + 'drive.readonly', _G + 'drive.file',
-                _G + 'spreadsheets']
+# plugin -> (Rechte nur lesen, Rechte lesen+aendern)
+RECHTE = {
+    'gmail': ([_G + 'gmail.readonly'], [_G + 'gmail.readonly', _G + 'gmail.compose']),
+    'drive': ([_G + 'drive.readonly'], [_G + 'drive.readonly', _G + 'drive.file']),
+    'tabellen': ([_G + 'spreadsheets.readonly'], [_G + 'spreadsheets']),
+    'kalender': ([_G + 'calendar.readonly'], [_G + 'calendar']),
+    'dokumente': ([_G + 'documents.readonly'], [_G + 'documents']),
+    'praesentationen': ([_G + 'presentations.readonly'], [_G + 'presentations']),
+    'aufgaben': ([_G + 'tasks.readonly'], [_G + 'tasks']),
+    'kontakte': ([_G + 'contacts.readonly'], [_G + 'contacts.readonly']),
+}
+
+
+def rechte(plugins, nur_lesen):
+    return sorted({r for p in plugins for r in RECHTE[p][0 if nur_lesen else 1]})
 
 
 def zugang():
@@ -336,6 +350,191 @@ def tabellen_anlegen(a):
         a['name'], len(zeilen), d['spreadsheetId'], d.get('spreadsheetUrl', ''))
 
 
+# --- Kalender ---------------------------------------------------------------
+KAL = 'https://www.googleapis.com/calendar/v3/calendars/primary/events'
+ZEITZONE = 'Europe/Berlin'
+
+
+def _zeit(wert):
+    w = str(wert).strip()
+    if re.fullmatch(r'\d{4}-\d\d-\d\d', w):
+        return {'date': w}
+    if not re.fullmatch(r'\d{4}-\d\d-\d\d[T ]\d\d:\d\d(:\d\d)?', w):
+        raise RuntimeError('Zeit als 2026-12-24T18:00 oder 2026-12-24 angeben.')
+    return {'dateTime': w.replace(' ', 'T') + ('' if w.count(':') > 1 else ':00'), 'timeZone': ZEITZONE}
+
+
+def kalender_termine(a):
+    p = {'singleEvents': 'true', 'orderBy': 'startTime', 'maxResults': min(int(a.get('anzahl') or 10), 25),
+         'timeMin': a.get('ab') or time.strftime('%Y-%m-%dT00:00:00Z', time.gmtime())}
+    if a.get('bis'):
+        p['timeMax'] = a['bis'] if 'T' in a['bis'] else a['bis'] + 'T23:59:59Z'
+    if a.get('ab') and 'T' not in a['ab']:
+        p['timeMin'] = a['ab'] + 'T00:00:00Z'
+    if a.get('suche'):
+        p['q'] = a['suche']
+    aus = []
+    for e in api(KAL, p).get('items') or []:
+        b = e.get('start', {})
+        aus.append('id %s | %s | %s%s' % (e['id'], (b.get('dateTime') or b.get('date', ''))[:16].replace('T', ' '),
+                                           e.get('summary', '(ohne Titel)'),
+                                           ' | ' + e['location'] if e.get('location') else ''))
+    return '\n'.join(aus) or 'Keine Termine.'
+
+
+def kalender_anlegen(a):
+    start = _zeit(a['beginn'])
+    if a.get('ende'):
+        ende = _zeit(a['ende'])
+    elif 'date' in start:
+        ende = start
+    else:
+        t = time.strptime(start['dateTime'][:16], '%Y-%m-%dT%H:%M')
+        ende = {'dateTime': time.strftime('%Y-%m-%dT%H:%M:00', time.localtime(time.mktime(t) + 3600)),
+                'timeZone': ZEITZONE}
+    k = {'summary': a['titel'], 'start': start, 'end': ende}
+    for feld, ziel in (('ort', 'location'), ('beschreibung', 'description')):
+        if a.get(feld):
+            k[ziel] = a[feld]
+    d = api(KAL, koerper=k)
+    return 'Termin "%s" angelegt (id %s).' % (a['titel'], d.get('id', '?'))
+
+
+def kalender_loeschen(a):
+    api(KAL + '/' + _teil(a['id']), methode='DELETE')
+    return 'Termin geloescht.'
+
+
+# --- Dokumente --------------------------------------------------------------
+DOCS = 'https://docs.googleapis.com/v1/documents'
+
+
+def _doktext(inhalt):
+    aus = []
+    for el in inhalt or []:
+        for t in (el.get('paragraph') or {}).get('elements', []):
+            aus.append((t.get('textRun') or {}).get('content', ''))
+        for z in (el.get('table') or {}).get('tableRows', []):
+            for c in z.get('tableCells', []):
+                aus.append(_doktext(c.get('content')).strip() + ' | ')
+            aus.append('\n')
+    return ''.join(aus)
+
+
+def dokumente_lesen(a):
+    d = api(DOCS + '/' + _teil(a['id']))
+    return '%s\n\n%s' % (d.get('title', ''), _doktext((d.get('body') or {}).get('content'))[:4000])
+
+
+def _einfuegen(did, text):
+    api(DOCS + '/' + _teil(did) + ':batchUpdate',
+        koerper={'requests': [{'insertText': {'endOfSegmentLocation': {}, 'text': text}}]})
+
+
+def dokumente_anlegen(a):
+    if len(a.get('text', '')) > DOK_MAX:
+        raise RuntimeError('Text zu lang (hoechstens %d Zeichen).' % DOK_MAX)
+    d = api(DOCS, koerper={'title': a['name']})
+    if a.get('text'):
+        _einfuegen(d['documentId'], a['text'])
+    return 'Dokument "%s" angelegt: https://docs.google.com/document/d/%s/edit' % (a['name'], d['documentId'])
+
+
+def dokumente_anhaengen(a):
+    if len(a['text']) > DOK_MAX:
+        raise RuntimeError('Text zu lang (hoechstens %d Zeichen).' % DOK_MAX)
+    _einfuegen(a['id'], '\n' + a['text'])
+    return 'Text angehaengt.'
+
+
+DOK_MAX = 20000
+
+
+# --- Praesentationen --------------------------------------------------------
+FOLIEN = 'https://slides.googleapis.com/v1/presentations'
+FOLIEN_MAX = 30
+
+
+def praesentationen_lesen(a):
+    d = api(FOLIEN + '/' + _teil(a['id']))
+    aus = []
+    for n, f in enumerate(d.get('slides') or [], 1):
+        text = []
+        for el in f.get('pageElements') or []:
+            for t in ((el.get('shape') or {}).get('text') or {}).get('textElements', []):
+                text.append((t.get('textRun') or {}).get('content', ''))
+        aus.append('Folie %d: %s' % (n, ' '.join(x.strip() for x in text if x.strip())))
+    return '%s\n\n%s' % (d.get('title', ''), '\n'.join(aus))[:4000]
+
+
+def praesentationen_anlegen(a):
+    folien = a.get('folien')
+    if not isinstance(folien, list) or not folien or len(folien) > FOLIEN_MAX or \
+            not all(isinstance(f, dict) and f.get('titel') for f in folien):
+        raise RuntimeError('folien: Liste von {"titel","text"}, hoechstens %d.' % FOLIEN_MAX)
+    d = api(FOLIEN, koerper={'title': a['name']})
+    anf, erste = [], (d.get('slides') or [{}])[0].get('objectId')
+    for i, f in enumerate(folien):
+        t, b = 'pt%d' % i, 'pb%d' % i
+        anf.append({'createSlide': {'objectId': 'f%d' % i, 'slideLayoutReference': {'predefinedLayout': 'TITLE_AND_BODY'},
+                                    'placeholderIdMappings': [
+                                        {'layoutPlaceholder': {'type': 'TITLE', 'index': 0}, 'objectId': t},
+                                        {'layoutPlaceholder': {'type': 'BODY', 'index': 0}, 'objectId': b}]}})
+        anf.append({'insertText': {'objectId': t, 'text': str(f['titel'])[:200]}})
+        if f.get('text'):
+            anf.append({'insertText': {'objectId': b, 'text': str(f['text'])[:1500]}})
+    if erste:
+        anf.append({'deleteObject': {'objectId': erste}})
+    api(FOLIEN + '/' + _teil(d['presentationId']) + ':batchUpdate', koerper={'requests': anf})
+    return 'Praesentation "%s" mit %d Folien angelegt: https://docs.google.com/presentation/d/%s/edit' % (
+        a['name'], len(folien), d['presentationId'])
+
+
+# --- Aufgaben ---------------------------------------------------------------
+AUFG = 'https://tasks.googleapis.com/tasks/v1/lists/@default/tasks'
+
+
+def aufgaben_liste(a):
+    r = api(AUFG, {'showCompleted': 'true' if a.get('erledigte') else 'false', 'maxResults': 50})
+    return '\n'.join('id %s | %s%s%s' % (t['id'], '[x] ' if t.get('status') == 'completed' else '', t.get('title', ''),
+                                          ' | faellig ' + t['due'][:10] if t.get('due') else '')
+                     for t in r.get('items') or []) or 'Keine offenen Aufgaben.'
+
+
+def aufgaben_anlegen(a):
+    t = {'title': a['titel']}
+    if a.get('notiz'):
+        t['notes'] = a['notiz']
+    if a.get('faellig'):
+        if not re.fullmatch(r'\d{4}-\d\d-\d\d', str(a['faellig'])):
+            raise RuntimeError('faellig als 2026-12-24 angeben.')
+        t['due'] = a['faellig'] + 'T00:00:00.000Z'
+    d = api(AUFG, koerper=t)
+    return 'Aufgabe "%s" angelegt (id %s).' % (a['titel'], d.get('id', '?'))
+
+
+def aufgaben_erledigen(a):
+    api(AUFG + '/' + _teil(a['id']), koerper={'status': 'completed'}, methode='PATCH')
+    return 'Aufgabe erledigt.'
+
+
+# --- Kontakte ---------------------------------------------------------------
+LEUTE = 'https://people.googleapis.com/v1/people/me/connections'
+
+
+def kontakte_suchen(a):
+    r = api(LEUTE, {'personFields': 'names,emailAddresses,phoneNumbers', 'pageSize': 1000})
+    wort, aus = str(a.get('suche', '')).lower(), []
+    for p in r.get('connections') or []:
+        n = ((p.get('names') or [{}])[0]).get('displayName', '')
+        mails = ', '.join(e.get('value', '') for e in p.get('emailAddresses') or [])
+        tel = ', '.join(e.get('value', '') for e in p.get('phoneNumbers') or [])
+        zeile = '%s | %s | %s' % (n, mails, tel)
+        if not wort or wort in zeile.lower():
+            aus.append(zeile)
+    return '\n'.join(aus[:20]) or 'Niemand gefunden.'
+
+
 # --- Werkzeuge --------------------------------------------------------------
 def _s(beschreibung):
     return {'type': 'string', 'description': beschreibung}
@@ -378,6 +577,36 @@ WERKZEUGE = {
          {'name': _s('Titel der Tabelle'), 'spalten': {'type': 'array', 'items': {'type': 'string'}},
           'zeilen': _ZEILEN}, ['name', 'spalten', 'zeilen']),
     ],
+    'kalender': [
+        ('termine', kalender_termine, True, 'Termine im Google-Kalender auflisten (ab heute, oder ab/bis als 2026-12-24)',
+         {'ab': _s('Beginn, z. B. 2026-12-24'), 'bis': _s('Ende'), 'suche': _s('Suchwort'), 'anzahl': {'type': 'integer'}}, []),
+        ('anlegen', kalender_anlegen, False, 'Termin im Google-Kalender anlegen (ohne ende = 1 Stunde)',
+         {'titel': _s('Titel'), 'beginn': _s('2026-12-24T18:00 oder 2026-12-24 ganztaegig'), 'ende': _s('optional'),
+          'ort': _s('optional'), 'beschreibung': _s('optional')}, ['titel', 'beginn']),
+        ('loeschen', kalender_loeschen, False, 'Termin loeschen', {'id': _s('id aus termine')}, ['id']),
+    ],
+    'dokumente': [
+        ('lesen', dokumente_lesen, True, 'Google-Dokument als Text lesen', {'id': _s('Dokument-id')}, ['id']),
+        ('anlegen', dokumente_anlegen, False, 'Neues Google-Dokument anlegen und fuellen',
+         {'name': _s('Titel'), 'text': _s('Inhalt, hoechstens %d Zeichen' % DOK_MAX)}, ['name']),
+        ('anhaengen', dokumente_anhaengen, False, 'Text ans Ende eines Google-Dokuments haengen',
+         {'id': _s('Dokument-id'), 'text': _s('Text')}, ['id', 'text']),
+    ],
+    'praesentationen': [
+        ('lesen', praesentationen_lesen, True, 'Google-Praesentation als Text lesen', {'id': _s('Praesentations-id')}, ['id']),
+        ('anlegen', praesentationen_anlegen, False, 'Neue Google-Praesentation mit Folien (Titel + Text) anlegen',
+         {'name': _s('Titel'), 'folien': {'type': 'array', 'items': {'type': 'object', 'properties': {
+             'titel': _s('Folientitel'), 'text': _s('Folientext')}}, 'description': 'Folien'}}, ['name', 'folien']),
+    ],
+    'aufgaben': [
+        ('liste', aufgaben_liste, True, 'Google-Aufgaben auflisten', {'erledigte': {'type': 'boolean'}}, []),
+        ('anlegen', aufgaben_anlegen, False, 'Aufgabe anlegen',
+         {'titel': _s('Titel'), 'notiz': _s('optional'), 'faellig': _s('2026-12-24, optional')}, ['titel']),
+        ('erledigen', aufgaben_erledigen, False, 'Aufgabe abhaken', {'id': _s('id aus liste')}, ['id']),
+    ],
+    'kontakte': [
+        ('suchen', kontakte_suchen, True, 'Google-Kontakte durchsuchen (Name, Mail, Nummer)', {'suche': _s('Suchwort')}, []),
+    ],
 }
 
 
@@ -417,6 +646,20 @@ def beschreibe(plugin, werkzeug, args):
         probe = '\n'.join(str(z)[:200] for z in zeilen[:10])
         rest = '\n… und %d weitere' % (len(zeilen) - 10) if len(zeilen) > 10 else ''
         return '%s\nZeilen: %d\n\n%s%s' % (kopf, len(zeilen), probe, rest)
+    if plugin == 'kalender' and werkzeug == 'anlegen':
+        return '📅 Termin anlegen?\n%s\nBeginn: %s  Ende: %s\nOrt: %s\n%s' % (
+            a.get('titel'), a.get('beginn'), a.get('ende') or '+1 Stunde', a.get('ort', ''), a.get('beschreibung', ''))
+    if plugin == 'kalender' and werkzeug == 'loeschen':
+        return '🗑️ Termin LOESCHEN?\nid: %s' % a.get('id')
+    if plugin == 'dokumente' and werkzeug in ('anlegen', 'anhaengen'):
+        return '📄 %s\n%s\n\n%s' % ('Dokument anlegen?' if werkzeug == 'anlegen' else 'Text an Dokument haengen?',
+                                      a.get('name') or a.get('id'), a.get('text', '')[:MAIL_MAX])
+    if plugin == 'praesentationen' and werkzeug == 'anlegen':
+        folien = (args or {}).get('folien') or []
+        return '📊 Praesentation anlegen?\nName: %s\nFolien: %d\n\n%s' % (
+            a.get('name'), len(folien), '\n'.join('- %s' % (f.get('titel') if isinstance(f, dict) else f) for f in folien[:15]))
+    if plugin == 'aufgaben' and werkzeug in ('anlegen', 'erledigen'):
+        return '✅ Aufgabe %s?\n%s' % ('anlegen' if werkzeug == 'anlegen' else 'abhaken', a.get('titel') or a.get('id'))
     if plugin == 'github':
         if werkzeug == 'issue_anlegen':
             return '🐙 Issue auf GitHub anlegen?\nRepo: %s\nTitel: %s\n\n%s' % (
@@ -498,13 +741,14 @@ def anmelden(datei=None):
     if not c.get('client_id') or not c.get('client_secret'):
         sys.exit('Das ist keine OAuth-Client-Datei (Typ "Desktop-App").')
     nur_lesen = input('Soll PIpix nur LESEN duerfen? [J/n] ').strip().lower() not in ('n', 'nein')
-    mail = input('Auch Gmail anbinden? [j/N] ').strip().lower() in ('j', 'ja')
-    plugins = PLUGINS if mail else ('drive', 'tabellen')
-    rechte = [r for r in (RECHTE_LESEN if nur_lesen else RECHTE_ALLES) if mail or 'gmail' not in r]
+    alle = input('ALLE Google-Dienste anbinden (Gmail, Kalender, Dokumente, Folien, Aufgaben, Kontakte)? [j/N] ').strip().lower() in ('j', 'ja')
+    mail = alle or input('Auch Gmail anbinden? [j/N] ').strip().lower() in ('j', 'ja')
+    plugins = PLUGINS if alle else (PLUGINS[:3] if mail else STANDARD)
+    scopes = rechte(plugins, nur_lesen)
     pruef, stand = secrets.token_urlsafe(48), secrets.token_urlsafe(16)
     url = 'https://accounts.google.com/o/oauth2/v2/auth?' + urllib.parse.urlencode({
         'client_id': c['client_id'], 'redirect_uri': UMLEITUNG, 'response_type': 'code',
-        'scope': ' '.join(rechte), 'access_type': 'offline',
+        'scope': ' '.join(scopes), 'access_type': 'offline',
         'prompt': 'consent', 'state': stand, 'code_challenge_method': 'S256',
         'code_challenge': base64.urlsafe_b64encode(hashlib.sha256(pruef.encode()).digest()).decode().rstrip('=')})
     print('\n1. Diese Adresse auf deinem Rechner im Browser oeffnen und erlauben:\n\n%s\n' % url)
